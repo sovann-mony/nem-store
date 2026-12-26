@@ -15,9 +15,9 @@ It runs in **demo mode** (sample data, nothing saved) until you paste your Supab
 | File | What it is |
 |------|------------|
 | `index.html` | The whole app (shop + admin). Demo mode until you add keys. |
-| `supabase_schema.sql` | Tables, security rules, order logic, storage buckets. Run once in Supabase. |
-| `supabase/functions/tg/index.ts` | Edge Function: checks the Telegram signature, then serves the shop (catalog, orders, payment slips, dealer requests) and alerts the admin chat. |
-| `supabase/functions/notify/index.ts` | Edge Function: messages a customer when the admin confirms / ships / completes / cancels an order, marks it paid, or decides a dealer request. |
+| `supabase_schema.sql` | Tables, security rules, order logic, storage buckets, all in their own `nem` schema. Run once in Supabase. |
+| `supabase/functions/nem-tg/index.ts` | Edge Function: checks the Telegram signature, then serves the shop (catalog, orders, payment slips, dealer requests) and alerts the admin chat. |
+| `supabase/functions/nem-notify/index.ts` | Edge Function: messages a customer when the admin confirms / ships / completes / cancels an order, marks it paid, or decides a dealer request. |
 
 ## How it works
 
@@ -31,12 +31,15 @@ It runs in **demo mode** (sample data, nothing saved) until you paste your Supab
 
 ## Deploy — Part A: Supabase
 
-1. **supabase.com** → New project (region: Singapore). Wait ~2 minutes.
+Nem Store keeps everything in its own **`nem` schema**, so it can live inside an existing Supabase project (it runs inside the **mymoney** project) without touching that app's tables. It also uses its own storage buckets (`nem-public`, `nem-slips`), its own sign-up trigger and functions named `nem-tg` / `nem-notify`.
+
+1. Open the project in **supabase.com** (or create a new one, region Singapore).
 2. **SQL Editor → New query** → paste all of `supabase_schema.sql` → **Run**. It creates everything, plus 3 sample products. Edit those prices later in the website.
-3. **Authentication → Users → Add user** → your email + password.
-4. Make yourself admin (SQL Editor):
+3. **Project Settings → Data API → Exposed schemas** → add **`nem`** → Save. (Without this the website gets "schema must be one of…" errors.)
+4. Admin login: use an existing user of the project (e.g. your mymoney login), or **Authentication → Users → Add user**.
+5. Make yourself admin (SQL Editor):
    ```sql
-   update public.profiles set role = 'admin' where email = 'YOUR_EMAIL_HERE';
+   update nem.profiles set role = 'admin' where email = 'YOUR_EMAIL_HERE';
    ```
 5. **Project Settings → API**: copy the **Project URL** and the **anon / publishable** key.
 
@@ -64,15 +67,18 @@ const BOT_USERNAME      = "YourNemBot";   // without @
 
 ## Deploy — Part E: Edge Functions (required before real customers)
 
+**In the dashboard (no install):** Edge Functions → **Deploy a new function → Via Editor**, name it `nem-tg`, paste `supabase/functions/nem-tg/index.ts`, deploy. Do the same for `nem-notify`. In each function's **Details**, turn **Verify JWT** off. Then **Edge Functions → Secrets**: add `BOT_TOKEN` (from BotFather) and optionally `TG_ADMIN_CHAT_ID`.
+
+**Or with the CLI:**
 ```bash
 supabase login
 supabase link --project-ref <your-project-ref>
 supabase secrets set BOT_TOKEN=<token from BotFather>
 supabase secrets set TG_ADMIN_CHAT_ID=<group chat id>      # or set it later in Admin → ការកំណត់
-supabase functions deploy tg --no-verify-jwt
-supabase functions deploy notify --no-verify-jwt
+supabase functions deploy nem-tg --no-verify-jwt
+supabase functions deploy nem-notify --no-verify-jwt
 ```
-`--no-verify-jwt` is correct here: `tg` checks Telegram's signature itself, and `notify` checks that the caller is a signed-in admin.
+Verify JWT off is correct here: `nem-tg` checks Telegram's signature itself, and `nem-notify` checks that the caller is a signed-in admin.
 
 ## First-time setup in the website
 
@@ -92,4 +98,4 @@ supabase functions deploy notify --no-verify-jwt
 - **settings**: one row: shop info, KHQR, delivery fee, dealer minimum, admin chat id.
 - **profiles**: website users; `role = 'admin'` can manage everything.
 
-Storage: `public-assets` (product photos, KHQR picture, public) and `slips` (payment screenshots, admins only).
+Storage: `nem-public` (product photos, KHQR picture, public) and `nem-slips` (payment screenshots, admins only). All tables are in the `nem` schema.

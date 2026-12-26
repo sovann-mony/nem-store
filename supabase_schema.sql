@@ -1,7 +1,8 @@
 -- =====================================================================
 -- Nem Store — database schema (Supabase / Postgres)
 -- Paste this whole file into Supabase → SQL Editor → New query → Run.
--- Safe to run once on a new project.
+-- Everything is created in its own schema "nem"; other apps in the same
+-- project are not touched. Safe to run again.
 --
 -- Security model (same idea as Credit Card Hub):
 --   * Customers and dealers never talk to the database directly. The Telegram
@@ -16,8 +17,17 @@
 
 create extension if not exists pgcrypto;
 
+-- Nem Store lives in its own schema "nem", so it can share a Supabase project
+-- (e.g. mymoney) without touching that project's tables.
+-- After running this file: Project Settings → Data API → Exposed schemas → add "nem".
+create schema if not exists nem;
+grant usage on schema nem to anon, authenticated, service_role;
+alter default privileges in schema nem grant all on tables to authenticated, service_role;
+alter default privileges in schema nem grant all on sequences to authenticated, service_role;
+alter default privileges in schema nem grant execute on functions to authenticated, service_role;
+
 -- ---------- admins ---------------------------------------------------
-create table if not exists public.profiles (
+create table if not exists nem.profiles (
   id          uuid primary key references auth.users(id) on delete cascade,
   email       text,
   full_name   text,
@@ -26,27 +36,30 @@ create table if not exists public.profiles (
   created_at  timestamptz not null default now()
 );
 
-create or replace function public.handle_new_user() returns trigger
-language plpgsql security definer set search_path = public as $$
+create or replace function nem.handle_new_user() returns trigger
+language plpgsql security definer set search_path = nem, public as $$
 begin
-  insert into public.profiles (id, email) values (new.id, new.email)
+  insert into nem.profiles (id, email) values (new.id, new.email)
   on conflict (id) do nothing;
   return new;
 end $$;
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created after insert on auth.users
-  for each row execute function public.handle_new_user();
+drop trigger if exists nem_on_auth_user_created on auth.users;
+create trigger nem_on_auth_user_created after insert on auth.users
+  for each row execute function nem.handle_new_user();
 
 -- true when the signed-in user is an active admin
-create or replace function public.is_admin() returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.profiles
+-- users who signed up before this file ran (e.g. your mymoney login)
+insert into nem.profiles (id, email) select id, email from auth.users on conflict (id) do nothing;
+
+create or replace function nem.is_admin() returns boolean
+language sql stable security definer set search_path = nem, public as $$
+  select exists (select 1 from nem.profiles
                  where id = auth.uid() and role = 'admin' and active);
 $$;
 
 -- ---------- shop settings (one row) ---------------------------------
-create table if not exists public.settings (
+create table if not exists nem.settings (
   id                 int primary key default 1 check (id = 1),
   shop_name          text not null default 'ហាងណែម',
   shop_phone         text,
@@ -57,10 +70,10 @@ create table if not exists public.settings (
   admin_chat_id      text,               -- Telegram group/chat that gets new-order alerts
   updated_at         timestamptz not null default now()
 );
-insert into public.settings (id) values (1) on conflict (id) do nothing;
+insert into nem.settings (id) values (1) on conflict (id) do nothing;
 
 -- ---------- products -------------------------------------------------
-create table if not exists public.products (
+create table if not exists nem.products (
   id            bigint generated always as identity primary key,
   name          text not null,
   description   text,
@@ -76,7 +89,7 @@ create table if not exists public.products (
 );
 
 -- ---------- customers & dealers (identified by Telegram) -------------
-create table if not exists public.customers (
+create table if not exists nem.customers (
   tg_user_id     bigint primary key,
   tg_username    text,
   name           text,
@@ -93,19 +106,19 @@ create table if not exists public.customers (
 );
 
 -- ---------- orders ---------------------------------------------------
-create sequence if not exists public.order_no_seq start 1001;
+create sequence if not exists nem.order_no_seq start 1001;
 
-create table if not exists public.orders (
+create table if not exists nem.orders (
   id              uuid primary key default gen_random_uuid(),
-  order_no        bigint not null unique default nextval('public.order_no_seq'),
-  tg_user_id      bigint not null references public.customers(tg_user_id),
+  order_no        bigint not null unique default nextval('nem.order_no_seq'),
+  tg_user_id      bigint not null references nem.customers(tg_user_id),
   price_type      text not null check (price_type in ('retail','dealer')),
   status          text not null default 'new'
                   check (status in ('new','confirmed','delivering','done','cancelled')),
   payment_method  text not null default 'khqr' check (payment_method in ('khqr')),
   payment_status  text not null default 'unpaid'
                   check (payment_status in ('unpaid','submitted','paid')),
-  slip_path       text,                -- path in the private 'slips' bucket
+  slip_path       text,                -- path in the private 'nem-slips' bucket
   name            text not null,
   phone           text not null,
   address         text not null,
@@ -116,34 +129,34 @@ create table if not exists public.orders (
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now()
 );
-create index if not exists orders_status_idx on public.orders(status, created_at desc);
-create index if not exists orders_customer_idx on public.orders(tg_user_id, created_at desc);
+create index if not exists orders_status_idx on nem.orders(status, created_at desc);
+create index if not exists orders_customer_idx on nem.orders(tg_user_id, created_at desc);
 
-create table if not exists public.order_items (
+create table if not exists nem.order_items (
   id          bigint generated always as identity primary key,
-  order_id    uuid not null references public.orders(id) on delete cascade,
-  product_id  bigint references public.products(id) on delete set null,
+  order_id    uuid not null references nem.orders(id) on delete cascade,
+  product_id  bigint references nem.products(id) on delete set null,
   name        text not null,           -- copied at order time
   spice       text check (spice in ('none','mild','hot')),
   qty         int not null check (qty > 0),
   unit_price  numeric(10,2) not null,
   line_total  numeric(10,2) not null
 );
-create index if not exists order_items_order_idx on public.order_items(order_id);
+create index if not exists order_items_order_idx on nem.order_items(order_id);
 
 -- keep updated_at fresh
-create or replace function public.touch_updated_at() returns trigger
+create or replace function nem.touch_updated_at() returns trigger
 language plpgsql as $$ begin new.updated_at := now(); return new; end $$;
-drop trigger if exists trg_orders_touch on public.orders;
-create trigger trg_orders_touch before update on public.orders
-  for each row execute function public.touch_updated_at();
-drop trigger if exists trg_customers_touch on public.customers;
-create trigger trg_customers_touch before update on public.customers
-  for each row execute function public.touch_updated_at();
+drop trigger if exists trg_orders_touch on nem.orders;
+create trigger trg_orders_touch before update on nem.orders
+  for each row execute function nem.touch_updated_at();
+drop trigger if exists trg_customers_touch on nem.customers;
+create trigger trg_customers_touch before update on nem.customers
+  for each row execute function nem.touch_updated_at();
 
 -- Allowed status moves; stock goes back when an order is cancelled.
-create or replace function public.guard_order_status() returns trigger
-language plpgsql security definer set search_path = public as $$
+create or replace function nem.guard_order_status() returns trigger
+language plpgsql security definer set search_path = nem, public as $$
 begin
   if new.status = old.status then return new; end if;
   if old.status in ('done','cancelled') then
@@ -157,39 +170,39 @@ begin
     raise exception 'Cannot move order from % to %', old.status, new.status;
   end if;
   if new.status = 'cancelled' then
-    update public.products p set stock = p.stock + i.qty
-      from public.order_items i
+    update nem.products p set stock = p.stock + i.qty
+      from nem.order_items i
      where i.order_id = new.id and i.product_id = p.id;
   end if;
   return new;
 end $$;
-drop trigger if exists trg_orders_status on public.orders;
-create trigger trg_orders_status before update of status on public.orders
-  for each row execute function public.guard_order_status();
+drop trigger if exists trg_orders_status on nem.orders;
+create trigger trg_orders_status before update of status on nem.orders
+  for each row execute function nem.guard_order_status();
 
 -- ---------- placing an order (called only by the tg Edge Function) -----
 -- p_items: [{"product_id": 1, "qty": 5, "spice": "mild"}, ...]
-create or replace function public.create_order(
+create or replace function nem.create_order(
   p_tg_user_id bigint, p_items jsonb, p_name text, p_phone text,
   p_address text, p_note text
-) returns public.orders
-language plpgsql security definer set search_path = public as $$
+) returns nem.orders
+language plpgsql security definer set search_path = nem, public as $$
 declare
-  v_cust   public.customers;
-  v_set    public.settings;
+  v_cust   nem.customers;
+  v_set    nem.settings;
   v_type   text;
-  v_order  public.orders;
+  v_order  nem.orders;
   v_item   jsonb;
-  v_prod   public.products;
+  v_prod   nem.products;
   v_qty    int;
   v_price  numeric(10,2);
   v_spice  text;
   v_sub    numeric(10,2) := 0;
   v_pieces int := 0;
 begin
-  select * into v_cust from public.customers where tg_user_id = p_tg_user_id;
+  select * into v_cust from nem.customers where tg_user_id = p_tg_user_id;
   if not found then raise exception 'Customer not found'; end if;
-  select * into v_set from public.settings where id = 1;
+  select * into v_set from nem.settings where id = 1;
 
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
     raise exception 'Cart is empty';
@@ -201,7 +214,7 @@ begin
 
   v_type := case when v_cust.dealer_status = 'approved' then 'dealer' else 'retail' end;
 
-  insert into public.orders (tg_user_id, price_type, name, phone, address, note,
+  insert into nem.orders (tg_user_id, price_type, name, phone, address, note,
                              subtotal, delivery_fee, total)
   values (p_tg_user_id, v_type, left(trim(p_name),100), left(trim(p_phone),40),
           left(trim(p_address),300), nullif(left(trim(coalesce(p_note,'')),500),''),
@@ -215,7 +228,7 @@ begin
     if v_spice is not null and v_spice not in ('none','mild','hot') then raise exception 'Bad spice level'; end if;
 
     -- lock the product row so two orders cannot oversell the same stock
-    select * into v_prod from public.products
+    select * into v_prod from nem.products
      where id = (v_item->>'product_id')::bigint and active
      for update;
     if not found then raise exception 'A product is no longer available'; end if;
@@ -224,8 +237,8 @@ begin
     end if;
 
     v_price := case when v_type = 'dealer' then v_prod.price_dealer else v_prod.price_retail end;
-    update public.products set stock = stock - v_qty where id = v_prod.id;
-    insert into public.order_items (order_id, product_id, name, spice, qty, unit_price, line_total)
+    update nem.products set stock = stock - v_qty where id = v_prod.id;
+    insert into nem.order_items (order_id, product_id, name, spice, qty, unit_price, line_total)
     values (v_order.id, v_prod.id, v_prod.name, case when v_prod.has_spice then v_spice end,
             v_qty, v_price, v_price * v_qty);
     v_sub := v_sub + v_price * v_qty;
@@ -236,22 +249,22 @@ begin
     raise exception 'Dealer orders need at least % pieces', v_set.dealer_min_qty;
   end if;
 
-  update public.orders
+  update nem.orders
      set subtotal = v_sub, total = v_sub + delivery_fee
    where id = v_order.id
   returning * into v_order;
   return v_order;
 end $$;
 
-revoke all on function public.create_order(bigint, jsonb, text, text, text, text) from public, anon, authenticated;
-grant execute on function public.create_order(bigint, jsonb, text, text, text, text) to service_role;
+revoke all on function nem.create_order(bigint, jsonb, text, text, text, text) from public, anon, authenticated;
+grant execute on function nem.create_order(bigint, jsonb, text, text, text, text) to service_role;
 
 -- ---------- dashboard numbers for the admin website -------------------
-create or replace function public.admin_stats() returns jsonb
-language plpgsql stable security definer set search_path = public as $$
+create or replace function nem.admin_stats() returns jsonb
+language plpgsql stable security definer set search_path = nem, public as $$
 declare r jsonb;
 begin
-  if not public.is_admin() then raise exception 'Admins only'; end if;
+  if not nem.is_admin() then raise exception 'Admins only'; end if;
   select jsonb_build_object(
     'today_revenue', coalesce((select sum(total) from orders
         where status <> 'cancelled'
@@ -272,65 +285,67 @@ begin
   ) into r;
   return r;
 end $$;
-revoke all on function public.admin_stats() from public, anon;
-grant execute on function public.admin_stats() to authenticated;
+revoke all on function nem.admin_stats() from public, anon;
+grant execute on function nem.admin_stats() to authenticated;
 
 -- ---------- row-level security: admins only --------------------------
-alter table public.profiles    enable row level security;
-alter table public.settings    enable row level security;
-alter table public.products    enable row level security;
-alter table public.customers   enable row level security;
-alter table public.orders      enable row level security;
-alter table public.order_items enable row level security;
+alter table nem.profiles    enable row level security;
+alter table nem.settings    enable row level security;
+alter table nem.products    enable row level security;
+alter table nem.customers   enable row level security;
+alter table nem.orders      enable row level security;
+alter table nem.order_items enable row level security;
 
-drop policy if exists "own profile read" on public.profiles;
-create policy "own profile read" on public.profiles for select to authenticated
-  using (id = auth.uid() or public.is_admin());
-drop policy if exists "admin profiles write" on public.profiles;
-create policy "admin profiles write" on public.profiles for update to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "own profile read" on nem.profiles;
+create policy "own profile read" on nem.profiles for select to authenticated
+  using (id = auth.uid() or nem.is_admin());
+drop policy if exists "admin profiles write" on nem.profiles;
+create policy "admin profiles write" on nem.profiles for update to authenticated
+  using (nem.is_admin()) with check (nem.is_admin());
 
 do $$
 declare t text;
 begin
   foreach t in array array['settings','products','customers','orders','order_items'] loop
-    execute format('drop policy if exists "admin all" on public.%I', t);
-    execute format('create policy "admin all" on public.%I for all to authenticated using (public.is_admin()) with check (public.is_admin())', t);
+    execute format('drop policy if exists "admin all" on nem.%I', t);
+    execute format('create policy "admin all" on nem.%I for all to authenticated using (nem.is_admin()) with check (nem.is_admin())', t);
   end loop;
 end $$;
 
 -- nobody but admins (and the service role) may touch anything
-revoke all on all tables in schema public from anon;
+grant all on all tables in schema nem to authenticated, service_role;
+grant all on all sequences in schema nem to authenticated, service_role;
+revoke all on all tables in schema nem from anon;
 
 -- an admin cannot make themselves admin from the browser: role/active changes need is_admin()
 -- (covered by the "admin profiles write" policy above; there is no self-update policy)
 
 -- ---------- storage --------------------------------------------------
--- 'public-assets': product photos and your KHQR picture (anyone can view)
--- 'slips': payment screenshots from customers (admins only; written by the tg function)
+-- 'nem-public': product photos and your KHQR picture (anyone can view)
+-- 'nem-slips': payment screenshots from customers (admins only; written by the tg function)
 insert into storage.buckets (id, name, public)
-values ('public-assets','public-assets', true), ('slips','slips', false)
+values ('nem-public','nem-public', true), ('nem-slips','nem-slips', false)
 on conflict (id) do nothing;
 
-drop policy if exists "admin upload public assets" on storage.objects;
-create policy "admin upload public assets" on storage.objects for insert to authenticated
-  with check (bucket_id = 'public-assets' and public.is_admin());
-drop policy if exists "admin update public assets" on storage.objects;
-create policy "admin update public assets" on storage.objects for update to authenticated
-  using (bucket_id = 'public-assets' and public.is_admin());
-drop policy if exists "admin delete public assets" on storage.objects;
-create policy "admin delete public assets" on storage.objects for delete to authenticated
-  using (bucket_id = 'public-assets' and public.is_admin());
-drop policy if exists "admin read slips" on storage.objects;
-create policy "admin read slips" on storage.objects for select to authenticated
-  using (bucket_id = 'slips' and public.is_admin());
+drop policy if exists "nem admin upload public" on storage.objects;
+create policy "nem admin upload public" on storage.objects for insert to authenticated
+  with check (bucket_id = 'nem-public' and nem.is_admin());
+drop policy if exists "nem admin update public" on storage.objects;
+create policy "nem admin update public" on storage.objects for update to authenticated
+  using (bucket_id = 'nem-public' and nem.is_admin());
+drop policy if exists "nem admin delete public" on storage.objects;
+create policy "nem admin delete public" on storage.objects for delete to authenticated
+  using (bucket_id = 'nem-public' and nem.is_admin());
+drop policy if exists "nem admin read slips" on storage.objects;
+create policy "nem admin read slips" on storage.objects for select to authenticated
+  using (bucket_id = 'nem-slips' and nem.is_admin());
 
 -- ---------- sample products (delete or edit them in the website) -------
-insert into public.products (name, description, price_retail, price_dealer, stock, sort)
+insert into nem.products (name, description, price_retail, price_dealer, stock, sort)
 select * from (values
   ('ណែមសាច់ជ្រូក', 'ណែមខ្ចប់ស្លឹកចេក ធ្វើស្រស់រៀងរាល់ថ្ងៃ', 1.00, 0.80, 100, 1),
   ('ណែមហឹរ',      'ណែមលាយម្ទេស សម្រាប់អ្នកចូលចិត្តហឹរ',  1.00, 0.80, 100, 2),
   ('ណែមត្រី',      'ណែមធ្វើពីត្រី',                          1.20, 0.95, 50, 3)
 ) v(name, description, price_retail, price_dealer, stock, sort)
-where not exists (select 1 from public.products);
+where not exists (select 1 from nem.products);
 -- ↑ SAMPLE prices only. Change them to your real prices in Admin → ផលិតផល.

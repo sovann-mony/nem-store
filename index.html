@@ -121,7 +121,7 @@ const DEMO = !/^https:\/\//.test(SUPABASE_URL);
 const tg = window.Telegram ? window.Telegram.WebApp : null;
 if (tg) { try { tg.ready(); tg.expand(); if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); tg.setHeaderColor && tg.setHeaderColor('#FBF7F2'); } catch (e) {} }
 const IN_TG = !!(tg && tg.initData);
-const sb = (!DEMO && window.supabase) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const sb = (!DEMO && window.supabase) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { db: { schema: 'nem' } }) : null;
 
 /* ---------- small helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -245,7 +245,7 @@ const demo = (() => {
    ===================================================================== */
 async function shopCall(action, extra = {}) {
   if (DEMO) return demo.shop(action, extra);
-  const r = await fetch(`${SUPABASE_URL}/functions/v1/tg`, {
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/nem-tg`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
     body: JSON.stringify(Object.assign({ initData: (tg && tg.initData) || '', action }, extra)),
@@ -553,7 +553,7 @@ const adminApi = DEMO ? {
   },
   async setStatus(id, status) { const { error } = await sb.from('orders').update({ status }).eq('id', id); if (error) throw new Error(error.message.includes('Cannot move') ? 'មិនអាចប្តូរស្ថានភាពនេះបាន' : error.message); },
   async markPaid(id) { const { error } = await sb.from('orders').update({ payment_status: 'paid' }).eq('id', id); if (error) throw error; },
-  async slipUrl(o) { if (!o.slip_path) return ''; const { data, error } = await sb.storage.from('slips').createSignedUrl(o.slip_path, 600); if (error) throw error; return data.signedUrl; },
+  async slipUrl(o) { if (!o.slip_path) return ''; const { data, error } = await sb.storage.from('nem-slips').createSignedUrl(o.slip_path, 600); if (error) throw error; return data.signedUrl; },
   async products() { const { data, error } = await sb.from('products').select('*').order('sort').order('id'); if (error) throw error; return data; },
   async saveProduct(p) {
     const row = { name: p.name, description: p.description, image_url: p.image_url, price_retail: p.price_retail, price_dealer: p.price_dealer, stock: p.stock, low_stock_at: p.low_stock_at, has_spice: p.has_spice, active: p.active, sort: p.sort };
@@ -562,14 +562,14 @@ const adminApi = DEMO ? {
   },
   async uploadImage(dataUrl, folder = 'products') {
     const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-    const { error } = await sb.storage.from('public-assets').upload(path, dataUrlToBlob(dataUrl), { contentType: 'image/jpeg' });
-    if (error) throw error; return sb.storage.from('public-assets').getPublicUrl(path).data.publicUrl;
+    const { error } = await sb.storage.from('nem-public').upload(path, dataUrlToBlob(dataUrl), { contentType: 'image/jpeg' });
+    if (error) throw error; return sb.storage.from('nem-public').getPublicUrl(path).data.publicUrl;
   },
   async customers() { const { data, error } = await sb.from('customers').select('*').order('created_at', { ascending: false }).limit(1000); if (error) throw error; return data; },
   async setDealer(id, status) { const { error } = await sb.from('customers').update({ dealer_status: status, dealer_decided_at: new Date().toISOString() }).eq('tg_user_id', id); if (error) throw error; },
   async settings() { const { data, error } = await sb.from('settings').select('*').eq('id', 1).single(); if (error) throw error; return data; },
   async saveSettings(s) { const { error } = await sb.from('settings').update({ ...s, updated_at: new Date().toISOString() }).eq('id', 1); if (error) throw error; },
-  async notify(body) { try { const { data, error } = await sb.functions.invoke('notify', { body }); if (error) throw error; return data; } catch (x) { console.warn('notify failed', x); return { ok: false }; } },
+  async notify(body) { try { const { data, error } = await sb.functions.invoke('nem-notify', { body }); if (error) throw error; return data; } catch (x) { console.warn('notify failed', x); return { ok: false }; } },
 };
 
 /* =====================================================================
