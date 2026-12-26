@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nem Store · ហាងណែម</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FBF7F2; --card:#FFFFFF; --line:#E8E0D4; --ink:#1F2A22; --muted:#5B6B5F;
+  --green:#2F5D3A; --green-dk:#1F3A27; --green-lt:#E4EFE0; --red:#C8402E; --red-dk:#A3311F; --red-lt:#FCE4DF;
+  --gold:#F2B84B; --gold-lt:#FDF0D5; --gold-dk:#7A4F05; --sand:#F1E6D8; --sand-dk:#8A6E4B; --chip:#F4EFE8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Kantumruy Pro',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--green)}
+h1,h2,h3{margin:0;line-height:1.3}
+.hidden{display:none!important}
+.muted{color:var(--muted)} .small{font-size:12px} .bold{font-weight:600}
+.row{display:flex;align-items:center;gap:10px} .col{display:flex;flex-direction:column;gap:10px}
+.between{justify-content:space-between} .grow{flex:1;min-width:0} .wrap{flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.btn{height:48px;padding:0 20px;border-radius:24px;border:0;background:var(--green);color:#fff;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sm{height:38px;padding:0 14px;font-size:14px;border-radius:19px}
+.btn.red{background:var(--red)} .btn.gold{background:var(--gold);color:#3A2A06}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.ghost.danger{color:var(--red-dk)}
+.btn.block{width:100%}
+.chip{height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-new{background:var(--red-lt);color:var(--red-dk)} .b-confirmed{background:var(--green-lt);color:var(--green)}
+.b-delivering{background:var(--gold-lt);color:var(--gold-dk)} .b-done{background:#EDEDED;color:#444}
+.b-cancelled{background:#EDEDED;color:#777;text-decoration:line-through}
+.b-unpaid{background:var(--red-lt);color:var(--red-dk)} .b-submitted{background:var(--gold-lt);color:var(--gold-dk)} .b-paid{background:var(--green-lt);color:var(--green)}
+.b-dealer{background:var(--gold-lt);color:var(--gold-dk)}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+.in{height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:15px;font-weight:400;width:100%}
+textarea.in{height:auto;min-height:72px;padding:10px 14px;resize:vertical}
+.in:focus{outline:2px solid var(--green);outline-offset:-1px;border-color:transparent}
+.err{color:var(--red-dk);font-size:13px;font-weight:500}
+.price{color:var(--red);font-weight:700}
+.strike{text-decoration:line-through;color:var(--muted);font-size:12px}
+.pic{background:var(--sand);color:var(--sand-dk);display:flex;align-items:center;justify-content:center;font-size:11px;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.stepper{display:inline-flex;align-items:center;background:var(--chip);border-radius:20px}
+.stepper button{width:40px;height:36px;border:0;background:transparent;font-size:18px}
+.stepper span{min-width:30px;text-align:center;font-weight:600}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+.spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--green);border-radius:50%;animation:sp 0.8s linear infinite;margin:40px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin{animation-duration:3s}}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;max-width:90vw;text-align:center}
+.overlay{position:fixed;inset:0;background:rgba(20,25,20,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px}
+@media (min-width:700px){.overlay{align-items:center}.sheet{border-radius:20px}}
+.demo-bar{background:var(--gold-lt);color:var(--gold-dk);font-size:12px;padding:6px 12px;text-align:center}
+.demo-bar button{border:0;background:none;color:var(--gold-dk);text-decoration:underline;font-size:12px;padding:0 4px}
+
+/* ---------- shop (mini app) ---------- */
+.shop{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:84px}
+.shop-main{padding:16px}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);max-width:560px;margin:0 auto;padding-bottom:env(safe-area-inset-bottom);z-index:20}
+.nav button{border:0;background:none;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--muted);position:relative}
+.nav button.on{color:var(--red);font-weight:600}
+.nav .dot{position:absolute;top:8px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;text-align:left}
+.pcard .pic{width:100%;aspect-ratio:4/3;border-radius:10px}
+.hero{border-radius:16px;background:var(--green-dk);color:#fff;padding:16px}
+.timeline{display:flex;gap:4px;margin-top:4px}
+.timeline span{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.timeline span.on{background:var(--green)}
+.cartbar{position:fixed;left:0;right:0;bottom:64px;max-width:560px;margin:0 auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:19}
+
+/* ---------- admin (website) ---------- */
+.admin{min-height:100vh}
+.atop{background:var(--green-dk);color:#fff;padding:14px 20px}
+.atop .inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.atabs{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.atabs .inner{max-width:1200px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:0 12px}
+.atabs button{border:0;background:none;height:52px;padding:0 14px;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.atabs button.on{color:var(--green);border-bottom-color:var(--green);font-weight:600}
+.atabs .cnt{background:var(--red);color:#fff;border-radius:9px;font-size:11px;min-width:18px;height:18px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center}
+.amain{max-width:1200px;margin:0 auto;padding:20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.stat .v{font-size:24px;font-weight:700}
+.tbl{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tbl th,.tbl td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+.tbl th{background:var(--chip);font-weight:600;font-size:13px;color:var(--muted)}
+.tbl tr.click{cursor:pointer} .tbl tr.click:hover td{background:#FDFBF7}
+.tblwrap{overflow-x:auto;border-radius:14px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:140px;border-bottom:1px solid var(--line)}
+.bars div{flex:1;background:#9FC29A;border-radius:6px 6px 0 0;min-height:2px}
+.bars div.today{background:var(--red)}
+.signin{max-width:380px;margin:10vh auto;padding:20px}
+</style>
+</head>
+<body>
+<div id="app"><div class="spin" role="status" aria-label="កំពុងផ្ទុក"></div></div>
+<div id="modal"></div>
+<div id="toast" class="hidden" role="status" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+   CONFIG — paste your Supabase keys here (Project Settings → API).
+   While these stay as YOUR_..., the app runs in DEMO mode with sample data.
+   ===================================================================== */
+const SUPABASE_URL      = "YOUR_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+const BOT_USERNAME      = "YOUR_BOT_USERNAME";   // without @, used for the "Open in Telegram" link
+
+/* ===================================================================== */
+const DEMO = !/^https:\/\//.test(SUPABASE_URL);
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+if (tg) { try { tg.ready(); tg.expand(); if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); tg.setHeaderColor && tg.setHeaderColor('#FBF7F2'); } catch (e) {} }
+const IN_TG = !!(tg && tg.initData);
+const sb = (!DEMO && window.supabase) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+/* ---------- small helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const e = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n) => '$' + Number(n || 0).toFixed(2);
+const KM_DIGITS = '០១២៣៤៥៦៧៨៩';
+const fmtDate = (s) => { if (!s) return ''; const d = new Date(s); const p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const SPICE = { none: 'មិនហឹរ', mild: 'ហឹរតិច', hot: 'ហឹរខ្លាំង' };
+const STATUS = { new: 'ថ្មី', confirmed: 'បានបញ្ជាក់', delivering: 'កំពុងដឹក', done: 'រួចរាល់', cancelled: 'បានបោះបង់' };
+const STATUS_STEPS = ['new', 'confirmed', 'delivering', 'done'];
+const NEXT = { new: ['confirmed', 'បញ្ជាក់ការបញ្ជាទិញ'], confirmed: ['delivering', 'ចាប់ផ្តើមដឹក'], delivering: ['done', 'ដឹករួចរាល់'] };
+const PAY = { unpaid: 'មិនទាន់បង់', submitted: 'រង់ចាំពិនិត្យ', paid: 'បានបង់' };
+const DEALER = { none: 'អតិថិជន', pending: 'រង់ចាំអនុម័ត', approved: 'Dealer', rejected: 'បានបដិសេធ' };
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (x) { return d; } },
+                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (x) {} } };
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), 2800); }
+function closeModal() { $('#modal').innerHTML = ''; }
+function openModal(html, onReady) {
+  $('#modal').innerHTML = `<div class="overlay" data-close="1"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+  $('#modal .overlay').addEventListener('click', ev => { if (ev.target.dataset.close) closeModal(); });
+  if (onReady) onReady($('#modal .sheet'));
+}
+function confirmBox(title, text, okLabel = 'យល់ព្រម', danger = false) {
+  return new Promise(res => {
+    openModal(`<div class="col" style="gap:14px"><h2 style="font-size:18px">${e(title)}</h2><div class="muted">${e(text)}</div>
+      <div class="row" style="justify-content:flex-end"><button class="btn ghost sm" data-a="no">មិនយល់ព្រម</button><button class="btn sm ${danger ? 'red' : ''}" data-a="ok">${e(okLabel)}</button></div></div>`, s => {
+      s.querySelector('[data-a=no]').onclick = () => { closeModal(); res(false); };
+      s.querySelector('[data-a=ok]').onclick = () => { closeModal(); res(true); };
+    });
+  });
+}
+// shrink a photo before sending (keeps uploads small on mobile data)
+function compressImage(file, maxDim = 1600, quality = 0.82) {
+  return new Promise((res, rej) => {
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('រូបភាពមិនត្រឹមត្រូវ')); };
+    img.src = url;
+  });
+}
+const dataUrlToBlob = (d) => { const [h, b] = d.split(','); const bin = atob(b); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: h.match(/data:(.*?);/)[1] }); };
+const icon = {
+  home: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>',
+  cart: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6L5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>',
+  orders: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
+  user: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
+  star: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.8z"/></svg>',
+  search: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6B5F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+};
+
+/* =====================================================================
+   DEMO backend — same answers as the real one, kept in memory.
+   ===================================================================== */
+const demo = (() => {
+  const now = Date.now();
+  const d = {
+    settings: { shop_name: 'ហាងណែម (Demo)', shop_phone: '012 000 000', khqr_image_url: '', khqr_account_name: 'NEM STORE', delivery_fee: 1, dealer_min_qty: 20, admin_chat_id: '' },
+    products: [
+      { id: 1, name: 'ណែមសាច់ជ្រូក', description: 'ណែមខ្ចប់ស្លឹកចេក ធ្វើស្រស់រៀងរាល់ថ្ងៃ', image_url: '', price_retail: 1, price_dealer: 0.8, stock: 120, low_stock_at: 10, has_spice: true, active: true, sort: 1 },
+      { id: 2, name: 'ណែមហឹរ', description: 'ណែមលាយម្ទេស សម្រាប់អ្នកចូលចិត្តហឹរ', image_url: '', price_retail: 1, price_dealer: 0.8, stock: 8, low_stock_at: 10, has_spice: true, active: true, sort: 2 },
+      { id: 3, name: 'ណែមត្រី', description: 'ណែមធ្វើពីត្រី', image_url: '', price_retail: 1.2, price_dealer: 0.95, stock: 15, low_stock_at: 10, has_spice: false, active: true, sort: 3 },
+    ],
+    customers: [
+      { tg_user_id: 1, tg_username: 'demo_you', name: 'អ្នក (Demo)', phone: '', address: '', dealer_status: 'none', shop_name: '', shop_location: '', created_at: new Date(now).toISOString() },
+      { tg_user_id: 2, tg_username: 'sok_shop', name: 'សុខ', phone: '012 111 222', address: 'ភ្នំពេញ', dealer_status: 'pending', shop_name: 'ហាងសុខ', shop_location: 'ផ្សារថ្មី ភ្នំពេញ', dealer_applied_at: new Date(now - 3600e3).toISOString(), created_at: new Date(now - 864e5).toISOString() },
+      { tg_user_id: 3, tg_username: 'dara', name: 'ដារ៉ា', phone: '012 333 444', address: 'សៀមរាប', dealer_status: 'approved', shop_name: 'ហាងដារ៉ា', shop_location: 'ផ្សារចាស់ សៀមរាប', created_at: new Date(now - 5 * 864e5).toISOString() },
+    ],
+    orders: [], seq: 1001, me: 1,
+  };
+  const mk = (tg, items, status, pay, hoursAgo) => {
+    const c = d.customers.find(x => x.tg_user_id === tg); const dealer = c.dealer_status === 'approved';
+    const lines = items.map(([pid, qty, spice]) => { const p = d.products.find(x => x.id === pid); const up = dealer ? p.price_dealer : p.price_retail; return { product_id: pid, name: p.name, qty, spice: spice || null, unit_price: up, line_total: +(up * qty).toFixed(2) }; });
+    const sub = +lines.reduce((a, l) => a + l.line_total, 0).toFixed(2);
+    d.orders.push({ id: 'o' + d.seq, order_no: d.seq++, tg_user_id: tg, price_type: dealer ? 'dealer' : 'retail', status, payment_status: pay, slip_path: pay !== 'unpaid' ? 'demo' : null, slip_data: '', name: c.name, phone: c.phone, address: c.address, note: '', subtotal: sub, delivery_fee: d.settings.delivery_fee, total: sub + d.settings.delivery_fee, created_at: new Date(now - hoursAgo * 3600e3).toISOString(), order_items: lines });
+  };
+  mk(3, [[1, 30, 'mild'], [3, 10]], 'delivering', 'paid', 20);
+  mk(2, [[1, 5, 'hot']], 'new', 'submitted', 1);
+  mk(3, [[2, 20, 'hot']], 'done', 'paid', 50);
+  const err = (m) => { const x = new Error(m); throw x; };
+  const me = () => d.customers.find(c => c.tg_user_id === d.me);
+  const pubC = (c) => ({ name: c.name, phone: c.phone, address: c.address, dealer_status: c.dealer_status, shop_name: c.shop_name, shop_location: c.shop_location, tg_username: c.tg_username });
+  const wait = (v) => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(v))), 150));
+  return {
+    data: d,
+    async shop(action, p) {
+      const c = me();
+      if (action === 'me') return wait({ customer: pubC(c), settings: d.settings });
+      if (action === 'catalog') { const dealer = c.dealer_status === 'approved'; return wait({ dealer, products: d.products.filter(x => x.active).sort((a, b) => a.sort - b.sort).map(x => ({ id: x.id, name: x.name, description: x.description, image_url: x.image_url, has_spice: x.has_spice, stock: x.stock, price: dealer ? x.price_dealer : x.price_retail, price_retail: x.price_retail })) }); }
+      if (action === 'save_profile') { Object.assign(c, { name: p.name, phone: p.phone, address: p.address }); return wait({ customer: pubC(c) }); }
+      if (action === 'apply_dealer') { if (!p.shop_name || !p.shop_location || !p.name || !p.phone) err('សូមបំពេញព័ត៌មានទាំងអស់។'); Object.assign(c, { shop_name: p.shop_name, shop_location: p.shop_location, name: p.name, phone: p.phone, dealer_status: 'pending', dealer_applied_at: new Date().toISOString() }); return wait({ customer: pubC(c) }); }
+      if (action === 'place_order') {
+        if (!p.items.length) err('កន្ត្រកទទេ');
+        if (!p.slip) err('សូមភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់');
+        if (!p.name || !p.phone || !p.address) err('សូមបំពេញ ឈ្មោះ លេខទូរស័ព្ទ និងអាសយដ្ឋាន');
+        const dealer = c.dealer_status === 'approved'; let pieces = 0;
+        for (const it of p.items) { const pr = d.products.find(x => x.id === it.product_id && x.active); if (!pr) err('មានផលិតផលខ្លះលែងលក់ហើយ'); if (pr.stock < it.qty) err(`ស្តុកមិនគ្រប់គ្រាន់សម្រាប់ ${pr.name} (នៅសល់ ${pr.stock})`); pieces += it.qty; }
+        if (dealer && d.settings.dealer_min_qty > 0 && pieces < d.settings.dealer_min_qty) err(`Dealer ត្រូវទិញយ៉ាងតិច ${d.settings.dealer_min_qty} ដុំ`);
+        const lines = p.items.map(it => { const pr = d.products.find(x => x.id === it.product_id); pr.stock -= it.qty; const up = dealer ? pr.price_dealer : pr.price_retail; return { product_id: pr.id, name: pr.name, qty: it.qty, spice: pr.has_spice ? it.spice : null, unit_price: up, line_total: +(up * it.qty).toFixed(2) }; });
+        const sub = +lines.reduce((a, l) => a + l.line_total, 0).toFixed(2);
+        Object.assign(c, { name: p.name, phone: p.phone, address: p.address });
+        const o = { id: 'o' + d.seq, order_no: d.seq++, tg_user_id: c.tg_user_id, price_type: dealer ? 'dealer' : 'retail', status: 'new', payment_status: 'unpaid', slip_path: null, name: p.name, phone: p.phone, address: p.address, note: p.note, subtotal: sub, delivery_fee: d.settings.delivery_fee, total: +(sub + d.settings.delivery_fee).toFixed(2), created_at: new Date().toISOString(), order_items: lines };
+        if (p.slip) { o.slip_path = 'demo'; o.slip_data = p.slip; o.payment_status = 'submitted'; }
+        d.orders.unshift(o); return wait({ order: { id: o.id, order_no: o.order_no, total: o.total }, slip_ok: !!p.slip });
+      }
+      if (action === 'my_orders') return wait({ orders: d.orders.filter(o => o.tg_user_id === c.tg_user_id).sort((a, b) => b.created_at.localeCompare(a.created_at)) });
+      if (action === 'upload_slip') { const o = d.orders.find(x => x.id === p.order_id); if (!o) err('រកមិនឃើញការបញ្ជាទិញ'); o.slip_path = 'demo'; o.slip_data = p.image; o.payment_status = 'submitted'; return wait({ ok: true }); }
+      err('Unknown action');
+    },
+  };
+})();
+
+/* =====================================================================
+   SHOP API — mini app → `tg` Edge Function (or demo)
+   ===================================================================== */
+async function shopCall(action, extra = {}) {
+  if (DEMO) return demo.shop(action, extra);
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/tg`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+    body: JSON.stringify(Object.assign({ initData: (tg && tg.initData) || '', action }, extra)),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error || 'មានបញ្ហា សូមព្យាយាមម្តងទៀត');
+  return j;
+}
+
+/* =====================================================================
+   SHOP — customers & dealers (Telegram mini app)
+   ===================================================================== */
+const S = { view: 'home', customer: null, settings: {}, products: [], dealer: false, cart: [], orders: null, q: '', payOrder: null, busy: false, slipImg: null };
+const cartKey = () => 'nem_cart_' + ((tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || 'demo');
+const saveCart = () => store.set(cartKey(), S.cart);
+const cartCount = () => S.cart.reduce((a, l) => a + l.qty, 0);
+const prodById = (id) => S.products.find(p => p.id === id);
+function cartLines() { return S.cart.map(l => ({ ...l, p: prodById(l.product_id) })).filter(l => l.p); }
+function cartSubtotal() { return cartLines().reduce((a, l) => a + l.p.price * l.qty, 0); }
+
+async function startShop() {
+  try {
+    const [me, cat] = await Promise.all([shopCall('me'), shopCall('catalog')]);
+    S.customer = me.customer; S.settings = me.settings; S.products = cat.products; S.dealer = cat.dealer;
+    S.cart = store.get(cartKey(), []).filter(l => prodById(l.product_id));
+    renderShop();
+  } catch (x) {
+    $('#app').innerHTML = `<div class="shop"><div class="empty"><h2 style="font-size:18px;color:var(--ink)">មិនអាចបើក App បាន</h2><p>${e(x.message)}</p><button class="btn" onclick="location.reload()">ព្យាយាមម្តងទៀត</button></div></div>`;
+  }
+}
+async function reloadCatalog() { const cat = await shopCall('catalog'); S.products = cat.products; S.dealer = cat.dealer; }
+
+function shopGo(v) { S.view = v; renderShop(); window.scrollTo(0, 0); if (v === 'orders') loadOrders(); }
+
+function renderShop() {
+  const n = cartCount();
+  const navBtn = (v, ic, label, dot) => `<button class="${S.view === v || (v === 'account' && S.view === 'dealer') ? 'on' : ''}" data-go="${v}" aria-label="${label}">${ic}${dot ? `<span class="dot">${dot}</span>` : ''}<span>${label}</span></button>`;
+  const body = { home: shopHome, cart: shopCart, orders: shopOrders, account: shopAccount, dealer: shopDealerForm, pay: shopPay }[S.view]();
+  $('#app').innerHTML = `${demoBar('shop')}<div class="shop"><div class="shop-main">${body}</div>
+    <nav class="nav">${navBtn('home', icon.home, 'ទំព័រដើម')}${navBtn('cart', icon.cart, 'កន្ត្រក', n || '')}${navBtn('orders', icon.orders, 'ការបញ្ជាទិញ')}${navBtn('account', icon.user, 'គណនី')}</nav></div>`;
+  bindShop();
+}
+
+function shopHome() {
+  const q = S.q.trim().toLowerCase();
+  const list = S.products.filter(p => !q || p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q));
+  const min = S.settings.dealer_min_qty;
+  return `<div class="col" style="gap:16px">
+    <div class="row between">
+      <div class="col" style="gap:2px">
+        ${S.dealer ? `<span class="badge b-dealer" style="align-self:flex-start">${icon.star} គណនី Dealer</span>` : `<span class="small muted">សួស្តី ${e(S.customer.name || '')}</span>`}
+        <h1 style="font-size:22px;color:var(--green)">${e(S.settings.shop_name || 'ហាងណែម')}</h1>
+      </div>
+    </div>
+    ${S.dealer ? `<div class="hero"><div class="small" style="color:#CFE3C8">អ្នកកំពុងមើលតម្លៃ Dealer</div><div class="bold" style="font-size:16px">តម្លៃពិសេសសម្រាប់អ្នកយកទៅលក់បន្ត</div>${min ? `<div class="small" style="color:#CFE3C8">ទិញអប្បបរមា ${min} ដុំ ក្នុងមួយការបញ្ជាទិញ</div>` : ''}</div>` : ''}
+    <label class="row card" style="padding:0 14px;height:46px;gap:8px">${icon.search}<input id="q" class="grow" style="border:0;outline:0;background:transparent;height:44px" placeholder="ស្វែងរកណែម..." aria-label="ស្វែងរក" value="${e(S.q)}"></label>
+    ${list.length ? `<div class="grid2">${list.map(p => `
+      <button class="pcard" data-prod="${p.id}" ${p.stock <= 0 ? 'aria-disabled="true"' : ''}>
+        <div class="pic">${p.image_url ? `<img src="${e(p.image_url)}" alt="" loading="lazy">` : 'គ្មានរូប'}</div>
+        <span class="bold">${e(p.name)}</span>
+        <span class="row wrap" style="gap:6px"><span class="price">${money(p.price)}</span>${S.dealer && p.price_retail > p.price ? `<span class="strike">${money(p.price_retail)}</span>` : ''}<span class="small muted">/ដុំ</span></span>
+        ${p.stock <= 0 ? '<span class="badge b-cancelled" style="text-decoration:none">អស់ស្តុក</span>' : p.stock <= 10 ? `<span class="small" style="color:var(--gold-dk)">នៅសល់ ${p.stock} ដុំ</span>` : ''}
+      </button>`).join('')}</div>` : `<div class="empty">${S.products.length ? 'រកមិនឃើញ' : 'មិនទាន់មានផលិតផល'}</div>`}
+  </div>`;
+}
+
+function openProduct(id) {
+  const p = prodById(id); if (!p || p.stock <= 0) return;
+  let qty = S.dealer ? Math.min(10, p.stock) : 1, spice = p.has_spice ? 'mild' : null;
+  const draw = (s) => {
+    s.innerHTML = `<div class="col" style="gap:14px">
+      <div class="pic" style="width:100%;aspect-ratio:16/10;border-radius:14px">${p.image_url ? `<img src="${e(p.image_url)}" alt="">` : 'គ្មានរូប'}</div>
+      <div><h2 style="font-size:20px">${e(p.name)}</h2><div class="muted" style="font-size:14px">${e(p.description || '')}</div></div>
+      <div class="row" style="gap:8px"><span class="price" style="font-size:20px">${money(p.price)}</span>${S.dealer && p.price_retail > p.price ? `<span class="strike">${money(p.price_retail)}</span><span class="badge b-dealer">តម្លៃ Dealer</span>` : ''}<span class="muted small">/ដុំ</span></div>
+      ${p.has_spice ? `<div class="col" style="gap:8px"><span class="bold">កម្រិតហឹរ</span><div class="row wrap" style="gap:8px">${Object.entries(SPICE).map(([k, v]) => `<button class="chip ${spice === k ? 'on' : ''}" data-spice="${k}">${v}</button>`).join('')}</div></div>` : ''}
+      <div class="row between"><span class="bold">ចំនួន <span class="muted small">(នៅសល់ ${p.stock})</span></span>
+        <div class="row" style="gap:6px">${S.dealer ? '<button class="chip" data-add="10">+10</button>' : ''}<div class="stepper"><button data-q="-1" aria-label="បន្ថយ">−</button><span>${qty}</span><button data-q="1" aria-label="បន្ថែម">+</button></div></div></div>
+      <div class="row" style="gap:12px"><div class="col" style="gap:0"><span class="small muted">សរុប</span><span class="price" style="font-size:18px">${money(p.price * qty)}</span></div>
+        <button class="btn grow" data-addcart="1">ដាក់ចូលកន្ត្រក</button></div>
+    </div>`;
+    s.querySelectorAll('[data-spice]').forEach(b => b.onclick = () => { spice = b.dataset.spice; draw(s); });
+    s.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { qty = Math.max(1, Math.min(p.stock, qty + Number(b.dataset.q))); draw(s); });
+    s.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { qty = Math.min(p.stock, qty + 10); draw(s); });
+    s.querySelector('[data-addcart]').onclick = () => {
+      const ex = S.cart.find(l => l.product_id === p.id && l.spice === spice);
+      if (ex) ex.qty = Math.min(p.stock, ex.qty + qty); else S.cart.push({ product_id: p.id, spice, qty });
+      saveCart(); closeModal(); toast('បានដាក់ចូលកន្ត្រក'); renderShop();
+      if (tg && tg.HapticFeedback) try { tg.HapticFeedback.notificationOccurred('success'); } catch (x) {}
+    };
+  };
+  openModal('', draw);
+}
+
+function shopCart() {
+  const lines = cartLines(); const c = S.customer; const fee = Number(S.settings.delivery_fee || 0);
+  if (!S.draft) S.draft = { name: c.name || '', phone: c.phone || '', address: c.address || '', note: '' };
+  const dr = S.draft;
+  if (!lines.length) return `<h1 style="font-size:20px;margin-bottom:8px">កន្ត្រក</h1><div class="empty">កន្ត្រករបស់អ្នកទទេ<br><br><button class="btn" data-go="home">ទៅមើលណែម</button></div>`;
+  const sub = cartSubtotal(); const pieces = cartCount(); const min = S.dealer ? Number(S.settings.dealer_min_qty || 0) : 0;
+  return `<div class="col" style="gap:14px">
+    <h1 style="font-size:20px">កន្ត្រក</h1>
+    ${lines.map((l, i) => `<div class="card row" style="padding:10px">
+      <div class="pic" style="width:56px;height:56px;border-radius:10px;flex-shrink:0">${l.p.image_url ? `<img src="${e(l.p.image_url)}" alt="">` : 'រូប'}</div>
+      <div class="grow col" style="gap:0"><span class="bold">${e(l.p.name)}</span><span class="small muted">${l.spice ? SPICE[l.spice] + ' · ' : ''}${money(l.p.price)}/ដុំ</span><span class="price">${money(l.p.price * l.qty)}</span></div>
+      <div class="col" style="gap:4px;align-items:flex-end"><div class="stepper"><button data-cq="${i}:-1" aria-label="បន្ថយ">−</button><span>${l.qty}</span><button data-cq="${i}:1" aria-label="បន្ថែម">+</button></div>
+      <button class="small" style="border:0;background:none;color:var(--red-dk);padding:2px" data-crm="${i}">លុប</button></div>
+    </div>`).join('')}
+    <div class="card col" style="gap:12px">
+      <span class="bold">ព័ត៌មានដឹកជញ្ជូន</span>
+      <label class="f">ឈ្មោះ<input class="in" id="o_name" data-draft="name" value="${e(dr.name)}" autocomplete="name"></label>
+      <label class="f">លេខទូរស័ព្ទ<input class="in" id="o_phone" data-draft="phone" value="${e(dr.phone)}" inputmode="tel" autocomplete="tel"></label>
+      <label class="f">អាសយដ្ឋាន<textarea class="in" id="o_addr" data-draft="address" rows="2">${e(dr.address)}</textarea></label>
+      <label class="f">កំណត់ចំណាំ <span class="muted small" style="font-weight:400">(មិនចាំបាច់)</span><input class="in" id="o_note" data-draft="note" value="${e(dr.note)}" placeholder="ឧ. ដឹកមុនម៉ោង ៥ល្ងាច"></label>
+    </div>
+    <div class="card col" style="gap:6px">
+      <div class="row between"><span class="muted">ទំនិញ (${pieces} ដុំ)</span><span>${money(sub)}</span></div>
+      <div class="row between"><span class="muted">ថ្លៃដឹកជញ្ជូន</span><span>${money(fee)}</span></div>
+      <div class="row between bold" style="font-size:17px"><span>សរុប</span><span class="price">${money(sub + fee)}</span></div>
+    </div>
+    ${min && pieces < min ? `<div class="err">Dealer ត្រូវទិញយ៉ាងតិច ${min} ដុំ (ខ្វះ ${min - pieces} ដុំទៀត)</div>` : `
+    <div class="card col" style="gap:10px;align-items:center">
+      <span class="bold" style="align-self:flex-start">បង់ប្រាក់តាម KHQR</span>
+      ${S.settings.khqr_image_url ? `<img src="${e(S.settings.khqr_image_url)}" alt="KHQR របស់ហាង" style="width:100%;max-width:240px;border-radius:12px">` : `<div class="pic" style="width:200px;height:200px;border-radius:12px">KHQR មិនទាន់ដាក់<br>(Admin → ការកំណត់)</div>`}
+      ${S.settings.khqr_account_name ? `<div class="bold">${e(S.settings.khqr_account_name)}</div>` : ''}
+      <div class="price" style="font-size:22px">${money(sub + fee)}</div>
+      <div class="small muted" style="text-align:center">1. ស្កេន KHQR ក្នុង App ធនាគាររបស់អ្នក ហើយបង់ ${money(sub + fee)}<br>2. ភ្ជាប់រូបថតបង្កាន់ដៃបង់ប្រាក់នៅខាងក្រោម</div>
+      <label class="btn ${S.slipImg ? 'ghost' : 'gold'} block" for="o_slip" style="cursor:pointer">${S.slipImg ? 'ប្តូររូបបង្កាន់ដៃ' : 'ភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់'}</label>
+      <input type="file" id="o_slip" accept="image/*" class="hidden">
+      ${S.slipImg ? `<img src="${S.slipImg}" alt="បង្កាន់ដៃដែលបានភ្ជាប់" style="max-width:160px;max-height:220px;border-radius:10px;border:1px solid var(--line)">` : ''}
+    </div>`}
+    <div id="o_err" class="err"></div>
+    <button class="btn block" id="placeBtn" ${(min && pieces < min) || !S.slipImg ? 'disabled' : ''}>បញ្ជាទិញ · ${money(sub + fee)}</button>
+    ${!S.slipImg && !(min && pieces < min) ? '<div class="small muted" style="text-align:center">សូមភ្ជាប់បង្កាន់ដៃបង់ប្រាក់ ដើម្បីបញ្ជាទិញ</div>' : ''}
+  </div>`;
+}
+
+async function placeOrder() {
+  const name = $('#o_name').value.trim(), phone = $('#o_phone').value.trim(), address = $('#o_addr').value.trim(), note = $('#o_note').value.trim();
+  const errEl = $('#o_err');
+  if (!name || !phone || !address) { errEl.textContent = 'សូមបំពេញ ឈ្មោះ លេខទូរស័ព្ទ និងអាសយដ្ឋាន'; return; }
+  if (!S.slipImg) { errEl.textContent = 'សូមភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់'; return; }
+  if (S.busy) return; S.busy = true; const btn = $('#placeBtn'); btn.disabled = true; btn.textContent = 'កំពុងបញ្ជាទិញ...';
+  try {
+    const r = await shopCall('place_order', { items: S.cart.map(l => ({ product_id: l.product_id, qty: l.qty, spice: l.spice })), name, phone, address, note, slip: S.slipImg });
+    Object.assign(S.customer, { name, phone, address });
+    S.cart = []; saveCart(); S.orders = null; S.slipImg = null; S.draft = null; reloadCatalog().catch(() => {});
+    if (r.slip_ok === false) { S.payOrder = r.order; toast('បានបញ្ជាទិញ ប៉ុន្តែផ្ញើបង្កាន់ដៃមិនបាន សូមផ្ញើម្តងទៀត'); shopGo('pay'); }
+    else { toast(`បានបញ្ជាទិញ #${r.order.order_no}! ហាងនឹងពិនិត្យការបង់ប្រាក់ឆាប់ៗ`); shopGo('orders'); }
+  } catch (x) { errEl.textContent = x.message; btn.disabled = false; btn.textContent = 'បញ្ជាទិញ'; }
+  finally { S.busy = false; }
+}
+
+function shopPay() {
+  const o = S.payOrder; if (!o) return '';
+  const st = S.settings;
+  return `<div class="col" style="gap:16px;align-items:stretch">
+    <div class="row"><button class="chip" data-go="orders">${icon.back} ការបញ្ជាទិញ</button></div>
+    <div class="col" style="align-items:center;text-align:center;gap:6px">
+      <h1 style="font-size:20px">បង់ប្រាក់ការបញ្ជាទិញ #${e(o.order_no)}</h1>
+      <div class="price" style="font-size:28px">${money(o.total)}</div>
+    </div>
+    <div class="card col" style="align-items:center;gap:10px">
+      ${st.khqr_image_url ? `<img src="${e(st.khqr_image_url)}" alt="KHQR របស់ហាង" style="width:100%;max-width:280px;border-radius:12px">` : `<div class="pic" style="width:240px;height:240px;border-radius:12px">KHQR មិនទាន់ដាក់<br>(Admin → ការកំណត់)</div>`}
+      ${st.khqr_account_name ? `<div class="bold">${e(st.khqr_account_name)}</div>` : ''}
+      <div class="small muted" style="text-align:center">1. ថតអេក្រង់ ឬស្កេន KHQR ក្នុង App ធនាគាររបស់អ្នក<br>2. បង់ ${money(o.total)}<br>3. ផ្ញើរូបថតបង្កាន់ដៃនៅខាងក្រោម</div>
+    </div>
+    <label class="btn gold block" for="slip" style="cursor:pointer">ផ្ញើរូបបង្កាន់ដៃបង់ប្រាក់</label>
+    <input type="file" id="slip" accept="image/*" class="hidden">
+    <div id="slipMsg" class="small" style="text-align:center"></div>
+    <button class="btn ghost block" data-go="orders">ត្រឡប់ទៅការបញ្ជាទិញ</button>
+  </div>`;
+}
+
+async function uploadSlip(file) {
+  const msg = $('#slipMsg'); msg.className = 'small muted'; msg.style.textAlign = 'center'; msg.textContent = 'កំពុងផ្ញើ...';
+  try {
+    const img = await compressImage(file, 1600, 0.8);
+    await shopCall('upload_slip', { order_id: S.payOrder.id, image: img });
+    S.orders = null; toast('បានផ្ញើបង្កាន់ដៃ! ហាងនឹងពិនិត្យឆាប់ៗ'); shopGo('orders');
+  } catch (x) { msg.className = 'err'; msg.textContent = x.message; }
+}
+
+async function loadOrders() {
+  try { const r = await shopCall('my_orders'); S.orders = r.orders; if (S.view === 'orders') renderShop(); }
+  catch (x) { toast(x.message); }
+}
+function shopOrders() {
+  if (!S.orders) return '<h1 style="font-size:20px">ការបញ្ជាទិញរបស់ខ្ញុំ</h1><div class="spin" role="status" aria-label="កំពុងផ្ទុក"></div>';
+  if (!S.orders.length) return `<h1 style="font-size:20px">ការបញ្ជាទិញរបស់ខ្ញុំ</h1><div class="empty">មិនទាន់មានការបញ្ជាទិញ<br><br><button class="btn" data-go="home">ចាប់ផ្តើមទិញ</button></div>`;
+  return `<div class="col" style="gap:12px"><div class="row between"><h1 style="font-size:20px">ការបញ្ជាទិញរបស់ខ្ញុំ</h1><button class="chip" data-reload-orders="1">ធ្វើបច្ចុប្បន្នភាព</button></div>
+    ${S.orders.map(o => { const step = STATUS_STEPS.indexOf(o.status); return `<div class="card col" style="gap:8px">
+      <div class="row between"><div class="col" style="gap:0"><span class="bold">#${e(o.order_no)}</span><span class="small muted">${fmtDate(o.created_at)}</span></div><span class="badge b-${o.status}">${STATUS[o.status]}</span></div>
+      ${o.status !== 'cancelled' ? `<div class="timeline" aria-label="ដំណាក់កាល ${STATUS[o.status]}">${STATUS_STEPS.map((s, i) => `<span class="${i <= step ? 'on' : ''}"></span>`).join('')}</div>` : ''}
+      <div class="small">${(o.order_items || []).map(i => `${e(i.name)}${i.spice ? ' (' + SPICE[i.spice] + ')' : ''} × ${i.qty}`).join(' · ')}</div>
+      <div class="row between"><span class="badge b-${o.payment_status}">${PAY[o.payment_status]}</span><span class="price">${money(o.total)}</span></div>
+      ${o.payment_status === 'unpaid' && o.status !== 'cancelled' ? `<button class="btn sm gold" data-pay="${e(o.id)}">បង់ប្រាក់ (KHQR)</button>` : ''}
+    </div>`; }).join('')}</div>`;
+}
+
+function shopAccount() {
+  const c = S.customer; const ds = c.dealer_status;
+  const dealerBox = ds === 'approved' ? `<div class="card col" style="gap:4px;background:var(--gold-lt);border-color:var(--gold-lt)"><span class="badge b-dealer" style="align-self:flex-start">${icon.star} Dealer</span><span class="bold">${e(c.shop_name || '')}</span><span class="small" style="color:var(--gold-dk)">អ្នកទទួលបានតម្លៃ Dealer សម្រាប់គ្រប់ការបញ្ជាទិញ</span></div>`
+    : ds === 'pending' ? `<div class="card col" style="gap:4px"><span class="badge b-delivering" style="align-self:flex-start">កំពុងរង់ចាំការអនុម័ត</span><span class="small muted">ហាងបានទទួលសំណើ Dealer សម្រាប់ "${e(c.shop_name || '')}"។ យើងនឹងជូនដំណឹងតាម Telegram។</span></div>`
+    : `<div class="card col" style="gap:8px"><span class="bold">ចង់ទិញទៅលក់បន្ត?</span><span class="small muted">${ds === 'rejected' ? 'សំណើមុនរបស់អ្នកមិនត្រូវបានអនុម័តទេ។ អ្នកអាចស្នើម្តងទៀតបាន។' : 'ក្លាយជា Dealer ដើម្បីទិញណែមក្នុងតម្លៃពិសេស។'}</span><button class="btn sm gold" data-go="dealer">ក្លាយជា Dealer</button></div>`;
+  return `<div class="col" style="gap:14px">
+    <h1 style="font-size:20px">គណនី</h1>
+    ${dealerBox}
+    <div class="card col" style="gap:12px">
+      <span class="bold">ព័ត៌មានរបស់ខ្ញុំ</span>
+      <label class="f">ឈ្មោះ<input class="in" id="p_name" value="${e(c.name || '')}"></label>
+      <label class="f">លេខទូរស័ព្ទ<input class="in" id="p_phone" value="${e(c.phone || '')}" inputmode="tel"></label>
+      <label class="f">អាសយដ្ឋានដឹកជញ្ជូន<textarea class="in" id="p_addr" rows="2">${e(c.address || '')}</textarea></label>
+      <button class="btn sm" id="saveProfile" style="align-self:flex-start">រក្សាទុក</button>
+    </div>
+    ${S.settings.shop_phone ? `<div class="card row between"><span class="muted">ទំនាក់ទំនងហាង</span><a href="tel:${e(S.settings.shop_phone.replace(/\s/g, ''))}" class="bold">${e(S.settings.shop_phone)}</a></div>` : ''}
+  </div>`;
+}
+
+function shopDealerForm() {
+  const c = S.customer;
+  return `<div class="col" style="gap:14px">
+    <div class="row"><button class="chip" data-go="account">${icon.back} គណនី</button></div>
+    <h1 style="font-size:20px">ក្លាយជា Dealer</h1>
+    <div class="card" style="background:var(--gold-lt);border-color:var(--gold-lt);color:#5C3A03"><div class="bold">ទិញណែមក្នុងតម្លៃ Dealer</div><div class="small">សម្រាប់ហាង ឬអ្នកយកណែមទៅលក់បន្ត។ បន្ទាប់ពីហាងអនុម័ត អ្នកនឹងឃើញតម្លៃ Dealer ដោយស្វ័យប្រវត្តិ។</div></div>
+    <label class="f">ឈ្មោះហាង<input class="in" id="d_shop" value="${e(c.shop_name || '')}"></label>
+    <label class="f">ឈ្មោះម្ចាស់ហាង<input class="in" id="d_name" value="${e(c.name || '')}"></label>
+    <label class="f">លេខទូរស័ព្ទ<input class="in" id="d_phone" value="${e(c.phone || '')}" inputmode="tel"></label>
+    <label class="f">ទីតាំងហាង<input class="in" id="d_loc" value="${e(c.shop_location || '')}" placeholder="ខេត្ត / ក្រុង, ផ្សារ..."></label>
+    <div id="d_err" class="err"></div>
+    <button class="btn block" id="applyDealer">ផ្ញើសំណើ</button>
+  </div>`;
+}
+
+function bindShop() {
+  const app = $('#app');
+  app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => shopGo(b.dataset.go));
+  app.querySelectorAll('[data-prod]').forEach(b => b.onclick = () => openProduct(Number(b.dataset.prod)));
+  const q = $('#q'); if (q) q.oninput = () => { S.q = q.value; const pos = q.selectionStart; renderShop(); const nq = $('#q'); nq.focus(); nq.setSelectionRange(pos, pos); };
+  app.querySelectorAll('[data-cq]').forEach(b => b.onclick = () => { const [i, d] = b.dataset.cq.split(':').map(Number); const l = S.cart[i]; const p = prodById(l.product_id); l.qty = Math.max(1, Math.min(p ? p.stock : l.qty, l.qty + d)); saveCart(); renderShop(); });
+  app.querySelectorAll('[data-crm]').forEach(b => b.onclick = () => { S.cart.splice(Number(b.dataset.crm), 1); saveCart(); renderShop(); });
+  const pb = $('#placeBtn'); if (pb) pb.onclick = placeOrder;
+  const os = $('#o_slip'); if (os) os.onchange = async () => {
+    if (!os.files[0]) return;
+    try { S.slipImg = await compressImage(os.files[0], 1600, 0.8); } catch (x) { $('#o_err').textContent = x.message; return; }
+    renderShop();
+  };
+  app.querySelectorAll('[data-draft]').forEach(i => i.oninput = () => { S.draft[i.dataset.draft] = i.value; });
+  const sl = $('#slip'); if (sl) sl.onchange = () => sl.files[0] && uploadSlip(sl.files[0]);
+  app.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { const o = S.orders.find(x => x.id === b.dataset.pay); S.payOrder = { id: o.id, order_no: o.order_no, total: o.total }; shopGo('pay'); });
+  app.querySelectorAll('[data-reload-orders]').forEach(b => b.onclick = () => { S.orders = null; renderShop(); loadOrders(); });
+  const sp = $('#saveProfile'); if (sp) sp.onclick = async () => {
+    sp.disabled = true;
+    try { const r = await shopCall('save_profile', { name: $('#p_name').value, phone: $('#p_phone').value, address: $('#p_addr').value }); S.customer = r.customer; toast('បានរក្សាទុក'); }
+    catch (x) { toast(x.message); } finally { sp.disabled = false; }
+  };
+  const ad = $('#applyDealer'); if (ad) ad.onclick = async () => {
+    const v = { shop_name: $('#d_shop').value.trim(), name: $('#d_name').value.trim(), phone: $('#d_phone').value.trim(), shop_location: $('#d_loc').value.trim() };
+    if (!v.shop_name || !v.name || !v.phone || !v.shop_location) { $('#d_err').textContent = 'សូមបំពេញព័ត៌មានទាំងអស់'; return; }
+    ad.disabled = true;
+    try { const r = await shopCall('apply_dealer', v); S.customer = r.customer; toast('បានផ្ញើសំណើ'); shopGo('account'); }
+    catch (x) { $('#d_err').textContent = x.message; ad.disabled = false; }
+  };
+}
+
+/* =====================================================================
+   ADMIN API — website → Supabase (signed-in admin, row-level security)
+   ===================================================================== */
+const adminApi = DEMO ? {
+  async session() { return { email: 'admin@demo' }; },
+  async signIn() { return true; }, async signOut() {},
+  async stats() {
+    const d = demo.data; const day = (t) => new Date(t).toDateString(); const live = d.orders.filter(o => o.status !== 'cancelled');
+    const last7 = [...Array(7)].map((_, i) => { const t = new Date(Date.now() - (6 - i) * 864e5); return { day: t.toISOString().slice(0, 10), total: live.filter(o => day(o.created_at) === t.toDateString()).reduce((a, o) => a + o.total, 0) }; });
+    return { today_revenue: last7[6].total, month_revenue: live.filter(o => new Date(o.created_at).getMonth() === new Date().getMonth()).reduce((a, o) => a + o.total, 0),
+      new_orders: d.orders.filter(o => o.status === 'new').length, active_orders: d.orders.filter(o => ['confirmed', 'delivering'].includes(o.status)).length,
+      slips_to_check: d.orders.filter(o => o.payment_status === 'submitted' && o.status !== 'cancelled').length, pending_dealers: d.customers.filter(c => c.dealer_status === 'pending').length,
+      last7, low_stock: d.products.filter(p => p.active && p.stock <= p.low_stock_at).map(p => ({ id: p.id, name: p.name, stock: p.stock })) };
+  },
+  async orders() { const d = demo.data; return JSON.parse(JSON.stringify(d.orders.map(o => ({ ...o, customers: { tg_username: (d.customers.find(c => c.tg_user_id === o.tg_user_id) || {}).tg_username } })).sort((a, b) => b.created_at.localeCompare(a.created_at)))); },
+  async setStatus(id, status) { const o = demo.data.orders.find(x => x.id === id); const ok = { new: ['confirmed', 'cancelled'], confirmed: ['delivering', 'cancelled'], delivering: ['done', 'cancelled'] }[o.status] || []; if (!ok.includes(status)) throw new Error('មិនអាចប្តូរស្ថានភាពនេះបាន'); if (status === 'cancelled') o.order_items.forEach(i => { const p = demo.data.products.find(x => x.id === i.product_id); if (p) p.stock += i.qty; }); o.status = status; },
+  async markPaid(id) { demo.data.orders.find(x => x.id === id).payment_status = 'paid'; },
+  async slipUrl(o) { const r = demo.data.orders.find(x => x.id === o.id); return r.slip_data || ''; },
+  async products() { return JSON.parse(JSON.stringify([...demo.data.products].sort((a, b) => a.sort - b.sort || a.id - b.id))); },
+  async saveProduct(p) { const d = demo.data; if (p.id) Object.assign(d.products.find(x => x.id === p.id), p); else d.products.push({ ...p, id: Math.max(0, ...d.products.map(x => x.id)) + 1 }); },
+  async uploadImage(dataUrl) { return dataUrl; },
+  async customers() { return JSON.parse(JSON.stringify(demo.data.customers)); },
+  async setDealer(id, status) { const c = demo.data.customers.find(x => x.tg_user_id === id); c.dealer_status = status; c.dealer_decided_at = new Date().toISOString(); },
+  async settings() { return { ...demo.data.settings }; },
+  async saveSettings(s) { Object.assign(demo.data.settings, s); },
+  async notify() { return { ok: true }; },
+} : {
+  async session() {
+    const { data } = await sb.auth.getSession(); if (!data.session) return null;
+    const { data: p } = await sb.from('profiles').select('role,active,email').eq('id', data.session.user.id).maybeSingle();
+    if (!p || p.role !== 'admin' || !p.active) { await sb.auth.signOut(); throw new Error('គណនីនេះមិនមែនជា Admin ទេ'); }
+    return { email: p.email || data.session.user.email };
+  },
+  async signIn(email, password) { const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw new Error('អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ'); return true; },
+  async signOut() { await sb.auth.signOut(); },
+  async stats() { const { data, error } = await sb.rpc('admin_stats'); if (error) throw error; return data; },
+  async orders() {
+    const since = new Date(Date.now() - 90 * 864e5).toISOString();
+    const { data, error } = await sb.from('orders').select('*, order_items(*), customers(tg_username)').gte('created_at', since).order('created_at', { ascending: false }).limit(500);
+    if (error) throw error; return data;
+  },
+  async setStatus(id, status) { const { error } = await sb.from('orders').update({ status }).eq('id', id); if (error) throw new Error(error.message.includes('Cannot move') ? 'មិនអាចប្តូរស្ថានភាពនេះបាន' : error.message); },
+  async markPaid(id) { const { error } = await sb.from('orders').update({ payment_status: 'paid' }).eq('id', id); if (error) throw error; },
+  async slipUrl(o) { if (!o.slip_path) return ''; const { data, error } = await sb.storage.from('slips').createSignedUrl(o.slip_path, 600); if (error) throw error; return data.signedUrl; },
+  async products() { const { data, error } = await sb.from('products').select('*').order('sort').order('id'); if (error) throw error; return data; },
+  async saveProduct(p) {
+    const row = { name: p.name, description: p.description, image_url: p.image_url, price_retail: p.price_retail, price_dealer: p.price_dealer, stock: p.stock, low_stock_at: p.low_stock_at, has_spice: p.has_spice, active: p.active, sort: p.sort };
+    const q = p.id ? sb.from('products').update(row).eq('id', p.id) : sb.from('products').insert(row);
+    const { error } = await q; if (error) throw error;
+  },
+  async uploadImage(dataUrl, folder = 'products') {
+    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+    const { error } = await sb.storage.from('public-assets').upload(path, dataUrlToBlob(dataUrl), { contentType: 'image/jpeg' });
+    if (error) throw error; return sb.storage.from('public-assets').getPublicUrl(path).data.publicUrl;
+  },
+  async customers() { const { data, error } = await sb.from('customers').select('*').order('created_at', { ascending: false }).limit(1000); if (error) throw error; return data; },
+  async setDealer(id, status) { const { error } = await sb.from('customers').update({ dealer_status: status, dealer_decided_at: new Date().toISOString() }).eq('tg_user_id', id); if (error) throw error; },
+  async settings() { const { data, error } = await sb.from('settings').select('*').eq('id', 1).single(); if (error) throw error; return data; },
+  async saveSettings(s) { const { error } = await sb.from('settings').update({ ...s, updated_at: new Date().toISOString() }).eq('id', 1); if (error) throw error; },
+  async notify(body) { try { const { data, error } = await sb.functions.invoke('notify', { body }); if (error) throw error; return data; } catch (x) { console.warn('notify failed', x); return { ok: false }; } },
+};
+
+/* =====================================================================
+   ADMIN — website
+   ===================================================================== */
+const A = { tab: 'dash', user: null, stats: null, orders: null, products: null, customers: null, settings: null, oFilter: 'new', oSearch: '', dFilter: 'pending', timer: null };
+
+async function startAdmin() {
+  try { A.user = await adminApi.session(); } catch (x) { A.user = null; renderSignIn(x.message); return; }
+  if (!A.user) { renderSignIn(); return; }
+  renderAdmin(); loadTab();
+  clearInterval(A.timer); A.timer = setInterval(() => { if (document.visibilityState === 'visible' && ['dash', 'orders'].includes(A.tab)) loadTab(true); }, 30000);
+}
+function renderSignIn(msg = '') {
+  $('#app').innerHTML = `<div class="signin col" style="gap:14px">
+    <h1 style="font-size:24px;color:var(--green)">Nem Store · Admin</h1>
+    <div class="muted small">ចូលប្រើសម្រាប់ម្ចាស់ហាង។ អតិថិជន និង Dealer ប្រើតាម Telegram${BOT_USERNAME && !BOT_USERNAME.startsWith('YOUR_') ? ` · <a href="https://t.me/${e(BOT_USERNAME)}">@${e(BOT_USERNAME)}</a>` : ''}</div>
+    <form id="si" class="card col" style="gap:12px">
+      <label class="f">អ៊ីមែល<input class="in" type="email" id="si_e" autocomplete="username" required></label>
+      <label class="f">ពាក្យសម្ងាត់<input class="in" type="password" id="si_p" autocomplete="current-password" required></label>
+      <div class="err" id="si_err">${e(msg)}</div>
+      <button class="btn" type="submit">ចូល</button>
+    </form></div>`;
+  $('#si').onsubmit = async (ev) => {
+    ev.preventDefault(); const b = ev.target.querySelector('button'); b.disabled = true; $('#si_err').textContent = '';
+    try { await adminApi.signIn($('#si_e').value.trim(), $('#si_p').value); await startAdmin(); }
+    catch (x) { $('#si_err').textContent = x.message; b.disabled = false; }
+  };
+}
+
+function renderAdmin() {
+  const s = A.stats || {};
+  const tab = (id, label, cnt) => `<button class="${A.tab === id ? 'on' : ''}" data-tab="${id}">${label}${cnt ? ` <span class="cnt">${cnt}</span>` : ''}</button>`;
+  $('#app').innerHTML = `${demoBar('admin')}<div class="admin">
+    <div class="atop"><div class="inner"><h1 style="font-size:18px" class="grow">${e((A.settings && A.settings.shop_name) || 'Nem Store')} · Admin</h1><span class="small" style="color:#CFE3C8">${e(A.user.email)}</span><button class="btn sm ghost" id="signout" style="background:transparent;color:#fff;border-color:#4A6B52">ចាកចេញ</button></div></div>
+    <nav class="atabs" aria-label="ម៉ឺនុយ"><div class="inner">${tab('dash', 'Dashboard')}${tab('orders', 'ការបញ្ជាទិញ', s.new_orders)}${tab('products', 'ផលិតផល & ស្តុក')}${tab('dealers', 'Dealer & អតិថិជន', s.pending_dealers)}${tab('settings', 'ការកំណត់')}</div></nav>
+    <main class="amain" id="amain"><div class="spin" role="status" aria-label="កំពុងផ្ទុក"></div></main></div>`;
+  $('#app').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { A.tab = b.dataset.tab; renderAdmin(); loadTab(); });
+  $('#signout').onclick = async () => { await adminApi.signOut(); clearInterval(A.timer); if (DEMO) bootDemoPicker(); else renderSignIn(); };
+  drawTab();
+}
+async function loadTab(quiet) {
+  try {
+    if (!A.settings) A.settings = await adminApi.settings();
+    if (A.tab === 'dash' || !A.stats) A.stats = await adminApi.stats();
+    if (A.tab === 'orders' || A.tab === 'dash') A.orders = await adminApi.orders();
+    if (A.tab === 'products') A.products = await adminApi.products();
+    if (A.tab === 'dealers') A.customers = await adminApi.customers();
+    if (quiet) { if (!$('#modal').innerHTML) renderAdmin(); } else renderAdmin();
+  } catch (x) { const m = $('#amain'); if (m) m.innerHTML = `<div class="empty">មានបញ្ហា: ${e(x.message || x)}<br><br><button class="btn sm" onclick="loadTab()">ព្យាយាមម្តងទៀត</button></div>`; }
+}
+function drawTab() {
+  const m = $('#amain'); if (!m) return;
+  const ready = { dash: A.stats && A.orders, orders: A.orders, products: A.products, dealers: A.customers, settings: A.settings }[A.tab];
+  if (!ready) return;
+  m.innerHTML = { dash: aDash, orders: aOrders, products: aProducts, dealers: aDealers, settings: aSettings }[A.tab]();
+  bindAdmin();
+}
+
+function aDash() {
+  const s = A.stats; const max = Math.max(1, ...s.last7.map(d => Number(d.total)));
+  const days = ['អា', 'ច', 'អ', 'ព', 'ព្រ', 'សុ', 'ស'];
+  const card = (label, v, color, go) => `<button class="card stat col" style="gap:2px;text-align:left" ${go ? `data-tab="${go}"` : ''}><span class="small muted">${label}</span><span class="v" style="color:${color}">${v}</span></button>`;
+  const recent = A.orders.filter(o => o.status === 'new' || o.payment_status === 'submitted').slice(0, 6);
+  return `<div class="col" style="gap:20px">
+    <div class="stats">
+      ${card('ចំណូលថ្ងៃនេះ', money(s.today_revenue), 'var(--green)')}
+      ${card('ចំណូលខែនេះ', money(s.month_revenue), 'var(--green)')}
+      ${card('ការបញ្ជាទិញថ្មី', s.new_orders, 'var(--red)', 'orders')}
+      ${card('កំពុងដំណើរការ', s.active_orders, 'var(--gold-dk)', 'orders')}
+      ${card('បង្កាន់ដៃរង់ចាំពិនិត្យ', s.slips_to_check, 'var(--gold-dk)', 'orders')}
+      ${card('សំណើ Dealer', s.pending_dealers, 'var(--red)', 'dealers')}
+    </div>
+    <div class="row wrap" style="gap:16px;align-items:stretch">
+      <div class="card col grow" style="min-width:280px;gap:10px"><div class="row between"><h2 style="font-size:16px">ចំណូល ៧ ថ្ងៃចុងក្រោយ</h2><span class="small muted">USD</span></div>
+        <div class="bars">${s.last7.map((d, i) => `<div class="${i === 6 ? 'today' : ''}" style="height:${Math.round(Number(d.total) / max * 100)}%" title="${e(d.day)}: ${money(d.total)}"></div>`).join('')}</div>
+        <div class="row small muted" style="gap:10px">${s.last7.map(d => `<span class="grow" style="text-align:center">${days[new Date(d.day + 'T12:00:00').getDay()]}<br>${money(d.total).replace('.00', '')}</span>`).join('')}</div></div>
+      <div class="card col" style="min-width:260px;flex:0 1 340px;gap:8px"><h2 style="font-size:16px">ស្តុកជិតអស់</h2>
+        ${s.low_stock.length ? s.low_stock.map(p => `<div class="row between"><span>${e(p.name)}</span><span class="badge ${p.stock <= 0 ? 'b-new' : 'b-delivering'}">នៅសល់ ${p.stock}</span></div>`).join('') : '<span class="muted small">ស្តុកគ្រប់គ្រាន់</span>'}
+        <button class="btn sm ghost" data-tab="products" style="align-self:flex-start;margin-top:6px">គ្រប់គ្រងស្តុក</button></div>
+    </div>
+    <div class="col" style="gap:10px"><h2 style="font-size:16px">ត្រូវធ្វើ</h2>${recent.length ? ordersTable(recent) : '<div class="card muted">គ្មានការបញ្ជាទិញថ្មីទេ</div>'}</div>
+  </div>`;
+}
+
+function ordersTable(list) {
+  return `<div class="tblwrap"><table class="tbl"><thead><tr><th>#</th><th>ពេលវេលា</th><th>អតិថិជន</th><th>ទំនិញ</th><th>សរុប</th><th>ការបង់</th><th>ស្ថានភាព</th></tr></thead><tbody>
+    ${list.map(o => `<tr class="click" data-order="${e(o.id)}" tabindex="0"><td class="bold">${e(o.order_no)}</td><td class="small">${fmtDate(o.created_at)}</td>
+      <td>${e(o.name)}${o.price_type === 'dealer' ? ' <span class="badge b-dealer">Dealer</span>' : ''}<div class="small muted">${e(o.phone)}</div></td>
+      <td class="small">${(o.order_items || []).map(i => `${e(i.name)} × ${i.qty}`).join('<br>')}</td>
+      <td class="bold">${money(o.total)}</td><td><span class="badge b-${o.payment_status}">${PAY[o.payment_status]}</span></td><td><span class="badge b-${o.status}">${STATUS[o.status]}</span></td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function aOrders() {
+  const all = A.orders; const q = A.oSearch.trim().toLowerCase();
+  const filters = [['new', 'ថ្មី'], ['confirmed', 'បានបញ្ជាក់'], ['delivering', 'កំពុងដឹក'], ['slip', 'បង្កាន់ដៃរង់ចាំ'], ['done', 'រួចរាល់'], ['cancelled', 'បោះបង់'], ['all', 'ទាំងអស់']];
+  const match = (o, f) => f === 'all' ? true : f === 'slip' ? (o.payment_status === 'submitted' && o.status !== 'cancelled') : o.status === f;
+  const list = all.filter(o => match(o, A.oFilter)).filter(o => !q || String(o.order_no).includes(q) || (o.name || '').toLowerCase().includes(q) || (o.phone || '').includes(q));
+  return `<div class="col" style="gap:14px">
+    <div class="row wrap" style="gap:6px">${filters.map(([k, l]) => `<button class="chip ${A.oFilter === k ? 'on' : ''}" data-of="${k}">${l} (${all.filter(o => match(o, k)).length})</button>`).join('')}</div>
+    <input class="in" id="osearch" placeholder="ស្វែងរកតាមលេខ ឈ្មោះ ឬលេខទូរស័ព្ទ" value="${e(A.oSearch)}" style="max-width:420px" aria-label="ស្វែងរកការបញ្ជាទិញ">
+    ${list.length ? ordersTable(list) : '<div class="card empty">គ្មានការបញ្ជាទិញ</div>'}
+    <div class="small muted">បង្ហាញការបញ្ជាទិញ ៩០ ថ្ងៃចុងក្រោយ · ធ្វើបច្ចុប្បន្នភាពរៀងរាល់ ៣០ វិនាទី</div>
+  </div>`;
+}
+
+function openOrder(id) {
+  const o = A.orders.find(x => x.id === id); if (!o) return;
+  const nx = NEXT[o.status]; const user = o.customers && o.customers.tg_username;
+  openModal(`<div class="col" style="gap:14px">
+    <div class="row between"><h2 style="font-size:20px">ការបញ្ជាទិញ #${e(o.order_no)}</h2><button class="chip" data-x="1" aria-label="បិទ">✕</button></div>
+    <div class="row wrap" style="gap:6px"><span class="badge b-${o.status}">${STATUS[o.status]}</span><span class="badge b-${o.payment_status}">${PAY[o.payment_status]}</span>${o.price_type === 'dealer' ? '<span class="badge b-dealer">តម្លៃ Dealer</span>' : ''}<span class="small muted">${fmtDate(o.created_at)}</span></div>
+    <div class="card col" style="gap:6px">${(o.order_items || []).map(i => `<div class="row between"><span>${e(i.name)}${i.spice ? ` <span class="muted small">(${SPICE[i.spice]})</span>` : ''} × ${i.qty} <span class="muted small">@ ${money(i.unit_price)}</span></span><span>${money(i.line_total)}</span></div>`).join('')}
+      <div class="row between muted small"><span>ថ្លៃដឹក</span><span>${money(o.delivery_fee)}</span></div><div class="row between bold"><span>សរុប</span><span class="price">${money(o.total)}</span></div></div>
+    <div class="card col" style="gap:4px"><span class="bold">${e(o.name)}</span><a href="tel:${e((o.phone || '').replace(/\s/g, ''))}">${e(o.phone)}</a>${user ? `<a href="https://t.me/${e(user)}" target="_blank" rel="noopener">@${e(user)}</a>` : ''}<span class="small">${e(o.address)}</span>${o.note ? `<span class="small" style="color:var(--gold-dk)">ចំណាំ: ${e(o.note)}</span>` : ''}</div>
+    ${o.slip_path ? `<button class="btn ghost sm" data-slip="1">មើលរូបបង្កាន់ដៃបង់ប្រាក់</button><div id="slipBox"></div>` : '<div class="small muted">អតិថិជនមិនទាន់ផ្ញើបង្កាន់ដៃ</div>'}
+    <div class="row wrap" style="gap:8px">
+      ${nx ? `<button class="btn sm" data-next="${nx[0]}">${nx[1]}</button>` : ''}
+      ${o.payment_status !== 'paid' && o.status !== 'cancelled' ? `<button class="btn sm gold" data-paid="1">បានបង់</button>` : ''}
+      ${!['done', 'cancelled'].includes(o.status) ? `<button class="btn sm ghost danger" data-cancel="1">បោះបង់</button>` : ''}
+    </div>
+    <div class="small muted">អតិថិជននឹងទទួលសារតាម Telegram ពេលអ្នកប្តូរស្ថានភាព</div>
+  </div>`, s => {
+    s.querySelector('[data-x]').onclick = closeModal;
+    const sl = s.querySelector('[data-slip]'); if (sl) sl.onclick = async () => { try { const u = await adminApi.slipUrl(o); $('#slipBox').innerHTML = u ? `<a href="${e(u)}" target="_blank" rel="noopener"><img src="${e(u)}" alt="បង្កាន់ដៃបង់ប្រាក់" style="width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#fff"></a>` : '<div class="small muted">(Demo: គ្មានរូប)</div>'; } catch (x) { toast(x.message); } };
+    const doit = async (fn, kind, okMsg) => { try { await fn(); toast(okMsg); adminApi.notify({ kind, order_id: o.id }); closeModal(); A.stats = null; await loadTab(); } catch (x) { toast(x.message || String(x)); } };
+    const nb = s.querySelector('[data-next]'); if (nb) nb.onclick = () => doit(() => adminApi.setStatus(o.id, nb.dataset.next), 'order_status', 'បានប្តូរស្ថានភាព');
+    const pb = s.querySelector('[data-paid]'); if (pb) pb.onclick = () => doit(() => adminApi.markPaid(o.id), 'payment_paid', 'បានកត់ត្រាថាបានបង់');
+    const cb = s.querySelector('[data-cancel]'); if (cb) cb.onclick = async () => { if (await confirmBox('បោះបង់ការបញ្ជាទិញ #' + o.order_no + '?', 'ស្តុកនឹងត្រូវបានបញ្ចូលវិញ ហើយអតិថិជននឹងទទួលសារ។', 'បោះបង់', true)) doit(() => adminApi.setStatus(o.id, 'cancelled'), 'order_status', 'បានបោះបង់'); else openOrder(id); };
+  });
+}
+
+function aProducts() {
+  return `<div class="col" style="gap:14px">
+    <div class="row between wrap"><h2 style="font-size:18px">ផលិតផល & ស្តុក</h2><button class="btn sm red" data-edit="new">+ បន្ថែមផលិតផល</button></div>
+    ${A.products.length ? `<div class="tblwrap"><table class="tbl"><thead><tr><th></th><th>ឈ្មោះ</th><th>តម្លៃធម្មតា</th><th>តម្លៃ Dealer</th><th>ស្តុក</th><th>ស្ថានភាព</th><th></th></tr></thead><tbody>
+      ${A.products.map(p => `<tr><td><div class="pic" style="width:44px;height:44px;border-radius:8px">${p.image_url ? `<img src="${e(p.image_url)}" alt="">` : 'រូប'}</div></td>
+        <td class="bold">${e(p.name)}</td><td>${money(p.price_retail)}</td><td style="color:var(--gold-dk);font-weight:600">${money(p.price_dealer)}</td>
+        <td><div class="stepper"><button data-stock="${p.id}:-1" aria-label="បន្ថយស្តុក ${e(p.name)}">−</button><span>${p.stock}</span><button data-stock="${p.id}:1" aria-label="បន្ថែមស្តុក ${e(p.name)}">+</button></div>${p.stock <= p.low_stock_at ? ' <span class="badge b-new">ជិតអស់</span>' : ''}</td>
+        <td>${p.active ? '<span class="badge b-confirmed">កំពុងលក់</span>' : '<span class="badge b-done">បិទ</span>'}</td>
+        <td><button class="btn sm ghost" data-edit="${p.id}">កែ</button></td></tr>`).join('')}
+    </tbody></table></div>` : '<div class="card empty">មិនទាន់មានផលិតផល</div>'}
+    <div class="small muted">ចុច +/− ដើម្បីកែស្តុកភ្លាមៗ ឬចុច "កែ" ដើម្បីកែតម្លៃ រូប និងព័ត៌មាន</div>
+  </div>`;
+}
+
+function openProductEditor(id) {
+  const p = id === 'new' ? { name: '', description: '', image_url: '', price_retail: '', price_dealer: '', stock: 0, low_stock_at: 10, has_spice: true, active: true, sort: (A.products.length + 1) } : { ...A.products.find(x => x.id === Number(id)) };
+  let img = p.image_url;
+  openModal(`<form id="pf" class="col" style="gap:12px">
+    <div class="row between"><h2 style="font-size:20px">${id === 'new' ? 'បន្ថែមផលិតផល' : 'កែផលិតផល'}</h2><button type="button" class="chip" data-x="1" aria-label="បិទ">✕</button></div>
+    <div class="row"><div class="pic" id="pf_pic" style="width:96px;height:96px;border-radius:12px">${img ? `<img src="${e(img)}" alt="">` : 'គ្មានរូប'}</div>
+      <label class="btn sm ghost" for="pf_file" style="cursor:pointer">ជ្រើសរូបភាព</label><input type="file" id="pf_file" accept="image/*" class="hidden"></div>
+    <label class="f">ឈ្មោះ<input class="in" id="pf_name" value="${e(p.name)}" required></label>
+    <label class="f">ពិពណ៌នា<textarea class="in" id="pf_desc" rows="2">${e(p.description || '')}</textarea></label>
+    <div class="row" style="gap:10px"><label class="f grow">តម្លៃធម្មតា ($/ដុំ)<input class="in" id="pf_pr" type="number" step="0.01" min="0" value="${e(p.price_retail)}" required></label>
+      <label class="f grow">តម្លៃ Dealer ($/ដុំ)<input class="in" id="pf_pd" type="number" step="0.01" min="0" value="${e(p.price_dealer)}" required></label></div>
+    <div class="row" style="gap:10px"><label class="f grow">ស្តុក (ដុំ)<input class="in" id="pf_st" type="number" step="1" min="0" value="${e(p.stock)}" required></label>
+      <label class="f grow">ជូនដំណឹងពេលនៅសល់<input class="in" id="pf_low" type="number" step="1" min="0" value="${e(p.low_stock_at)}"></label>
+      <label class="f" style="width:90px">លំដាប់<input class="in" id="pf_sort" type="number" step="1" value="${e(p.sort)}"></label></div>
+    <label class="row" style="gap:8px"><input type="checkbox" id="pf_spice" ${p.has_spice ? 'checked' : ''} style="width:20px;height:20px"> អោយជ្រើសកម្រិតហឹរ</label>
+    <label class="row" style="gap:8px"><input type="checkbox" id="pf_active" ${p.active ? 'checked' : ''} style="width:20px;height:20px"> បង្ហាញក្នុងហាង (កំពុងលក់)</label>
+    <div class="err" id="pf_err"></div>
+    <button class="btn" type="submit">រក្សាទុក</button></form>`, s => {
+    s.querySelector('[data-x]').onclick = closeModal;
+    $('#pf_file').onchange = async (ev) => { const f = ev.target.files[0]; if (!f) return; try { img = await compressImage(f, 1000, 0.85); $('#pf_pic').innerHTML = `<img src="${img}" alt="">`; } catch (x) { $('#pf_err').textContent = x.message; } };
+    $('#pf').onsubmit = async (ev) => {
+      ev.preventDefault(); const err = $('#pf_err'); err.textContent = '';
+      const v = { id: p.id, name: $('#pf_name').value.trim(), description: $('#pf_desc').value.trim(), price_retail: Number($('#pf_pr').value), price_dealer: Number($('#pf_pd').value), stock: Math.max(0, Math.floor(Number($('#pf_st').value))), low_stock_at: Math.max(0, Math.floor(Number($('#pf_low').value) || 0)), sort: Math.floor(Number($('#pf_sort').value) || 0), has_spice: $('#pf_spice').checked, active: $('#pf_active').checked, image_url: p.image_url };
+      if (!v.name) { err.textContent = 'សូមបញ្ចូលឈ្មោះ'; return; }
+      if (!(v.price_retail >= 0) || !(v.price_dealer >= 0) || $('#pf_pr').value === '' || $('#pf_pd').value === '') { err.textContent = 'សូមបញ្ចូលតម្លៃទាំងពីរ'; return; }
+      if (v.price_dealer > v.price_retail && !(await new Promise(r => r(window.confirm('តម្លៃ Dealer ខ្ពស់ជាងតម្លៃធម្មតា។ រក្សាទុកដដែល?'))))) return;
+      const b = ev.target.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'កំពុងរក្សាទុក...';
+      try { if (img && img.startsWith('data:')) v.image_url = await adminApi.uploadImage(img, 'products'); await adminApi.saveProduct(v); closeModal(); toast('បានរក្សាទុក'); await loadTab(); }
+      catch (x) { err.textContent = x.message || String(x); b.disabled = false; b.textContent = 'រក្សាទុក'; }
+    };
+  });
+}
+
+function aDealers() {
+  const all = A.customers;
+  const filters = [['pending', 'សំណើថ្មី'], ['approved', 'Dealer សកម្ម'], ['rejected', 'បានបដិសេធ'], ['all', 'អតិថិជនទាំងអស់']];
+  const list = all.filter(c => A.dFilter === 'all' || c.dealer_status === A.dFilter);
+  return `<div class="col" style="gap:14px">
+    <div class="row wrap" style="gap:6px">${filters.map(([k, l]) => `<button class="chip ${A.dFilter === k ? 'on' : ''}" data-df="${k}">${l} (${all.filter(c => k === 'all' || c.dealer_status === k).length})</button>`).join('')}</div>
+    ${list.length ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>ឈ្មោះ</th><th>Telegram</th><th>ទូរស័ព្ទ</th><th>ហាង / ទីតាំង</th><th>ប្រភេទ</th><th></th></tr></thead><tbody>
+      ${list.map(c => `<tr><td class="bold">${e(c.name || '—')}</td><td>${c.tg_username ? `<a href="https://t.me/${e(c.tg_username)}" target="_blank" rel="noopener">@${e(c.tg_username)}</a>` : '<span class="muted">—</span>'}</td><td>${e(c.phone || '—')}</td>
+        <td>${c.shop_name ? `${e(c.shop_name)}<div class="small muted">${e(c.shop_location || '')}</div>` : '<span class="muted">—</span>'}</td>
+        <td><span class="badge ${c.dealer_status === 'approved' ? 'b-dealer' : c.dealer_status === 'pending' ? 'b-new' : 'b-done'}">${DEALER[c.dealer_status]}</span></td>
+        <td><div class="row" style="gap:6px;justify-content:flex-end">
+          ${c.dealer_status === 'pending' ? `<button class="btn sm ghost danger" data-dealer="${c.tg_user_id}:rejected">បដិសេធ</button><button class="btn sm" data-dealer="${c.tg_user_id}:approved">អនុម័ត</button>` : ''}
+          ${c.dealer_status === 'approved' ? `<button class="btn sm ghost danger" data-dealer="${c.tg_user_id}:none">ដកសិទ្ធិ Dealer</button>` : ''}
+          ${c.dealer_status === 'rejected' || c.dealer_status === 'none' ? `<button class="btn sm ghost" data-dealer="${c.tg_user_id}:approved">ធ្វើជា Dealer</button>` : ''}
+        </div></td></tr>`).join('')}
+    </tbody></table></div>` : '<div class="card empty">គ្មាន</div>'}
+    <div class="small muted">Dealer ទិញក្នុង "តម្លៃ Dealer" ដែលកំណត់នៅក្នុងទំព័រ ផលិតផល & ស្តុក។ អនុម័ត ឬបដិសេធ នឹងផ្ញើសារទៅគាត់តាម Telegram។</div>
+  </div>`;
+}
+
+function aSettings() {
+  const s = A.settings; let khqr = s.khqr_image_url || '';
+  setTimeout(() => {
+    const f = $('#st_file'); if (!f) return;
+    f.onchange = async (ev) => { const file = ev.target.files[0]; if (!file) return; try { khqr = await compressImage(file, 1200, 0.92); $('#st_qr').innerHTML = `<img src="${khqr}" alt="KHQR" style="object-fit:contain">`; } catch (x) { toast(x.message); } };
+    $('#stf').onsubmit = async (ev) => {
+      ev.preventDefault(); const b = ev.target.querySelector('[type=submit]'); b.disabled = true;
+      try {
+        const url = khqr && khqr.startsWith('data:') ? await adminApi.uploadImage(khqr, 'shop') : khqr;
+        const v = { shop_name: $('#st_name').value.trim() || 'ហាងណែម', shop_phone: $('#st_phone').value.trim() || null, khqr_image_url: url || null, khqr_account_name: $('#st_acc').value.trim() || null,
+          delivery_fee: Math.max(0, Number($('#st_fee').value) || 0), dealer_min_qty: Math.max(0, Math.floor(Number($('#st_min').value) || 0)), admin_chat_id: $('#st_chat').value.trim() || null };
+        await adminApi.saveSettings(v); A.settings = { ...s, ...v }; toast('បានរក្សាទុក'); renderAdmin();
+      } catch (x) { toast(x.message || String(x)); b.disabled = false; }
+    };
+  });
+  return `<form id="stf" class="col" style="gap:14px;max-width:640px">
+    <h2 style="font-size:18px">ការកំណត់ហាង</h2>
+    <div class="card col" style="gap:12px">
+      <label class="f">ឈ្មោះហាង<input class="in" id="st_name" value="${e(s.shop_name || '')}"></label>
+      <label class="f">លេខទូរស័ព្ទហាង<input class="in" id="st_phone" value="${e(s.shop_phone || '')}"></label>
+      <div class="row wrap" style="gap:10px"><label class="f grow">ថ្លៃដឹកជញ្ជូន ($)<input class="in" id="st_fee" type="number" step="0.01" min="0" value="${e(s.delivery_fee)}"></label>
+        <label class="f grow">Dealer ទិញអប្បបរមា (ដុំ, 0 = គ្មាន)<input class="in" id="st_min" type="number" step="1" min="0" value="${e(s.dealer_min_qty)}"></label></div>
+    </div>
+    <div class="card col" style="gap:12px"><span class="bold">KHQR សម្រាប់ទទួលប្រាក់</span>
+      <div class="row wrap"><div class="pic" id="st_qr" style="width:140px;height:140px;border-radius:12px;background:#fff">${khqr ? `<img src="${e(khqr)}" alt="KHQR" style="object-fit:contain">` : 'គ្មាន KHQR'}</div>
+        <div class="col"><label class="btn sm ghost" for="st_file" style="cursor:pointer">ដាក់រូប KHQR</label><input type="file" id="st_file" accept="image/*" class="hidden"><span class="small muted">រូប KHQR ពី App ធនាគាររបស់អ្នក</span></div></div>
+      <label class="f">ឈ្មោះគណនី (បង្ហាញក្រោម QR)<input class="in" id="st_acc" value="${e(s.khqr_account_name || '')}"></label>
+    </div>
+    <div class="card col" style="gap:12px"><span class="bold">ការជូនដំណឹង Telegram</span>
+      <label class="f">Telegram chat id របស់ Admin / ក្រុម<input class="in" id="st_chat" value="${e(s.admin_chat_id || '')}" placeholder="ឧ. -1001234567890"></label>
+      <span class="small muted">Bot នឹងផ្ញើការបញ្ជាទិញថ្មី បង្កាន់ដៃបង់ប្រាក់ និងសំណើ Dealer ទៅកាន់ chat នេះ។ ត្រូវបញ្ចូល Bot ទៅក្នុងក្រុមសិន។</span>
+    </div>
+    <button class="btn" type="submit" style="align-self:flex-start">រក្សាទុក</button>
+  </form>`;
+}
+
+function bindAdmin() {
+  const m = $('#amain');
+  m.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { A.tab = b.dataset.tab; renderAdmin(); loadTab(); });
+  m.querySelectorAll('[data-order]').forEach(r => { r.onclick = () => openOrder(r.dataset.order); r.onkeydown = (ev) => { if (ev.key === 'Enter') openOrder(r.dataset.order); }; });
+  m.querySelectorAll('[data-of]').forEach(b => b.onclick = () => { A.oFilter = b.dataset.of; drawTab(); });
+  const os = $('#osearch'); if (os) os.oninput = () => { A.oSearch = os.value; const p = os.selectionStart; drawTab(); const n = $('#osearch'); n.focus(); n.setSelectionRange(p, p); };
+  m.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openProductEditor(b.dataset.edit));
+  m.querySelectorAll('[data-stock]').forEach(b => b.onclick = async () => {
+    const [id, d] = b.dataset.stock.split(':').map(Number); const p = A.products.find(x => x.id === id); const ns = Math.max(0, p.stock + d);
+    p.stock = ns; drawTab();
+    try { await adminApi.saveProduct({ ...p, stock: ns }); } catch (x) { toast(x.message); await loadTab(); }
+  });
+  m.querySelectorAll('[data-df]').forEach(b => b.onclick = () => { A.dFilter = b.dataset.df; drawTab(); });
+  m.querySelectorAll('[data-dealer]').forEach(b => b.onclick = async () => {
+    const [id, st] = b.dataset.dealer.split(':'); const c = A.customers.find(x => String(x.tg_user_id) === id);
+    const label = { approved: 'អនុម័តជា Dealer', rejected: 'បដិសេធសំណើ', none: 'ដកសិទ្ធិ Dealer' }[st];
+    if (!(await confirmBox(label + '?', `${c.name || ''}${c.shop_name ? ' · ' + c.shop_name : ''}`, label, st !== 'approved'))) return;
+    try { await adminApi.setDealer(Number(id), st); if (st !== 'none') adminApi.notify({ kind: 'dealer_decision', tg_user_id: Number(id) }); toast('រួចរាល់'); A.stats = null; await loadTab(); } catch (x) { toast(x.message || String(x)); }
+  });
+}
+
+/* =====================================================================
+   DEMO helpers & boot
+   ===================================================================== */
+function demoBar(side) {
+  if (!DEMO) return '';
+  return `<div class="demo-bar">Demo mode — ទិន្នន័យគំរូ មិនរក្សាទុក · <button data-demo-switch="${side === 'shop' ? 'admin' : 'shop'}">${side === 'shop' ? 'មើលជា Admin' : 'មើលជាហាង (Mini app)'}</button>${side === 'shop' ? ` · <button data-demo-dealer="1">${demo.data.customers[0].dealer_status === 'approved' ? 'ធ្វើជាអតិថិជន' : 'ធ្វើជា Dealer'}</button>` : ''}</div>`;
+}
+document.addEventListener('click', async (ev) => {
+  const sw = ev.target.closest('[data-demo-switch]');
+  if (sw) { closeModal(); if (sw.dataset.demoSwitch === 'admin') { A.tab = 'dash'; A.stats = null; startAdmin(); } else { S.view = 'home'; S.orders = null; startShop(); } }
+  const dl = ev.target.closest('[data-demo-dealer]');
+  if (dl) { const c = demo.data.customers[0]; c.dealer_status = c.dealer_status === 'approved' ? 'none' : 'approved'; if (c.dealer_status === 'approved' && !c.shop_name) c.shop_name = 'ហាងរបស់ខ្ញុំ'; S.cart = []; saveCart(); startShop(); }
+});
+function bootDemoPicker() {
+  $('#app').innerHTML = `<div class="signin col" style="gap:14px;text-align:center">
+    <h1 style="font-size:24px;color:var(--green)">Nem Store · Demo</h1>
+    <p class="muted">មិនទាន់ដាក់ Supabase keys ទេ ដូច្នេះ App ដំណើរការជាមួយទិន្នន័យគំរូ។ ជ្រើសផ្នែកដើម្បីសាកល្បង៖</p>
+    <button class="btn" id="dShop">ហាង (Mini app សម្រាប់អតិថិជន / Dealer)</button>
+    <button class="btn ghost" id="dAdmin">គេហទំព័រ Admin</button>
+  </div>`;
+  $('#dShop').onclick = () => startShop();
+  $('#dAdmin').onclick = () => startAdmin();
+}
+function bootOpenInTelegram() {
+  const link = BOT_USERNAME && !BOT_USERNAME.startsWith('YOUR_') ? `https://t.me/${BOT_USERNAME}` : '';
+  $('#app').innerHTML = `<div class="signin col" style="gap:14px;text-align:center"><h1 style="font-size:22px;color:var(--green)">ហាងណែម</h1>
+    <p class="muted">សូមបើកហាងនៅក្នុង Telegram ដើម្បីបញ្ជាទិញ។</p>${link ? `<a class="btn" href="${e(link)}">បើកក្នុង Telegram</a>` : ''}
+    <button class="btn ghost" id="toAdmin">ចូលជា Admin</button></div>`;
+  $('#toAdmin').onclick = () => { history.replaceState(null, '', location.pathname); startAdmin(); };
+}
+
+(function boot() {
+  const params = new URLSearchParams(location.search);
+  if (IN_TG) return startShop();                 // inside Telegram → shop
+  if (DEMO) return params.has('shop') ? startShop() : params.has('admin') ? startAdmin() : bootDemoPicker();
+  if (params.has('shop')) return bootOpenInTelegram();
+  startAdmin();                                   // website → admin
+})();
+</script>
+</body>
+</html>
