@@ -22,7 +22,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id = 1), shop_name TEXT NOT NULL DEFAULT 'ហាងណែម', shop_phone TEXT, khqr_image_url TEXT, khqr_account_name TEXT, delivery_fee REAL NOT NULL DEFAULT 0, dealer_min_qty INTEGER NOT NULL DEFAULT 0, admin_chat_id TEXT, updated_at TEXT, currency TEXT NOT NULL DEFAULT 'KHR', shop_url TEXT)`,
   `INSERT OR IGNORE INTO settings (id) VALUES (1)`,
   `CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT, image_url TEXT, price_retail REAL NOT NULL CHECK (price_retail >= 0), price_dealer REAL NOT NULL CHECK (price_dealer >= 0), stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0), low_stock_at INTEGER NOT NULL DEFAULT 10, has_spice INTEGER NOT NULL DEFAULT 1, active INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')))`,
-  `CREATE TABLE IF NOT EXISTS customers (tg_user_id INTEGER PRIMARY KEY, tg_username TEXT, name TEXT, phone TEXT, address TEXT, dealer_status TEXT NOT NULL DEFAULT 'none' CHECK (dealer_status IN ('none','pending','approved','rejected')), shop_name TEXT, shop_location TEXT, dealer_applied_at TEXT, dealer_decided_at TEXT, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')), updated_at TEXT)`,
+  `CREATE TABLE IF NOT EXISTS customers (tg_user_id INTEGER PRIMARY KEY, tg_username TEXT, name TEXT, phone TEXT, address TEXT, dealer_status TEXT NOT NULL DEFAULT 'none' CHECK (dealer_status IN ('none','pending','approved','rejected')), shop_name TEXT, shop_location TEXT, dealer_applied_at TEXT, dealer_decided_at TEXT, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')), updated_at TEXT, is_admin INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS orders (order_no INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, tg_user_id INTEGER NOT NULL, price_type TEXT NOT NULL CHECK (price_type IN ('retail','dealer')), status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','confirmed','delivering','done','cancelled')), payment_method TEXT NOT NULL DEFAULT 'khqr', payment_status TEXT NOT NULL DEFAULT 'unpaid' CHECK (payment_status IN ('unpaid','submitted','paid')), slip_image_id TEXT, name TEXT NOT NULL, phone TEXT NOT NULL, address TEXT NOT NULL, note TEXT, subtotal REAL NOT NULL, delivery_fee REAL NOT NULL DEFAULT 0, total REAL NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')), updated_at TEXT)`,
   `CREATE INDEX IF NOT EXISTS orders_status_idx ON orders(status, created_at)`,
   `CREATE INDEX IF NOT EXISTS orders_customer_idx ON orders(tg_user_id, created_at)`,
@@ -50,7 +50,7 @@ const PBKDF2_ITER = 20000;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, content-type',
+  'Access-Control-Allow-Headers': 'authorization, content-type, x-tg-init-data',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Max-Age': '86400',
 };
@@ -180,6 +180,8 @@ async function upgrade(env) {
   const add = async (sql) => { try { await DB.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; } };
   if (!cols.includes('shop_url')) await add('ALTER TABLE settings ADD COLUMN shop_url TEXT');
   if (!cols.includes('currency')) await add("ALTER TABLE settings ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD'");
+  const ccols = (await DB.prepare('PRAGMA table_info(customers)').all()).results.map((c) => c.name);
+  if (!ccols.includes('is_admin')) await add('ALTER TABLE customers ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0');
   const s = await DB.prepare('SELECT currency FROM settings WHERE id = 1').first();
   if (!s || s.currency !== 'USD') return;
   // every statement re-checks the flag, so two requests at once can't convert twice
@@ -242,7 +244,7 @@ async function shop(req, env, url) {
     return DB.prepare('SELECT * FROM customers WHERE tg_user_id = ?').bind(uid).first();
   };
   const pubSettings = (s) => ({ shop_name: s.shop_name, shop_phone: s.shop_phone, khqr_image_url: s.khqr_image_url, khqr_account_name: s.khqr_account_name, delivery_fee: Number(s.delivery_fee || 0), dealer_min_qty: Number(s.dealer_min_qty || 0) });
-  const pubCustomer = (c) => ({ name: c.name, phone: c.phone, address: c.address, dealer_status: c.dealer_status, shop_name: c.shop_name, shop_location: c.shop_location, tg_username: c.tg_username });
+  const pubCustomer = (c) => ({ name: c.name, phone: c.phone, address: c.address, dealer_status: c.dealer_status, shop_name: c.shop_name, shop_location: c.shop_location, tg_username: c.tg_username, is_admin: !!c.is_admin });
   const who = `${user.username ? ` (@${esc(user.username)})` : ''}`;
   const action = str(body.action, 40);
 
@@ -432,15 +434,27 @@ async function admin(req, env, url) {
   }
 
   // ---- everything below needs a signed-in admin ----
+  // Either a website session (email + password), or the mini app: Telegram's signed data
+  // for an account the owner has made admin (customers.is_admin = 1).
+  const tgInit = req.headers.get('x-tg-init-data');
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  if (!token) return fail('សូមចូលជា Admin', 401);
-  const sess = await DB.prepare('SELECT s.admin_id, a.email FROM sessions s JOIN admins a ON a.id = s.admin_id WHERE s.token_hash = ? AND s.expires_at > ?').bind(await sha256(token), Date.now()).first();
-  if (!sess) return fail('សូមចូលជា Admin ម្តងទៀត', 401);
+  let sess;
+  if (tgInit) {
+    const u = env.BOT_TOKEN ? await verifyInitData(str(tgInit, 4096), env.BOT_TOKEN) : null;
+    const c = u && await DB.prepare('SELECT tg_user_id, tg_username, name, is_admin FROM customers WHERE tg_user_id = ?').bind(u.id).first();
+    if (!c || !c.is_admin) return fail('គណនី Telegram នេះមិនមែនជា Admin ទេ', 403);
+    sess = { admin_id: null, tg_user_id: c.tg_user_id, email: c.tg_username ? '@' + c.tg_username : (c.name || 'Telegram'), via: 'telegram' };
+  } else {
+    if (!token) return fail('សូមចូលជា Admin', 401);
+    sess = await DB.prepare('SELECT s.admin_id, a.email FROM sessions s JOIN admins a ON a.id = s.admin_id WHERE s.token_hash = ? AND s.expires_at > ?').bind(await sha256(token), Date.now()).first();
+    if (!sess) return fail('សូមចូលជា Admin ម្តងទៀត', 401);
+  }
 
-  if (path === 'me') return json({ email: sess.email });
-  if (path === 'logout') { await DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256(token)).run(); return json({ ok: true }); }
+  if (path === 'me') return json({ email: sess.email, via: sess.via || 'password' });
+  if (path === 'logout') { if (token) await DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256(token)).run(); return json({ ok: true }); }
 
   if (path === 'password' && req.method === 'POST') {
+    if (!sess.admin_id) return fail('សូមប្តូរពាក្យសម្ងាត់ពីគេហទំព័រ', 400);
     const a = await DB.prepare('SELECT * FROM admins WHERE id = ?').bind(sess.admin_id).first();
     if (!safeEqual(await pbkdf2(String(body.old || ''), a.pw_salt), a.pw_hash)) return fail('ពាក្យសម្ងាត់ចាស់មិនត្រឹមត្រូវ', 403);
     if (String(body.new || '').length < 8) return fail('ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៨ តួ');
@@ -539,6 +553,17 @@ async function admin(req, env, url) {
     await DB.prepare('UPDATE customers SET dealer_status = ?, dealer_decided_at = ?, updated_at = ? WHERE tg_user_id = ?').bind(status, nowIso(), nowIso(), c.tg_user_id).run();
     if (status === 'approved') await tgSend(env, c.tg_user_id, `🤝 សំណើ Dealer${c.shop_name ? ` សម្រាប់ហាង <b>${esc(c.shop_name)}</b>` : ''} ត្រូវបានអនុម័ត! បើក App ម្តងទៀតដើម្បីឃើញតម្លៃ Dealer។`);
     if (status === 'rejected') await tgSend(env, c.tg_user_id, `សូមអភ័យទោស សំណើ Dealer${c.shop_name ? ` សម្រាប់ហាង <b>${esc(c.shop_name)}</b>` : ''} មិនត្រូវបានអនុម័តទេ។ អ្នកនៅតែអាចទិញក្នុងតម្លៃធម្មតាបាន។`);
+    return json({ ok: true });
+  }
+
+  // Admin by Telegram: only a password-signed-in admin can give or take it away
+  if ((m = path.match(/^customers\/(\d+)\/admin$/)) && req.method === 'POST') {
+    if (!sess.admin_id) return fail('ផ្តល់សិទ្ធិ Admin បានតែពីគេហទំព័រ ដែលចូលដោយពាក្យសម្ងាត់', 403);
+    const on = body.is_admin ? 1 : 0;
+    const c = await DB.prepare('SELECT * FROM customers WHERE tg_user_id = ?').bind(Number(m[1])).first();
+    if (!c) return fail('Not found', 404);
+    await DB.prepare('UPDATE customers SET is_admin = ?, updated_at = ? WHERE tg_user_id = ?').bind(on, nowIso(), c.tg_user_id).run();
+    if (on) await tgSend(env, c.tg_user_id, '🔐 គណនី Telegram របស់អ្នកជា Admin ហាងណែមហើយ។ បើកហាង → គណនី → ផ្ទាំង Admin\n\nYour Telegram account is now a Nem Store admin. Open the shop → Account → Admin.');
     return json({ ok: true });
   }
 

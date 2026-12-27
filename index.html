@@ -161,7 +161,7 @@ body.dark .dw{background:var(--card)}
   .layout{display:block}
   .content{margin-left:0}
   .side{width:100%;height:0;padding:0;background:none;position:static;overflow:visible}
-  .userchip{display:none}.tb-right{gap:8px}.tb-brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+  .userchip{display:none}.tb-right{gap:6px}.hide-sm{display:none}#toShop{padding:7px 9px}.tb-brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
   .kpis{grid-template-columns:1fr 1fr}.kpi .n{font-size:20px}
   .side .brand{display:none}
   .topbar{padding:9px 14px}.tb-brand{display:flex}.userchip .ubx{display:none}
@@ -345,6 +345,12 @@ const PHRASES = [
   ['Dealer & អតិថិជន', 'Dealers & customers'],
   ['ផលិតផល & ស្តុក', 'Products & stock'],
   ['ទិញអប្បបរមា (ដុំ, 0 = គ្មាន)', 'minimum order (pcs, 0 = none)'],
+  ['🔐 Admin: គណនី Telegram នោះអាចបើកផ្ទាំង Admin ក្នុង Mini app (គណនី → ផ្ទាំង Admin) ដោយមិនបាច់ពាក្យសម្ងាត់។ ផ្តល់សិទ្ធិតែគណនីដែលអ្នកទុកចិត្ត។', '🔐 Admin: that Telegram account can open the admin panel in the mini app (Account → Admin panel) without a password. Only give it to accounts you trust.'],
+  ['គណនី Telegram នេះមិនមែនជា Admin ទេ', 'This Telegram account is not an admin'],
+  ['ផ្តល់សិទ្ធិ Admin បានតែពីគេហទំព័រ ដែលចូលដោយពាក្យសម្ងាត់', 'Admin rights can only be given from the website, signed in with your password'],
+  ['ដកសិទ្ធិ Admin', 'Remove admin'],
+  ['ធ្វើជា Admin', 'Make admin'],
+  ['ផ្ទាំង Admin', 'Admin panel'],
 ].sort((a, b) => b[0].length - a[0].length);
 const WORDS = {
   'ហាងណែម': 'Nem Store', 'កំពុងផ្ទុក': 'Loading', '៛': '៛', 'មិនហឹរ': 'Not spicy', 'ហឹរតិច': 'Mild', 'ហឹរខ្លាំង': 'Very spicy',
@@ -416,7 +422,7 @@ const WORDS = {
   'ព្យាយាមខុសច្រើនដងពេក សូមរង់ចាំ ១៥ នាទី': 'Too many wrong tries, please wait 15 minutes', 'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ': 'Wrong email or password',
   'ពាក្យសម្ងាត់ចាស់មិនត្រឹមត្រូវ': 'The old password is wrong', 'ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៨ តួ': 'The new password must be at least 8 characters',
   'គ្មានបង្កាន់ដៃ': 'No slip', 'ផ្ញើមិនបាន': 'Could not send', 'រួចហើយ': 'already', 'ទេ': '', 'តាម': 'by', 'ពី': 'from', 'ម្តងទៀត': 'again',
-  'រង់ចាំ': 'waiting', 'បើកហាងណែម': 'Open shop', 'ក្រុម': 'group', 'Telegram Bot': 'Telegram Bot',
+  'រង់ចាំ': 'waiting', 'សូមប្តូរពាក្យសម្ងាត់ពីគេហទំព័រ': 'Please change the password on the website', 'ត្រឡប់ទៅហាង': 'Back to shop', 'បើកហាងណែម': 'Open shop', 'ក្រុម': 'group', 'Telegram Bot': 'Telegram Bot',
 };
 function trRun(run) {
   if (WORDS[run] != null) return WORDS[run];
@@ -542,7 +548,7 @@ const demo = (() => {
       { id: 3, name: 'ណែមត្រី', description: 'ណែមធ្វើពីត្រី', image_url: '', price_retail: 5000, price_dealer: 4000, stock: 15, low_stock_at: 10, has_spice: false, active: true, sort: 3 },
     ],
     customers: [
-      { tg_user_id: 1, tg_username: 'demo_you', name: 'អ្នក (Demo)', phone: '', address: '', dealer_status: 'none', shop_name: '', shop_location: '', created_at: new Date(now).toISOString() },
+      { tg_user_id: 1, tg_username: 'demo_you', name: 'អ្នក (Demo)', phone: '', address: '', dealer_status: 'none', is_admin: 1, shop_name: '', shop_location: '', created_at: new Date(now).toISOString() },
       { tg_user_id: 2, tg_username: 'sok_shop', name: 'សុខ', phone: '012 111 222', address: 'ភ្នំពេញ', dealer_status: 'pending', shop_name: 'ហាងសុខ', shop_location: 'ផ្សារថ្មី ភ្នំពេញ', dealer_applied_at: new Date(now - 3600e3).toISOString(), created_at: new Date(now - 864e5).toISOString() },
       { tg_user_id: 3, tg_username: 'dara', name: 'ដារ៉ា', phone: '012 333 444', address: 'សៀមរាប', dealer_status: 'approved', shop_name: 'ហាងដារ៉ា', shop_location: 'ផ្សារចាស់ សៀមរាប', created_at: new Date(now - 5 * 864e5).toISOString() },
     ],
@@ -559,7 +565,7 @@ const demo = (() => {
   mk(3, [[2, 20, 'hot']], 'done', 'paid', 50);
   const err = (m) => { const x = new Error(m); throw x; };
   const me = () => d.customers.find(c => c.tg_user_id === d.me);
-  const pubC = (c) => ({ name: c.name, phone: c.phone, address: c.address, dealer_status: c.dealer_status, shop_name: c.shop_name, shop_location: c.shop_location, tg_username: c.tg_username });
+  const pubC = (c) => ({ name: c.name, phone: c.phone, address: c.address, dealer_status: c.dealer_status, shop_name: c.shop_name, shop_location: c.shop_location, tg_username: c.tg_username, is_admin: !!c.is_admin });
   const wait = (v) => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(v))), 150));
   return {
     data: d,
@@ -805,6 +811,7 @@ function shopAccount() {
       <label class="f">អាសយដ្ឋានដឹកជញ្ជូន<textarea class="in" id="p_addr" rows="2">${e(c.address || '')}</textarea></label>
       <button class="btn sm" id="saveProfile" style="align-self:flex-start">រក្សាទុក</button>
     </div>
+    ${c.is_admin ? `<button class="btn block" id="openAdmin" style="padding:14px">🔐 ផ្ទាំង Admin</button>` : ''}
     ${S.settings.shop_phone ? `<div class="card row between"><span class="muted">ទំនាក់ទំនងហាង</span><a href="tel:${e(S.settings.shop_phone.replace(/\s/g, ''))}" class="bold">${e(S.settings.shop_phone)}</a></div>` : ''}
   </div>`;
 }
@@ -838,6 +845,7 @@ function bindShop() {
   const sl = $('#slip'); if (sl) sl.onchange = () => sl.files[0] && uploadSlip(sl.files[0]);
   app.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { const o = S.orders.find(x => x.id === b.dataset.pay); S.payOrder = { id: o.id, order_no: o.order_no, total: o.total }; shopGo('pay'); });
   app.querySelectorAll('[data-reload-orders]').forEach(b => b.onclick = () => { S.orders = null; renderShop(); loadOrders(); });
+  const oa = $('#openAdmin'); if (oa) oa.onclick = () => { adminApi.tg = true; A.tab = 'dash'; A.stats = null; startAdmin(); };
   const sp = $('#saveProfile'); if (sp) sp.onclick = async () => {
     sp.disabled = true;
     try { const r = await shopCall('save_profile', { name: $('#p_name').value, phone: $('#p_phone').value, address: $('#p_addr').value }); S.customer = r.customer; toast('បានរក្សាទុក'); }
@@ -856,7 +864,7 @@ function bindShop() {
    ADMIN API — website → Supabase (signed-in admin, row-level security)
    ===================================================================== */
 const adminApi = DEMO ? {
-  async session() { return { email: 'admin@demo' }; },
+  async session() { return { email: this.tg ? '@demo_you' : 'admin@demo', via: this.tg ? 'telegram' : 'password' }; },
   async signIn() { return true; }, async setup() { return true; }, async signOut() {},
   async stats() {
     const d = demo.data; const day = (t) => new Date(t).toDateString(); const live = d.orders.filter(o => o.status !== 'cancelled');
@@ -875,6 +883,7 @@ const adminApi = DEMO ? {
   async uploadImage(dataUrl) { return dataUrl; },
   async customers() { return JSON.parse(JSON.stringify(demo.data.customers)); },
   async setDealer(id, status) { const c = demo.data.customers.find(x => x.tg_user_id === id); c.dealer_status = status; c.dealer_decided_at = new Date().toISOString(); },
+  async setAdmin(id, on) { if (this.tg) throw new Error('ផ្តល់សិទ្ធិ Admin បានតែពីគេហទំព័រ ដែលចូលដោយពាក្យសម្ងាត់'); demo.data.customers.find(x => x.tg_user_id === id).is_admin = on ? 1 : 0; },
   async settings() { return { ...demo.data.settings }; },
   async saveSettings(s) { Object.assign(demo.data.settings, s); },
   async notify() { return { ok: true }; },
@@ -886,15 +895,15 @@ const adminApi = DEMO ? {
   async call(path, opts = {}) { rbar(true); try { return await this._call(path, opts); } finally { rbar(false); } },
   async _call(path, opts = {}) {
     const r = await fetch(`${API}/api/admin/${path}`, { method: opts.body ? 'POST' : 'GET',
-      headers: Object.assign({ 'Content-Type': 'application/json' }, this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+      headers: Object.assign({ 'Content-Type': 'application/json' }, this.tg && IN_TG ? { 'X-Tg-Init-Data': tg.initData } : this.token ? { Authorization: `Bearer ${this.token}` } : {}),
       body: opts.body ? JSON.stringify(opts.body) : undefined });
     if (opts.raw) { if (!r.ok) throw new Error('មិនអាចបើករូបបាន'); return r; }
     const j = await r.json().catch(() => ({}));
-    if (r.status === 401 && path !== 'login') { this.token = null; store.set('nem_admin_token', null); }
+    if (r.status === 401 && path !== 'login' && !this.tg) { this.token = null; store.set('nem_admin_token', null); }
     if (!r.ok || j.error) throw new Error(j.error || 'មានបញ្ហា សូមព្យាយាមម្តងទៀត');
     return j;
   },
-  async session() { if (!this.token) return null; try { return await this.call('me'); } catch (x) { return null; } },
+  async session() { if (this.tg) return this.call('me'); if (!this.token) return null; try { return await this.call('me'); } catch (x) { return null; } },
   async signIn(email, password) { const j = await this.call('login', { body: { email, password } }); this.token = j.token; store.set('nem_admin_token', j.token); return true; },
   async setup(email, password) { const j = await this.call('setup', { body: { email, password } }); this.token = j.token; store.set('nem_admin_token', j.token); return true; },
   async signOut() { try { await this.call('logout', { body: {} }); } catch (x) {} this.token = null; store.set('nem_admin_token', null); },
@@ -908,6 +917,7 @@ const adminApi = DEMO ? {
   async uploadImage(dataUrl) { return (await this.call('upload', { body: { image: dataUrl } })).url; },
   async customers() { return (await this.call('customers')).customers; },
   async setDealer(id, status) { await this.call(`customers/${id}/dealer`, { body: { status } }); },
+  async setAdmin(id, on) { await this.call(`customers/${id}/admin`, { body: { is_admin: !!on } }); },
   async settings() { return (await this.call('settings')).settings; },
   async saveSettings(st) { await this.call('settings', { body: st }); },
   async notify() { return { ok: true }; },   // the Worker messages customers itself
@@ -922,7 +932,7 @@ const adminApi = DEMO ? {
 const A = { tab: 'dash', user: null, stats: null, orders: null, products: null, customers: null, settings: null, oFilter: 'new', oSearch: '', dFilter: 'pending', timer: null };
 
 async function startAdmin() {
-  try { A.user = await adminApi.session(); } catch (x) { A.user = null; renderSignIn(x.message); return; }
+  try { A.user = await adminApi.session(); } catch (x) { A.user = null; if (adminApi.tg) { adminApi.tg = false; toast(x.message); renderShop(); return; } renderSignIn(x.message); return; }
   if (!A.user) { renderSignIn(); return; }
   renderAdmin(); loadTab();
   clearInterval(A.timer); A.timer = setInterval(() => { if (document.visibilityState === 'visible' && ['dash', 'orders'].includes(A.tab)) loadTab(true); }, 30000);
@@ -970,11 +980,12 @@ function renderAdmin() {
       <header class="topbar"><div class="tb-brand">${logo()}<span>${e(shop)}</span></div>
         <div class="tb-right"><button class="themebtn" id="refreshBtn" aria-label="ធ្វើបច្ចុប្បន្នភាព">${icon.refresh}</button>${langBtn()}${themeBtn()}
           <div class="userchip"><span class="avatar">${e((A.user.email || 'A')[0].toUpperCase())}</span><div class="ubx"><span class="uname">${e(A.user.email)}</span><span class="urole">Admin</span></div></div>
-          <button class="signout" id="signout">ចាកចេញ</button></div></header>
+          ${adminApi.tg ? `<button class="btn sm ghost" id="toShop" aria-label="ត្រឡប់ទៅហាង">${icon.back}<span class="hide-sm">ហាង</span></button>` : '<button class="signout" id="signout">ចាកចេញ</button>'}</div></header>
       <main class="main" id="amain"><div class="spin" role="status" aria-label="កំពុងផ្ទុក"></div></main>
     </div></div>`;
   $('#app').querySelectorAll('[data-tab]').forEach(b => b.onclick = (ev) => { ev.preventDefault(); A.tab = b.dataset.tab; renderAdmin(); loadTab(); });
-  $('#signout').onclick = async () => { await adminApi.signOut(); clearInterval(A.timer); if (DEMO) bootDemoPicker(); else renderSignIn(); };
+  if ($('#signout')) $('#signout').onclick = async () => { await adminApi.signOut(); clearInterval(A.timer); if (DEMO) bootDemoPicker(); else renderSignIn(); };
+  if ($('#toShop')) $('#toShop').onclick = () => { clearInterval(A.timer); adminApi.tg = false; closeModal(); S.view = 'account'; renderShop(); };
   $('#refreshBtn').onclick = () => { A.stats = null; loadTab(); };
   drawTab(); hideSplash();
 }
@@ -1130,14 +1141,16 @@ function aDealers() {
     ${list.length ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>ឈ្មោះ</th><th>Telegram</th><th>ទូរស័ព្ទ</th><th>ហាង / ទីតាំង</th><th>ប្រភេទ</th><th></th></tr></thead><tbody>
       ${list.map(c => `<tr><td class="bold">${e(c.name || '—')}</td><td>${c.tg_username ? `<a href="https://t.me/${e(c.tg_username)}" target="_blank" rel="noopener">@${e(c.tg_username)}</a>` : '<span class="muted">—</span>'}</td><td>${e(c.phone || '—')}</td>
         <td>${c.shop_name ? `${e(c.shop_name)}<div class="small muted">${e(c.shop_location || '')}</div>` : '<span class="muted">—</span>'}</td>
-        <td><span class="badge ${c.dealer_status === 'approved' ? 'b-dealer' : c.dealer_status === 'pending' ? 'b-new' : 'b-done'}">${DEALER[c.dealer_status]}</span></td>
+        <td><span class="badge ${c.dealer_status === 'approved' ? 'b-dealer' : c.dealer_status === 'pending' ? 'b-new' : 'b-done'}">${DEALER[c.dealer_status]}</span>${c.is_admin ? ' <span class="badge b-paid">🔐 Admin</span>' : ''}</td>
         <td><div class="row" style="gap:6px;justify-content:flex-end">
           ${c.dealer_status === 'pending' ? `<button class="btn sm ghost danger" data-dealer="${c.tg_user_id}:rejected">បដិសេធ</button><button class="btn sm" data-dealer="${c.tg_user_id}:approved">អនុម័ត</button>` : ''}
           ${c.dealer_status === 'approved' ? `<button class="btn sm ghost danger" data-dealer="${c.tg_user_id}:none">ដកសិទ្ធិ Dealer</button>` : ''}
           ${c.dealer_status === 'rejected' || c.dealer_status === 'none' ? `<button class="btn sm ghost" data-dealer="${c.tg_user_id}:approved">ធ្វើជា Dealer</button>` : ''}
+          ${adminApi.tg ? '' : `<button class="btn sm ghost ${c.is_admin ? 'danger' : ''}" data-admin="${c.tg_user_id}:${c.is_admin ? 0 : 1}">${c.is_admin ? 'ដកសិទ្ធិ Admin' : '🔐 ធ្វើជា Admin'}</button>`}
         </div></td></tr>`).join('')}
     </tbody></table></div>` : '<div class="card empty">គ្មាន</div>'}
     <div class="small muted">Dealer ទិញក្នុង "តម្លៃ Dealer" ដែលកំណត់នៅក្នុងទំព័រ ផលិតផល & ស្តុក។ អនុម័ត ឬបដិសេធ នឹងផ្ញើសារទៅគាត់តាម Telegram។</div>
+    <div class="small muted">🔐 Admin: គណនី Telegram នោះអាចបើកផ្ទាំង Admin ក្នុង Mini app (គណនី → ផ្ទាំង Admin) ដោយមិនបាច់ពាក្យសម្ងាត់។ ផ្តល់សិទ្ធិតែគណនីដែលអ្នកទុកចិត្ត។</div>
   </div>`;
 }
 
@@ -1208,6 +1221,12 @@ function bindAdmin() {
     try { await adminApi.saveProduct({ ...p, stock: ns }); } catch (x) { toast(x.message); await loadTab(); }
   });
   m.querySelectorAll('[data-df]').forEach(b => b.onclick = () => { A.dFilter = b.dataset.df; drawTab(); });
+  m.querySelectorAll('[data-admin]').forEach(b => b.onclick = async () => {
+    const [id, on] = b.dataset.admin.split(':'); const c = A.customers.find(x => String(x.tg_user_id) === id);
+    const label = on === '1' ? 'ធ្វើជា Admin' : 'ដកសិទ្ធិ Admin';
+    if (!(await confirmBox(label + '?', `${c.name || ''}${c.tg_username ? ' · @' + c.tg_username : ''}`, label, on !== '1'))) return;
+    try { await adminApi.setAdmin(Number(id), on === '1'); toast('រួចរាល់'); await loadTab(); } catch (x) { toast(x.message || String(x)); }
+  });
   m.querySelectorAll('[data-dealer]').forEach(b => b.onclick = async () => {
     const [id, st] = b.dataset.dealer.split(':'); const c = A.customers.find(x => String(x.tg_user_id) === id);
     const label = { approved: 'អនុម័តជា Dealer', rejected: 'បដិសេធសំណើ', none: 'ដកសិទ្ធិ Dealer' }[st];
