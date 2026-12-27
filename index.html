@@ -161,6 +161,8 @@ body.dark{--c-paid:#5DB074;--c-other:#D2752E;--sh1:none;--sh2:0 8px 24px rgba(0,
 /* ranked bars */
 .hrow{padding:8px 0;border-top:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}.hrow:first-of-type{border-top:0}
 .hbar{height:6px;border-radius:999px;background:var(--card);margin-top:6px;overflow:hidden}.hbar i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.cdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--dot,transparent);margin-right:7px;vertical-align:1px}
+.ringbox{margin:-4px 0 6px}
 .rank{display:inline-flex;width:20px;height:20px;border-radius:6px;align-items:center;justify-content:center;font-size:11px;font-weight:800;background:var(--card);color:var(--hint);margin-right:8px}
 .hrow:first-of-type .rank{background:var(--gold);color:#5c3a03}
 .layout .main{background:var(--canvas)}
@@ -356,7 +358,7 @@ function applyTheme() {
   document.body.classList.toggle('dark', dark);
   if (tg) try { tg.setHeaderColor(dark ? '#0f1611' : '#ffffff'); tg.setBackgroundColor && tg.setBackgroundColor(dark ? '#0f1611' : '#ffffff'); } catch (x) {}
 }
-function toggleTheme() { store.set('nem_theme', document.body.classList.contains('dark') ? 'light' : 'dark'); applyTheme(); }
+function toggleTheme() { store.set('nem_theme', document.body.classList.contains('dark') ? 'light' : 'dark'); applyTheme(); if (typeof A !== 'undefined' && A.tab === 'dash' && document.getElementById('salesBox')) drawTab(); }
 const themeBtn = () => `<button class="themebtn" data-theme-toggle="1" aria-label="ប្តូរពណ៌ងងឹត/ភ្លឺ">${document.body.classList.contains('dark') ? icon.sun : icon.moon}</button>`;
 // ---------- Khmer / English ----------
 // The app is written in Khmer. In English mode the screen is translated as it is drawn:
@@ -565,6 +567,7 @@ function setLang(l) {
   LANG = l === 'en' ? 'en' : 'km'; store.set('nem_lang', LANG);
   document.documentElement.lang = LANG;
   trObserver.disconnect(); trNode(document.body); watchTr();
+  if (typeof A !== 'undefined' && A.tab === 'dash' && document.getElementById('salesBox')) drawTab();
   document.querySelectorAll('[data-lang-toggle]').forEach(b => { b.textContent = LANG === 'en' ? 'ខ្មែរ' : 'EN'; b.setAttribute('aria-label', LANG === 'en' ? 'ប្តូរទៅភាសាខ្មែរ' : 'Switch to English'); });
 }
 const langBtn = () => `<button class="themebtn langbtn" data-lang-toggle="1" translate="no" aria-label="${LANG === 'en' ? 'ប្តូរទៅភាសាខ្មែរ' : 'Switch to English'}">${LANG === 'en' ? 'ខ្មែរ' : 'EN'}</button>`;
@@ -1151,7 +1154,7 @@ function aDash() {
   // best sellers + channel
   const topMax = Math.max(1, ...s.top_products.map(t => t.total));
   const chTot = s.channel.retail.total + s.channel.dealer.total;
-  const chRow = (label, c) => `<div class="hrow"><div class="row between"><span>${label}</span><span><b>${money(c.total)}</b> <span class="muted small">${chTot ? Math.round(c.total / chTot * 100) : 0}%</span></span></div><div class="hbar"><i style="width:${chTot ? c.total / chTot * 100 : 0}%"></i></div><div class="small muted">ការបញ្ជាទិញចំនួន ${c.orders}</div></div>`;
+  const chRow = (label, c) => `<div class="hrow"><div class="row between"><span><i class="cdot"></i>${label}</span><span><b>${money(c.total)}</b> <span class="muted small">${chTot ? Math.round(c.total / chTot * 100) : 0}%</span></span></div><div class="hbar"><i style="width:${chTot ? c.total / chTot * 100 : 0}%"></i></div><div class="small muted">ការបញ្ជាទិញចំនួន ${c.orders}</div></div>`;
   return `<div class="dash">
     <div class="dash-hero dash-top">
       <div><h2><span class="pic2">${icon.chart}</span>${greet}</h2><div class="sub">${e((A.settings && A.settings.shop_name) || 'Nem Store')} · ${fmtDate(now.toISOString()).slice(0, 10)}</div></div>
@@ -1177,12 +1180,12 @@ function aDash() {
       <div class="card dcard c-chart">
         <div class="dhead"><span class="dash-title">ចំណូល · ${A.range} ថ្ងៃ</span>
           <span class="legend"><span><i class="sw paid"></i>បានបង់</span><span><i class="sw other"></i>មិនទាន់ទទួល</span></span></div>
-        ${salesChart(s)}
+        <div id="salesBox">${salesChart(s)}</div>
       </div>
       <div class="card dcard c-pay">
         <div class="dhead"><span class="dash-title">ការបង់ប្រាក់ខែនេះ</span></div>
-        <div class="bigv">${money(payTot)}</div>
-        <div class="pbar">${payTot ? seg(s.paid_month, 'ok') + seg(s.waiting_month, 'wait') + seg(s.unpaid_month, 'bad') : '<i class="none" style="flex:1"></i>'}</div>
+        <div class="ringbox" id="ringPay"><div class="bigv">${money(payTot)}</div>
+        <div class="pbar">${payTot ? seg(s.paid_month, 'ok') + seg(s.waiting_month, 'wait') + seg(s.unpaid_month, 'bad') : '<i class="none" style="flex:1"></i>'}</div></div>
         ${prow('ok', '✓', 'បានបង់', s.paid_month)}
         ${prow('wait', '!', 'រង់ចាំពិនិត្យ', s.waiting_month)}
         ${prow('bad', '✕', 'មិនទាន់បង់', s.unpaid_month)}
@@ -1193,6 +1196,7 @@ function aDash() {
       </div>
       <div class="card dcard c-ch">
         <div class="dhead"><span class="dash-title">អតិថិជន និង Dealer · ខែនេះ</span></div>
+        <div class="ringbox" id="ringCh"></div>
         ${chRow('អតិថិជនធម្មតា', s.channel.retail)}
         ${chRow('Dealer', s.channel.dealer)}
       </div>
@@ -1204,13 +1208,103 @@ function aDash() {
 }
 function bindDash() {
   const m = $('#amain'); if (!m) return;
-  m.querySelectorAll('[data-range]').forEach(b => b.onclick = async () => { A.range = Number(b.dataset.range); store.set('nem_range', A.range); try { A.stats = await adminApi.stats(A.range); drawTab(); } catch (x) { toast(x.message); } });
+  m.querySelectorAll('[data-range]').forEach(b => b.onclick = async () => { NC.animate = true; A.range = Number(b.dataset.range); store.set('nem_range', A.range); try { A.stats = await adminApi.stats(A.range); drawTab(); } catch (x) { toast(x.message); } });
   m.querySelectorAll('[data-ofilter]').forEach(b => b.onclick = () => { const f = b.dataset.ofilter; A.oFilter = f === 'active' ? 'confirmed' : f; A.tab = 'orders'; renderAdmin(); loadTab(); });
   const ch = $('#salesChart'), tip = $('#chartTip'); if (!ch || !tip) return;
   const show = (col) => { tip.textContent = col.dataset.tip; tip.classList.add('on'); const r = col.getBoundingClientRect(), cr = ch.getBoundingClientRect(); const x = Math.min(Math.max(r.left - cr.left + r.width / 2, 90), cr.width - 90); tip.style.left = x + 'px'; ch.querySelectorAll('.col').forEach(c => c.classList.toggle('hl', c === col)); };
   const hide = () => { tip.classList.remove('on'); ch.querySelectorAll('.col.hl').forEach(c => c.classList.remove('hl')); };
   ch.querySelectorAll('.col').forEach(c => { c.onmouseenter = () => show(c); c.onfocus = () => show(c); c.onclick = () => show(c); });
   ch.onmouseleave = hide;
+  drawCharts(A.stats);
+}
+
+// ---------- charts (Chart.js, same style as Credit Card Hub) ----------
+const NC = { charts: [], animate: true };
+function loadChartJs() {
+  if (window.Chart) return Promise.resolve();
+  if (!NC.loading) NC.loading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'; sc.onload = res; sc.onerror = () => { NC.loading = null; rej(new Error('chart library')); }; document.head.appendChild(sc); });
+  return NC.loading;
+}
+// colours checked for colour-blind safety and contrast, light and dark
+const chartPal = () => document.body.classList.contains('dark')
+  ? { paid: '#5DB074', other: '#D2752E', ok: '#16a34a', warn: '#d97706', bad: '#C8402E', retail: '#5DB074', dealer: '#9A7BEA', text: '#e7eee9', muted: '#8fa093', grid: '#223026', surface: '#0f1611', empty: '#223026' }
+  : { paid: '#2E7D45', other: '#C9821A', ok: '#16a34a', warn: '#d97706', bad: '#C8402E', retail: '#2E7D45', dealer: '#7C5CBF', text: '#1a1a1a', muted: '#6b7280', grid: '#eef1ee', surface: '#ffffff', empty: '#eef1ee' };
+const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+async function drawCharts(s) {
+  try { await loadChartJs(); } catch (x) { return; } // keep the plain version
+  if (A.tab !== 'dash' || !$('#salesBox') || !s) return;
+  NC.charts.forEach(c => c.destroy()); NC.charts = [];
+  const P = chartPal(), fam = getComputedStyle(document.body).fontFamily;
+  Chart.defaults.font.family = fam; Chart.defaults.font.size = 12; Chart.defaults.color = P.muted;
+  const anim = NC.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches ? { duration: 450, easing: 'easeOutQuart' } : false;
+  NC.animate = false;
+  const tt = { backgroundColor: P.surface, titleColor: P.text, bodyColor: P.text, footerColor: P.muted, titleFont: { weight: '700', size: 12.5 }, footerFont: { weight: '600' }, borderColor: P.grid, borderWidth: 1, padding: 10, boxPadding: 5, cornerRadius: 10, caretSize: 0, usePointStyle: true, displayColors: true };
+
+  // 1) sales: stacked bars, paid at the base, soft gradient fill, rounded tops
+  const data = s.chart || [], box = $('#salesBox');
+  box.innerHTML = `<div style="position:relative;height:262px"><canvas role="img" aria-label="${e(tr('ចំណូល') + ' · ' + data.length + ' ' + tr('ថ្ងៃ'))}"></canvas></div>`;
+  const grad = (color) => (c) => { const a = c.chart.chartArea; if (!a) return color; const g = c.chart.ctx.createLinearGradient(0, a.bottom, 0, a.top); g.addColorStop(0, hexA(color, .62)); g.addColorStop(1, color); return g; };
+  const labels = data.map(d => { const t = dayLabel(d.day, data.length); return data.length === 7 ? tr(t) : t; });
+  NC.charts.push(new Chart(box.querySelector('canvas'), {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label: tr('បានបង់'), data: data.map(d => d.paid), backgroundColor: grad(P.paid), hoverBackgroundColor: P.paid, borderRadius: (c) => (data[c.dataIndex] && data[c.dataIndex].other > 0 ? 0 : 6), borderSkipped: 'start', maxBarThickness: 30, categoryPercentage: .72, barPercentage: .82, stack: 's' },
+      { label: tr('មិនទាន់ទទួល'), data: data.map(d => d.other), backgroundColor: grad(P.other), hoverBackgroundColor: P.other, borderRadius: 6, borderSkipped: 'start', borderColor: P.surface, borderWidth: (c) => (data[c.dataIndex] && data[c.dataIndex].paid > 0 ? { bottom: 2 } : 0), maxBarThickness: 30, categoryPercentage: .72, barPercentage: .82, stack: 's' },
+    ] },
+    options: { maintainAspectRatio: false, animation: anim, interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { color: P.muted, font: { size: 11 }, autoSkip: true, maxTicksLimit: data.length > 7 ? 8 : 7, maxRotation: 0 } },
+        y: { stacked: true, beginAtZero: true, grid: { color: P.grid, drawTicks: false }, border: { display: false, dash: [4, 4] }, ticks: { color: P.muted, padding: 8, font: { size: 11 }, maxTicksLimit: 5, callback: (v) => shortRiel(v) } },
+      },
+      plugins: { legend: { display: false }, tooltip: { ...tt, callbacks: {
+        title: (it) => fmtDate(data[it[0].dataIndex].day + 'T12:00:00').slice(0, 10),
+        label: (c) => ` ${c.dataset.label}: ${money(c.raw)}`,
+        footer: (it) => { const d = data[it[0].dataIndex]; return `${tr('សរុប')} ${money(d.paid + d.other)} · ${tr('ការបញ្ជាទិញចំនួន')} ${d.orders}`; },
+      } } } },
+  }));
+
+  // 2) rings: thin doughnut, total in the middle, leader-line labels outside (like Credit Card Hub)
+  const ringOpts = { maintainAspectRatio: false, cutout: '82%', animation: anim, layout: { padding: (c) => { const w = (c.chart && c.chart.width) || 400, sd = Math.round(Math.max(78, Math.min(104, w * 0.25))); return { top: 22, bottom: 22, left: sd, right: sd }; } } };
+  const ring = (el, names, values, colors, sub, center) => {
+    if (!el) return;
+    const tot = values.reduce((a, b) => a + b, 0);
+    el.innerHTML = `<div style="position:relative;height:210px"><canvas role="img" aria-label="${e(names.map((n, i) => `${n} ${money(values[i])}`).join(', '))}"></canvas></div>`;
+    const outLbl = { id: 'outLbl', afterDatasetsDraw(ch) {
+      const c = ch.ctx, m = ch.getDatasetMeta(0); if (!m.data.length) return;
+      const cx = m.data[0].x, cy = m.data[0].y, ir = m.data[0].innerRadius || 60;
+      const fs = Math.round(Math.max(14, Math.min(22, ir * 0.3))), ss = Math.round(Math.max(10, Math.min(12, ir * 0.17)));
+      c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = P.muted; c.font = `500 ${ss}px ${fam}`; c.fillText(sub, cx, cy - fs * 0.6);
+      c.fillStyle = P.text; c.font = `800 ${fs}px ${fam}`; c.fillText(center, cx, cy + fs * 0.45);
+      if (!tot) { c.restore(); return; }
+      const it = [];
+      m.data.forEach((a, i) => { const v = values[i]; if (!v) return; const ang = (a.startAngle + a.endAngle) / 2, rr = a.outerRadius;
+        it.push({ i, v, right: Math.cos(ang) >= 0, x1: cx + Math.cos(ang) * (rr + 3), y1: cy + Math.sin(ang) * (rr + 3), x2: cx + Math.cos(ang) * (rr + 13), y2: cy + Math.sin(ang) * (rr + 13) }); });
+      [true, false].forEach(side => { let last = -1e9;
+        it.filter(o => o.right === side).sort((a, b) => a.y2 - b.y2).forEach(o => {
+          const ty = Math.max(o.y2, last + 30); last = ty;
+          const sh = o.v * 100 / tot, pt = (sh < 10 ? sh.toFixed(1) : Math.round(sh)) + '%', col = colors[o.i];
+          c.font = `500 11.5px ${fam}`; const lw = Math.max(c.measureText(names[o.i]).width, c.measureText(pt).width + 4);
+          let tx = o.x2 + (side ? 16 : -16); tx = side ? Math.min(tx, ch.width - lw - 2) : Math.max(tx, lw + 2); const ex = tx + (side ? -4 : 4);
+          c.strokeStyle = col; c.lineWidth = 1.2; c.beginPath(); c.moveTo(o.x1, o.y1); c.lineTo(o.x2, ty); c.lineTo(ex, ty); c.stroke();
+          c.textAlign = side ? 'left' : 'right'; c.textBaseline = 'bottom'; c.fillStyle = P.muted; c.font = `500 11.5px ${fam}`; c.fillText(names[o.i], tx, ty - 1);
+          c.textBaseline = 'top'; c.fillStyle = P.text; c.font = `700 12.5px ${fam}`; c.fillText(pt, tx, ty + 1);
+        }); });
+      c.restore();
+    } };
+    NC.charts.push(new Chart(el.querySelector('canvas'), {
+      type: 'doughnut', plugins: [outLbl],
+      data: { labels: names, datasets: [{ data: tot ? values : [1], backgroundColor: tot ? colors : [P.empty], borderColor: P.surface, borderWidth: 2, borderRadius: 4, spacing: 1, hoverOffset: tot ? 4 : 0 }] },
+      options: { ...ringOpts, plugins: { legend: { display: false }, tooltip: tot ? { ...tt, callbacks: { label: (c) => ` ${c.label}: ${money(c.raw)} (${Math.round(c.raw * 100 / tot)}%)` } } : { enabled: false } } },
+    }));
+  };
+  const payTot = s.paid_month + s.waiting_month + s.unpaid_month;
+  ring($('#ringPay'), [tr('បានបង់'), tr('រង់ចាំពិនិត្យ'), tr('មិនទាន់បង់')], [s.paid_month, s.waiting_month, s.unpaid_month], [P.ok, P.warn, P.bad], tr('សរុប'), money(payTot));
+  const chTot = s.channel.retail.total + s.channel.dealer.total;
+  ring($('#ringCh'), [tr('អតិថិជនធម្មតា'), 'Dealer'], [s.channel.retail.total, s.channel.dealer.total], [P.retail, P.dealer], tr('ចំណូល'), money(chTot));
+  // the rows under the rings carry the exact amounts; their bars repeat what the ring shows
+  document.querySelectorAll('.c-ch .hbar, .c-pay .pbar').forEach(x => x.remove());
+  document.querySelectorAll('.c-ch .hrow').forEach((x, i) => x.style.setProperty('--dot', i ? P.dealer : P.retail));
 }
 
 function ordersTable(list) {
