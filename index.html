@@ -92,6 +92,81 @@ body.dark .kpi{background:var(--card);box-shadow:none}
 .kpi .n{font-size:24px;font-weight:800;letter-spacing:-.3px;line-height:1.1;margin-top:8px}
 .kpi .l{font-size:11.5px;color:var(--hint);font-weight:600;margin-top:2px}
 .kpi .bar{height:5px;border-radius:3px;background:var(--line);margin-top:7px;overflow:hidden}.kpi .bar i{display:block;height:100%;background:var(--k);border-radius:3px}
+.dash .dash-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.seg-ctl{position:relative;z-index:1;display:inline-flex;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px}
+.seg-ctl button{border:0;background:none;color:#fff;font-weight:700;font-size:12.5px;padding:6px 14px;border-radius:999px;cursor:pointer;opacity:.85}
+.seg-ctl button.on{background:#fff;color:var(--side);opacity:1;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+/* needs attention */
+.atts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.att{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;text-align:left;color:var(--text);transition:transform .12s,box-shadow .12s}
+.att:hover{transform:translateY(-1px);box-shadow:var(--sh2)}
+.att .aic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--card);color:var(--hint)}
+.att .aic svg{width:17px;height:17px}
+.att .an{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--hint)}
+.att .al{font-size:12px;font-weight:600;color:var(--hint);line-height:1.25}
+.att.on{border-color:color-mix(in srgb,var(--k) 35%,var(--line));background:color-mix(in srgb,var(--k) 6%,var(--bg))}
+.att.on .aic{background:var(--k);color:#fff}.att.on .an{color:var(--k)}.att.on .al{color:var(--text)}
+.lowbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;border-radius:14px;margin-bottom:12px;background:color-mix(in srgb,var(--warn) 9%,var(--bg));border:1px solid color-mix(in srgb,var(--warn) 30%,var(--line));font-size:13px}
+.lowbar .lic{color:var(--warn);display:flex}.lowbar .lic svg{width:18px;height:18px}
+.lowbar .chips{display:flex;gap:6px;flex-wrap:wrap}.lchip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px}
+/* KPI cards */
+.kpis2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.kpi2{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--sh1);min-width:0;overflow:hidden}
+.kpi2:after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:color-mix(in srgb,var(--k) 9%,transparent)}
+.kpi2 .kt{display:flex;align-items:center;gap:8px}
+.kpi2 .kic{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--k) 14%,transparent);color:var(--k)}
+.kpi2 .kic svg{width:16px;height:16px}
+.kpi2 .kl{font-size:12px;font-weight:700;color:var(--hint)}
+.kpi2 .kv{font-size:26px;font-weight:800;letter-spacing:-.5px;margin-top:10px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi2 .ks{font-size:12px;color:var(--hint);margin-top:2px}
+.kpi2 .kd{margin-top:8px}
+.delta{display:inline-block;line-height:1.5;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px}
+.delta.up{background:rgba(22,163,74,.12);color:var(--ok)}.delta.down{background:rgba(200,64,46,.12);color:var(--danger)}.delta.flat{background:var(--card);color:var(--hint)}
+.delta .dl{font-weight:600;opacity:.85}
+/* cards grid */
+.dgrid2{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.dcard{border-radius:16px;padding:16px 18px;box-shadow:var(--sh1);min-width:0}
+.c-chart{grid-column:span 8}.c-pay{grid-column:span 4}.c-top{grid-column:span 7}.c-ch{grid-column:span 5}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--hint)}.legend span{display:inline-flex;align-items:center;gap:5px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+:root{--c-paid:#2E7D45;--c-other:#C9821A;--sh1:0 1px 2px rgba(16,24,40,.04),0 6px 20px rgba(16,24,40,.05);--sh2:0 2px 4px rgba(16,24,40,.06),0 10px 24px rgba(16,24,40,.08);--canvas:#f5f7f5}
+body.dark{--c-paid:#5DB074;--c-other:#D2752E;--sh1:none;--sh2:0 8px 24px rgba(0,0,0,.35);--canvas:#0b110d}
+.sw.paid,.seg.paid{background:var(--c-paid)}.sw.other,.seg.other{background:var(--c-other)}
+/* bar chart: stacked, 2px gaps, rounded tops, hover tooltip */
+.chart{position:relative;display:flex;gap:8px;height:210px}
+.chart .y{display:flex;flex-direction:column;justify-content:space-between;font-size:10.5px;color:var(--hint);text-align:right;padding-bottom:20px;min-width:32px;font-variant-numeric:tabular-nums}
+.chart .y span{line-height:1;transform:translateY(-50%)}.chart .y span:last-child{transform:none}
+.chart .plot{position:relative;flex:1;display:flex;flex-direction:column;min-width:0}
+.chart .grid{position:absolute;inset:0 0 20px 0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.chart .grid i{border-top:1px dashed var(--line);display:block}.chart .grid i:last-child{border-top:1px solid var(--line)}
+.chart .cols{position:relative;flex:1;display:flex;align-items:flex-end;gap:10px;padding:0 4px}
+.chart.many .cols{gap:3px}
+.chart .col{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;border-radius:6px;outline:none}
+.chart .col.hl,.chart .col:focus-visible{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.chart .stack{width:100%;max-width:38px;display:flex;flex-direction:column-reverse;gap:2px;border-radius:4px 4px 0 0;overflow:hidden;min-height:0}
+.chart .seg{display:block;min-height:2px}
+.chart .x{display:flex;gap:10px;padding:0 4px;height:20px;align-items:flex-end;font-size:10.5px;color:var(--hint)}
+.chart.many .x{gap:3px}.chart .x span{flex:1;text-align:center;white-space:nowrap}
+.chart .tip{position:absolute;top:-6px;transform:translate(-50%,-100%);background:var(--side);color:#fff;font-size:11.5px;line-height:1.4;padding:7px 10px;border-radius:9px;pointer-events:none;opacity:0;transition:opacity .12s;max-width:240px;box-shadow:0 6px 16px rgba(0,0,0,.2);z-index:2}
+.chart .tip.on{opacity:1}
+/* payments card */
+.bigv{font-size:24px;font-weight:800;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.pbar{display:flex;gap:2px;height:10px;border-radius:999px;overflow:hidden;margin:10px 0 12px;background:var(--card)}
+.pbar i{display:block;min-width:3px}.pbar .ok{background:var(--ok)}.pbar .wait{background:var(--warn)}.pbar .bad{background:var(--danger)}.pbar .none{background:var(--card)}
+.prow{display:flex;align-items:center;gap:9px;padding:7px 0;border-top:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}
+.prow .pp{width:36px;text-align:right}
+.pdot{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff}
+.pdot.ok{background:var(--ok)}.pdot.wait{background:var(--warn)}.pdot.bad{background:var(--danger)}
+/* ranked bars */
+.hrow{padding:8px 0;border-top:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}.hrow:first-of-type{border-top:0}
+.hbar{height:6px;border-radius:999px;background:var(--card);margin-top:6px;overflow:hidden}.hbar i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.rank{display:inline-flex;width:20px;height:20px;border-radius:6px;align-items:center;justify-content:center;font-size:11px;font-weight:800;background:var(--card);color:var(--hint);margin-right:8px}
+.hrow:first-of-type .rank{background:var(--gold);color:#5c3a03}
+.layout .main{background:var(--canvas)}
+@media(max-width:1100px){.kpis2{grid-template-columns:repeat(2,minmax(0,1fr))}.c-chart,.c-pay,.c-top,.c-ch{grid-column:1/-1}}
+@media(max-width:767px){.dash{display:flex;flex-direction:column}.dash>*{order:5}.dash>.dash-top{order:0}.dash>.atts{order:1}.dash>.lowbar{order:2}.dash>.todo-sec{order:3;margin-bottom:6px}.todo-sec .dash-sec{margin-top:2px}.todo-sec .dash-sec .small{display:none}
+  .atts{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi2 .kv{font-size:21px}.chart{height:180px}.dcard{padding:14px}}
 .dgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .dash-card{grid-column:span 3;padding:16px;min-width:0}.dash-card.s4{grid-column:span 4}.dash-card.s2{grid-column:span 2}.dash-card.wide{grid-column:1/-1}
 .dash-title{font-weight:700;font-size:14.5px}
@@ -351,6 +426,7 @@ const PHRASES = [
   ['ដកសិទ្ធិ Admin', 'Remove admin'],
   ['ធ្វើជា Admin', 'Make admin'],
   ['ផ្ទាំង Admin', 'Admin panel'],
+  ['អតិថិជន និង Dealer · ខែនេះ', 'Customers and dealers · this month'],
 ].sort((a, b) => b[0].length - a[0].length);
 const WORDS = {
   'ហាងណែម': 'Nem Store', 'កំពុងផ្ទុក': 'Loading', '៛': '៛', 'មិនហឹរ': 'Not spicy', 'ហឹរតិច': 'Mild', 'ហឹរខ្លាំង': 'Very spicy',
@@ -422,7 +498,12 @@ const WORDS = {
   'ព្យាយាមខុសច្រើនដងពេក សូមរង់ចាំ ១៥ នាទី': 'Too many wrong tries, please wait 15 minutes', 'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ': 'Wrong email or password',
   'ពាក្យសម្ងាត់ចាស់មិនត្រឹមត្រូវ': 'The old password is wrong', 'ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៨ តួ': 'The new password must be at least 8 characters',
   'គ្មានបង្កាន់ដៃ': 'No slip', 'ផ្ញើមិនបាន': 'Could not send', 'រួចហើយ': 'already', 'ទេ': '', 'តាម': 'by', 'ពី': 'from', 'ម្តងទៀត': 'again',
-  'រង់ចាំ': 'waiting', 'សូមប្តូរពាក្យសម្ងាត់ពីគេហទំព័រ': 'Please change the password on the website', 'ត្រឡប់ទៅហាង': 'Back to shop', 'បើកហាងណែម': 'Open shop', 'ក្រុម': 'group', 'Telegram Bot': 'Telegram Bot',
+  'រង់ចាំ': 'waiting', 'សូមប្តូរពាក្យសម្ងាត់ពីគេហទំព័រ': 'Please change the password on the website', 'ត្រឡប់ទៅហាង': 'Back to shop',
+  'ការបញ្ជាទិញចំនួន': 'orders:', 'មធ្យម': 'avg', 'ធៀបម្សិលមិញ': 'vs yesterday', 'ធៀបខែមុន': 'vs last month', 'ប្រាក់បានទទួល': 'Money received',
+  'ខែនេះ': 'this month', 'នៃចំណូលខែនេះ': 'of this month\'s sales', 'អតិថិជនថ្មី': 'New customers', 'ថ្ងៃ': 'days', 'អតិថិជនសរុប': 'customers',
+  'ចំណូល': 'Sales', 'មិនទាន់ទទួល': 'Not received yet', 'ការបង់ប្រាក់ខែនេះ': 'Payments this month', 'ផលិតផលលក់ដាច់': 'Best sellers',
+  'មិនទាន់មានការលក់ខែនេះ': 'No sales this month yet', 'អតិថិជនធម្មតា': 'Customers', 'គ្មានអ្វីត្រូវធ្វើទេ': 'All caught up', 'រយៈពេល': 'Period',
+  'មិនទាន់មានការលក់ក្នុងរយៈពេលនេះ': 'No sales in this period yet', 'បើកហាងណែម': 'Open shop', 'ក្រុម': 'group', 'Telegram Bot': 'Telegram Bot',
 };
 function trRun(run) {
   if (WORDS[run] != null) return WORDS[run];
@@ -866,13 +947,25 @@ function bindShop() {
 const adminApi = DEMO ? {
   async session() { return { email: this.tg ? '@demo_you' : 'admin@demo', via: this.tg ? 'telegram' : 'password' }; },
   async signIn() { return true; }, async setup() { return true; }, async signOut() {},
-  async stats() {
-    const d = demo.data; const day = (t) => new Date(t).toDateString(); const live = d.orders.filter(o => o.status !== 'cancelled');
-    const last7 = [...Array(7)].map((_, i) => { const t = new Date(Date.now() - (6 - i) * 864e5); return { day: t.toISOString().slice(0, 10), total: live.filter(o => day(o.created_at) === t.toDateString()).reduce((a, o) => a + o.total, 0) }; });
-    return { today_revenue: last7[6].total, month_revenue: live.filter(o => new Date(o.created_at).getMonth() === new Date().getMonth()).reduce((a, o) => a + o.total, 0),
+  async stats(days = 7) {
+    const d = demo.data, live = d.orders.filter(o => o.status !== 'cancelled');
+    const k = (t) => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    const today = k(Date.now()), yest = k(Date.now() - 864e5), mon = today.slice(0, 7);
+    const sum = (a) => a.reduce((t, o) => t + o.total, 0), onDay = (day) => live.filter(o => k(o.created_at) === day);
+    const inMon = live.filter(o => k(o.created_at).startsWith(mon));
+    const lm = new Date(); lm.setMonth(lm.getMonth() - 1); const lmTo = k(lm), lmFrom = lmTo.slice(0, 8) + '01';
+    const chart = [...Array(days)].map((_, i) => { const day = k(Date.now() - (days - 1 - i) * 864e5), os = onDay(day); return { day, paid: sum(os.filter(o => o.payment_status === 'paid')), other: sum(os.filter(o => o.payment_status !== 'paid')), orders: os.length }; });
+    const top = {}; inMon.forEach(o => o.order_items.forEach(i => { const t = top[i.name] = top[i.name] || { name: i.name, qty: 0, total: 0 }; t.qty += i.qty; t.total += i.line_total; }));
+    const ch = (t) => { const os = inMon.filter(o => o.price_type === t); return { total: sum(os), orders: os.length }; };
+    return { today_revenue: sum(onDay(today)), today_orders: onDay(today).length, yesterday_revenue: sum(onDay(yest)), yesterday_orders: onDay(yest).length,
+      month_revenue: sum(inMon), month_orders: inMon.length, last_month_to_date: sum(live.filter(o => { const x = k(o.created_at); return x >= lmFrom && x <= lmTo; })),
+      paid_month: sum(inMon.filter(o => o.payment_status === 'paid')), waiting_month: sum(inMon.filter(o => o.payment_status === 'submitted')), unpaid_month: sum(inMon.filter(o => o.payment_status === 'unpaid')),
       new_orders: d.orders.filter(o => o.status === 'new').length, active_orders: d.orders.filter(o => ['confirmed', 'delivering'].includes(o.status)).length,
       slips_to_check: d.orders.filter(o => o.payment_status === 'submitted' && o.status !== 'cancelled').length, pending_dealers: d.customers.filter(c => c.dealer_status === 'pending').length,
-      last7, low_stock: d.products.filter(p => p.active && p.stock <= p.low_stock_at).map(p => ({ id: p.id, name: p.name, stock: p.stock })) };
+      new_customers_7d: d.customers.filter(c => Date.now() - new Date(c.created_at) < 7 * 864e5).length, customers_total: d.customers.length, dealers_total: d.customers.filter(c => c.dealer_status === 'approved').length,
+      days, chart, top_products: Object.values(top).sort((a, b) => b.total - a.total).slice(0, 5), channel: { retail: ch('retail'), dealer: ch('dealer') },
+      low_stock: d.products.filter(p => p.active && p.stock <= p.low_stock_at).map(p => ({ id: p.id, name: p.name, stock: p.stock })),
+      last7: chart.slice(-7).map(c => ({ day: c.day, total: c.paid + c.other })) };
   },
   async orders() { const d = demo.data; return JSON.parse(JSON.stringify(d.orders.map(o => ({ ...o, customers: { tg_username: (d.customers.find(c => c.tg_user_id === o.tg_user_id) || {}).tg_username } })).sort((a, b) => b.created_at.localeCompare(a.created_at)))); },
   async setStatus(id, status) { const o = demo.data.orders.find(x => x.id === id); const ok = { new: ['confirmed', 'cancelled'], confirmed: ['delivering', 'cancelled'], delivering: ['done', 'cancelled'] }[o.status] || []; if (!ok.includes(status)) throw new Error('មិនអាចប្តូរស្ថានភាពនេះបាន'); if (status === 'cancelled') o.order_items.forEach(i => { const p = demo.data.products.find(x => x.id === i.product_id); if (p) p.stock += i.qty; }); o.status = status; },
@@ -907,7 +1000,7 @@ const adminApi = DEMO ? {
   async signIn(email, password) { const j = await this.call('login', { body: { email, password } }); this.token = j.token; store.set('nem_admin_token', j.token); return true; },
   async setup(email, password) { const j = await this.call('setup', { body: { email, password } }); this.token = j.token; store.set('nem_admin_token', j.token); return true; },
   async signOut() { try { await this.call('logout', { body: {} }); } catch (x) {} this.token = null; store.set('nem_admin_token', null); },
-  async stats() { return this.call('stats'); },
+  async stats(days = 7) { return this.call('stats?days=' + days); },
   async orders() { return (await this.call('orders')).orders; },
   async setStatus(id, status) { await this.call(`orders/${id}/status`, { body: { status } }); },
   async markPaid(id) { await this.call(`orders/${id}/paid`, { body: {} }); },
@@ -929,7 +1022,7 @@ const adminApi = DEMO ? {
 /* =====================================================================
    ADMIN — website
    ===================================================================== */
-const A = { tab: 'dash', user: null, stats: null, orders: null, products: null, customers: null, settings: null, oFilter: 'new', oSearch: '', dFilter: 'pending', timer: null };
+const A = { range: store.get('nem_range', 7) === 30 ? 30 : 7, tab: 'dash', user: null, stats: null, orders: null, products: null, customers: null, settings: null, oFilter: 'new', oSearch: '', dFilter: 'pending', timer: null };
 
 async function startAdmin() {
   try { A.user = await adminApi.session(); } catch (x) { A.user = null; if (adminApi.tg) { adminApi.tg = false; toast(x.message); renderShop(); return; } renderSignIn(x.message); return; }
@@ -992,7 +1085,7 @@ function renderAdmin() {
 async function loadTab(quiet) {
   try {
     if (!A.settings) A.settings = await adminApi.settings();
-    if (A.tab === 'dash' || !A.stats) A.stats = await adminApi.stats();
+    if (A.tab === 'dash' || !A.stats) A.stats = await adminApi.stats(A.range);
     if (A.tab === 'orders' || A.tab === 'dash') A.orders = await adminApi.orders();
     if (A.tab === 'products') A.products = await adminApi.products();
     if (A.tab === 'dealers') A.customers = await adminApi.customers();
@@ -1010,34 +1103,114 @@ function drawTab() {
     settings: () => pageHero('ការកំណត់', 'ព័ត៌មានហាង KHQR ថ្លៃដឹក និងការជូនដំណឹង Telegram', icon.gear),
   };
   m.innerHTML = (heroes[A.tab] ? heroes[A.tab]() : '') + { dash: aDash, orders: aOrders, products: aProducts, dealers: aDealers, settings: aSettings }[A.tab]();
-  bindAdmin();
+  bindAdmin(); if (A.tab === 'dash') bindDash();
 }
 
+// ---------- dashboard ----------
+const pct = (a, b) => b > 0 ? Math.round((a - b) / b * 100) : null;
+const delta = (now, before, label) => {
+  const p = pct(now, before);
+  if (p === null) return now > 0 ? `<span class="delta flat">${label}: 0៛</span>` : '';
+  const cls = p > 0 ? 'up' : p < 0 ? 'down' : 'flat', arrow = p > 0 ? '▲' : p < 0 ? '▼' : '•';
+  return `<span class="delta ${cls}">${arrow} ${Math.abs(p)}% <span class="dl">${label}</span></span>`;
+};
+// a round number just above the biggest bar, for the axis
+// axis top = 4 even steps of a round size (1, 2, 2.5 or 5 × 10ⁿ)
+const niceMax = (v) => { if (v <= 0) return 4000; const raw = v / 4, m = Math.pow(10, Math.floor(Math.log10(raw))); const f = [1, 2, 2.5, 5, 10].find(f => f * m >= raw); return f * m * 4; };
+const dayLabel = (iso, days) => { const d = new Date(iso + 'T12:00:00'); return days === 7 ? ['អា', 'ច', 'អ', 'ព', 'ព្រ', 'សុ', 'ស'][d.getDay()] : String(d.getDate()); };
+function salesChart(s) {
+  const data = s.chart || [], max = niceMax(Math.max(0, ...data.map(d => d.paid + d.other)));
+  const ticks = [4, 3, 2, 1, 0].map(i => max * i / 4);
+  const total = data.reduce((t, d) => t + d.paid + d.other, 0);
+  return `<div class="chart ${data.length > 7 ? 'many' : ''}" id="salesChart">
+    <div class="y">${ticks.map(t => `<span>${shortRiel(t)}</span>`).join('')}</div>
+    <div class="plot">
+      <div class="grid">${ticks.map(() => '<i></i>').join('')}</div>
+      <div class="cols">${data.map((d, i) => {
+        const tot = d.paid + d.other, h = tot / max * 100;
+        const tip = `${fmtDate(d.day + 'T12:00:00').slice(0, 10)} · សរុប ${money(tot)} · បានបង់ ${money(d.paid)} · មិនទាន់ទទួល ${money(d.other)} · ការបញ្ជាទិញចំនួន ${d.orders}`;
+        return `<div class="col" data-tip="${e(tip)}" role="img" aria-label="${e(tip)}" tabindex="0"><div class="stack" style="height:${h}%">${d.paid ? `<i class="seg paid" style="flex:${d.paid}"></i>` : ''}${d.other ? `<i class="seg other" style="flex:${d.other}"></i>` : ''}</div></div>`;
+      }).join('')}</div>
+      <div class="x">${data.map((d, i) => `<span>${data.length <= 7 || i % 5 === 4 || i === data.length - 1 ? dayLabel(d.day, data.length) : ''}</span>`).join('')}</div>
+    </div>
+    <div class="tip" id="chartTip" role="status"></div>
+  </div>${total ? '' : '<div class="small muted" style="text-align:center;margin-top:6px">មិនទាន់មានការលក់ក្នុងរយៈពេលនេះ</div>'}`;
+}
 function aDash() {
-  const s = A.stats; const max = Math.max(1, ...s.last7.map(d => Number(d.total)));
-  const days = ['អា', 'ច', 'អ', 'ព', 'ព្រ', 'សុ', 'ស'];
-  const now = new Date(); const greet = now.getHours() < 12 ? 'អរុណសួស្តី' : now.getHours() < 17 ? 'ទិវាសួស្តី' : 'សាយណ្ហសួស្តី';
-  const totalOpen = (s.new_orders + s.active_orders) || 1;
-  const kpi = (label, v, color, ic, go, bar) => `<button class="kpi" style="--k:${color}" ${go ? `data-tab="${go}"` : ''}><div class="kh"><span class="ic">${icon[ic]}</span></div><div class="n">${v}</div><div class="l">${label}</div>${bar != null ? `<div class="bar"><i style="width:${Math.min(100, Math.round(bar))}%"></i></div>` : '<div class="bar" style="visibility:hidden"><i></i></div>'}</button>`;
-  const recent = A.orders.filter(o => o.status === 'new' || o.payment_status === 'submitted').slice(0, 6);
-  return `<div class="dash-hero"><h2><span class="pic2">${icon.chart}</span>${greet}</h2><div class="sub">${e((A.settings && A.settings.shop_name) || 'Nem Store')} · ${fmtDate(now.toISOString()).slice(0, 10)}</div></div>
-    <div class="kpis">
-      ${kpi('ចំណូលថ្ងៃនេះ', money(s.today_revenue), '#2F5D3A', 'money')}
-      ${kpi('ចំណូលខែនេះ', money(s.month_revenue), '#4A8A5A', 'chart')}
-      ${kpi('ការបញ្ជាទិញថ្មី', s.new_orders, '#C8402E', 'orders', 'orders', s.new_orders / totalOpen * 100)}
-      ${kpi('កំពុងដំណើរការ', s.active_orders, '#d97706', 'truck', 'orders', s.active_orders / totalOpen * 100)}
-      ${kpi('បង្កាន់ដៃរង់ចាំពិនិត្យ', s.slips_to_check, '#b7791f', 'slip', 'orders')}
-      ${kpi('សំណើ Dealer', s.pending_dealers, '#7c5cbf', 'users', 'dealers')}
+  const s = A.stats, now = new Date();
+  const greet = now.getHours() < 12 ? 'អរុណសួស្តី' : now.getHours() < 17 ? 'ទិវាសួស្តី' : 'សាយណ្ហសួស្តី';
+  const avg = s.month_orders ? s.month_revenue / s.month_orders : 0;
+  const todo = A.orders.filter(o => o.status !== 'cancelled' && (o.status === 'new' || o.payment_status === 'submitted')).slice(0, 8);
+  // needs attention
+  const att = (label, n, color, ic, tab, filter) => `<button class="att ${n ? 'on' : ''}" style="--k:${color}" data-tab="${tab}" ${filter ? `data-ofilter="${filter}"` : ''}><span class="aic">${icon[ic]}</span><span class="an">${n}</span><span class="al">${label}</span></button>`;
+  const kpi = (label, value, sub, d, color, ic) => `<div class="kpi2" style="--k:${color}"><div class="kt"><span class="kic">${icon[ic]}</span><span class="kl">${label}</span></div><div class="kv">${value}</div><div class="ks">${sub}</div>${d ? `<div class="kd">${d}</div>` : ''}</div>`;
+  // money this month by payment state
+  const payTot = s.paid_month + s.waiting_month + s.unpaid_month;
+  const seg = (v, cls) => v > 0 ? `<i class="${cls}" style="flex:${v}"></i>` : '';
+  const prow = (cls, ic, label, v) => `<div class="prow"><span class="pdot ${cls}">${ic}</span><span class="grow">${label}</span><b>${money(v)}</b><span class="muted small pp">${payTot ? Math.round(v / payTot * 100) : 0}%</span></div>`;
+  // best sellers + channel
+  const topMax = Math.max(1, ...s.top_products.map(t => t.total));
+  const chTot = s.channel.retail.total + s.channel.dealer.total;
+  const chRow = (label, c) => `<div class="hrow"><div class="row between"><span>${label}</span><span><b>${money(c.total)}</b> <span class="muted small">${chTot ? Math.round(c.total / chTot * 100) : 0}%</span></span></div><div class="hbar"><i style="width:${chTot ? c.total / chTot * 100 : 0}%"></i></div><div class="small muted">ការបញ្ជាទិញចំនួន ${c.orders}</div></div>`;
+  return `<div class="dash">
+    <div class="dash-hero dash-top">
+      <div><h2><span class="pic2">${icon.chart}</span>${greet}</h2><div class="sub">${e((A.settings && A.settings.shop_name) || 'Nem Store')} · ${fmtDate(now.toISOString()).slice(0, 10)}</div></div>
+      <div class="seg-ctl" role="group" aria-label="រយៈពេល"><button class="${A.range === 7 ? 'on' : ''}" data-range="7">7 ថ្ងៃ</button><button class="${A.range === 30 ? 'on' : ''}" data-range="30">30 ថ្ងៃ</button></div>
     </div>
-    <div class="dgrid">
-      <div class="card dash-card s4"><div class="row between" style="margin-bottom:10px"><span class="dash-title">ចំណូល ៧ ថ្ងៃចុងក្រោយ</span><span class="small muted">៛</span></div>
-        <div class="bars">${s.last7.map((d, i) => `<div class="${i === 6 ? 'today' : ''}" style="height:${Math.round(Number(d.total) / max * 100)}%" title="${e(d.day)}: ${money(d.total)}"></div>`).join('')}</div>
-        <div class="row small muted" style="gap:10px;margin-top:6px">${s.last7.map(d => `<span class="grow" style="text-align:center">${days[new Date(d.day + 'T12:00:00').getDay()]}<br>${shortRiel(d.total)}</span>`).join('')}</div></div>
-      <div class="card dash-card s2"><div class="row between" style="margin-bottom:6px"><span class="dash-title">ស្តុកជិតអស់</span><button class="btn sm ghost" data-tab="products">គ្រប់គ្រង</button></div>
-        ${s.low_stock.length ? s.low_stock.map(p => `<div class="lrow"><span class="grow">${e(p.name)}</span><span class="badge ${p.stock <= 0 ? 'b-new' : 'b-delivering'}">នៅសល់ ${p.stock}</span></div>`).join('') : '<div class="muted small" style="padding:8px 0">ស្តុកគ្រប់គ្រាន់</div>'}</div>
+
+    <div class="atts">
+      ${att('ការបញ្ជាទិញថ្មី', s.new_orders, '#C8402E', 'orders', 'orders', 'new')}
+      ${att('បង្កាន់ដៃរង់ចាំពិនិត្យ', s.slips_to_check, '#b7791f', 'slip', 'orders', 'slip')}
+      ${att('កំពុងដំណើរការ', s.active_orders, '#2563eb', 'truck', 'orders', 'active')}
+      ${att('សំណើ Dealer', s.pending_dealers, '#7c5cbf', 'users', 'dealers')}
     </div>
-    <div class="dash-sec"><span class="si">${icon.alert}</span><b>ត្រូវធ្វើ</b><span class="small muted">ការបញ្ជាទិញថ្មី និងបង្កាន់ដៃរង់ចាំពិនិត្យ</span></div>
-    ${recent.length ? ordersTable(recent) : '<div class="card empty">គ្មានការបញ្ជាទិញថ្មីទេ</div>'}`;
+    ${s.low_stock.length ? `<div class="lowbar"><span class="lic">${icon.alert}</span><b>ស្តុកជិតអស់</b><span class="grow chips">${s.low_stock.map(p => `<span class="lchip">${e(p.name)} · <b>${p.stock}</b></span>`).join('')}</span><button class="btn sm ghost" data-tab="products">គ្រប់គ្រង</button></div>` : ''}
+
+    <div class="kpis2">
+      ${kpi('ចំណូលថ្ងៃនេះ', money(s.today_revenue), `ការបញ្ជាទិញចំនួន ${s.today_orders}`, delta(s.today_revenue, s.yesterday_revenue, 'ធៀបម្សិលមិញ'), '#2F5D3A', 'money')}
+      ${kpi('ចំណូលខែនេះ', money(s.month_revenue), `ការបញ្ជាទិញចំនួន ${s.month_orders} · មធ្យម ${money(avg)}`, delta(s.month_revenue, s.last_month_to_date, 'ធៀបខែមុន'), '#4A8A5A', 'chart')}
+      ${kpi('ប្រាក់បានទទួល (ខែនេះ)', money(s.paid_month), `${payTot ? Math.round(s.paid_month / payTot * 100) : 0}% នៃចំណូលខែនេះ`, '', '#16a34a', 'slip')}
+      ${kpi('អតិថិជនថ្មី (7 ថ្ងៃ)', String(s.new_customers_7d), `អតិថិជនសរុប ${s.customers_total} · Dealer ${s.dealers_total}`, '', '#7c5cbf', 'users')}
+    </div>
+
+    <div class="dgrid2">
+      <div class="card dcard c-chart">
+        <div class="dhead"><span class="dash-title">ចំណូល · ${A.range} ថ្ងៃ</span>
+          <span class="legend"><span><i class="sw paid"></i>បានបង់</span><span><i class="sw other"></i>មិនទាន់ទទួល</span></span></div>
+        ${salesChart(s)}
+      </div>
+      <div class="card dcard c-pay">
+        <div class="dhead"><span class="dash-title">ការបង់ប្រាក់ខែនេះ</span></div>
+        <div class="bigv">${money(payTot)}</div>
+        <div class="pbar">${payTot ? seg(s.paid_month, 'ok') + seg(s.waiting_month, 'wait') + seg(s.unpaid_month, 'bad') : '<i class="none" style="flex:1"></i>'}</div>
+        ${prow('ok', '✓', 'បានបង់', s.paid_month)}
+        ${prow('wait', '!', 'រង់ចាំពិនិត្យ', s.waiting_month)}
+        ${prow('bad', '✕', 'មិនទាន់បង់', s.unpaid_month)}
+      </div>
+      <div class="card dcard c-top">
+        <div class="dhead"><span class="dash-title">ផលិតផលលក់ដាច់ · ខែនេះ</span></div>
+        ${s.top_products.length ? s.top_products.map((t, i) => `<div class="hrow"><div class="row between"><span><span class="rank">${i + 1}</span>${e(t.name)}</span><span><b>${money(t.total)}</b> <span class="muted small">${t.qty} ដុំ</span></span></div><div class="hbar"><i style="width:${t.total / topMax * 100}%"></i></div></div>`).join('') : '<div class="muted small" style="padding:10px 0">មិនទាន់មានការលក់ខែនេះ</div>'}
+      </div>
+      <div class="card dcard c-ch">
+        <div class="dhead"><span class="dash-title">អតិថិជន និង Dealer · ខែនេះ</span></div>
+        ${chRow('អតិថិជនធម្មតា', s.channel.retail)}
+        ${chRow('Dealer', s.channel.dealer)}
+      </div>
+    </div>
+
+    <div class="todo-sec"><div class="dash-sec"><span class="si">${icon.alert}</span><b>ត្រូវធ្វើ</b><span class="small muted">ការបញ្ជាទិញថ្មី និងបង្កាន់ដៃរង់ចាំពិនិត្យ</span></div>
+    ${todo.length ? ordersTable(todo) : '<div class="card empty">✓ គ្មានអ្វីត្រូវធ្វើទេ</div>'}</div>
+  </div>`;
+}
+function bindDash() {
+  const m = $('#amain'); if (!m) return;
+  m.querySelectorAll('[data-range]').forEach(b => b.onclick = async () => { A.range = Number(b.dataset.range); store.set('nem_range', A.range); try { A.stats = await adminApi.stats(A.range); drawTab(); } catch (x) { toast(x.message); } });
+  m.querySelectorAll('[data-ofilter]').forEach(b => b.onclick = () => { const f = b.dataset.ofilter; A.oFilter = f === 'active' ? 'confirmed' : f; A.tab = 'orders'; renderAdmin(); loadTab(); });
+  const ch = $('#salesChart'), tip = $('#chartTip'); if (!ch || !tip) return;
+  const show = (col) => { tip.textContent = col.dataset.tip; tip.classList.add('on'); const r = col.getBoundingClientRect(), cr = ch.getBoundingClientRect(); const x = Math.min(Math.max(r.left - cr.left + r.width / 2, 90), cr.width - 90); tip.style.left = x + 'px'; ch.querySelectorAll('.col').forEach(c => c.classList.toggle('hl', c === col)); };
+  const hide = () => { tip.classList.remove('on'); ch.querySelectorAll('.col.hl').forEach(c => c.classList.remove('hl')); };
+  ch.querySelectorAll('.col').forEach(c => { c.onmouseenter = () => show(c); c.onfocus = () => show(c); c.onclick = () => show(c); });
+  ch.onmouseleave = hide;
 }
 
 function ordersTable(list) {

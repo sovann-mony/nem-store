@@ -467,21 +467,45 @@ async function admin(req, env, url) {
   }
 
   if (path === 'stats') {
-    const day = "date(created_at, '+7 hours')", today = "date('now', '+7 hours')";
-    const q = (sql, ...b) => DB.prepare(sql).bind(...b).first();
-    const [t, m, n, act, slips, pend] = await Promise.all([
-      q(`SELECT COALESCE(SUM(total),0) v FROM orders WHERE status <> 'cancelled' AND ${day} = ${today}`),
-      q(`SELECT COALESCE(SUM(total),0) v FROM orders WHERE status <> 'cancelled' AND strftime('%Y-%m', created_at, '+7 hours') = strftime('%Y-%m', 'now', '+7 hours')`),
-      q(`SELECT COUNT(*) v FROM orders WHERE status = 'new'`),
-      q(`SELECT COUNT(*) v FROM orders WHERE status IN ('confirmed','delivering')`),
-      q(`SELECT COUNT(*) v FROM orders WHERE payment_status = 'submitted' AND status <> 'cancelled'`),
-      q(`SELECT COUNT(*) v FROM customers WHERE dealer_status = 'pending'`),
+    const days = url.searchParams.get('days') === '30' ? 30 : 7;
+    const D = "date(created_at, '+7 hours')", NOW = "date('now', '+7 hours')";
+    const MON = "strftime('%Y-%m', created_at, '+7 hours') = strftime('%Y-%m', 'now', '+7 hours')";
+    const LIVE = "status <> 'cancelled'";
+    const one = (sql) => DB.prepare(sql).first();
+    const [today, yest, month, lastMtd, pay, n, act, slips, pend, newCust, custs, dealers] = await Promise.all([
+      one(`SELECT COALESCE(SUM(total),0) v, COUNT(*) c FROM orders WHERE ${LIVE} AND ${D} = ${NOW}`),
+      one(`SELECT COALESCE(SUM(total),0) v, COUNT(*) c FROM orders WHERE ${LIVE} AND ${D} = date('now', '+7 hours', '-1 day')`),
+      one(`SELECT COALESCE(SUM(total),0) v, COUNT(*) c FROM orders WHERE ${LIVE} AND ${MON}`),
+      // last month, from its 1st up to the same day of the month, for a fair comparison
+      one(`SELECT COALESCE(SUM(total),0) v FROM orders WHERE ${LIVE} AND ${D} >= date('now', '+7 hours', 'start of month', '-1 month') AND ${D} <= date('now', '+7 hours', '-1 month')`),
+      one(`SELECT COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN total END),0) paid, COALESCE(SUM(CASE WHEN payment_status = 'submitted' THEN total END),0) waiting, COALESCE(SUM(CASE WHEN payment_status = 'unpaid' THEN total END),0) unpaid FROM orders WHERE ${LIVE} AND ${MON}`),
+      one(`SELECT COUNT(*) v FROM orders WHERE status = 'new'`),
+      one(`SELECT COUNT(*) v FROM orders WHERE status IN ('confirmed','delivering')`),
+      one(`SELECT COUNT(*) v FROM orders WHERE payment_status = 'submitted' AND ${LIVE}`),
+      one(`SELECT COUNT(*) v FROM customers WHERE dealer_status = 'pending'`),
+      one(`SELECT COUNT(*) v FROM customers WHERE created_at >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-7 days')`),
+      one(`SELECT COUNT(*) v FROM customers`),
+      one(`SELECT COUNT(*) v FROM customers WHERE dealer_status = 'approved'`),
     ]);
-    const { results: days } = await DB.prepare(`SELECT ${day} d, SUM(total) total FROM orders WHERE status <> 'cancelled' AND ${day} >= date('now', '+7 hours', '-6 days') GROUP BY d`).all();
-    const map = Object.fromEntries(days.map((r) => [r.d, r.total]));
-    const last7 = [...Array(7)].map((_, i) => { const d = new Date(Date.now() + 7 * 3600e3 - (6 - i) * 864e5).toISOString().slice(0, 10); return { day: d, total: r2(map[d] || 0) }; });
+    const { results: rows } = await DB.prepare(`SELECT ${D} d, SUM(CASE WHEN payment_status = 'paid' THEN total ELSE 0 END) paid, SUM(CASE WHEN payment_status <> 'paid' THEN total ELSE 0 END) other, COUNT(*) c FROM orders WHERE ${LIVE} AND ${D} >= date('now', '+7 hours', '-${days - 1} days') GROUP BY d`).all();
+    const byDay = Object.fromEntries(rows.map((r) => [r.d, r]));
+    const chart = [...Array(days)].map((_, i) => {
+      const d = new Date(Date.now() + 7 * 3600e3 - (days - 1 - i) * 864e5).toISOString().slice(0, 10); const r = byDay[d] || {};
+      return { day: d, paid: r2(r.paid || 0), other: r2(r.other || 0), orders: r.c || 0 };
+    });
+    const { results: top } = await DB.prepare(`SELECT i.name, SUM(i.qty) qty, SUM(i.line_total) total FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.status <> 'cancelled' AND strftime('%Y-%m', o.created_at, '+7 hours') = strftime('%Y-%m', 'now', '+7 hours') GROUP BY i.name ORDER BY total DESC LIMIT 5`).all();
+    const { results: split } = await DB.prepare(`SELECT price_type t, COALESCE(SUM(total),0) v, COUNT(*) c FROM orders WHERE ${LIVE} AND ${MON} GROUP BY price_type`).all();
+    const ch = (t) => { const r = split.find((x) => x.t === t) || {}; return { total: r2(r.v || 0), orders: r.c || 0 }; };
     const { results: low } = await DB.prepare('SELECT id, name, stock FROM products WHERE active = 1 AND stock <= low_stock_at ORDER BY stock').all();
-    return json({ today_revenue: r2(t.v), month_revenue: r2(m.v), new_orders: n.v, active_orders: act.v, slips_to_check: slips.v, pending_dealers: pend.v, last7, low_stock: low });
+    return json({
+      today_revenue: r2(today.v), today_orders: today.c, yesterday_revenue: r2(yest.v), yesterday_orders: yest.c,
+      month_revenue: r2(month.v), month_orders: month.c, last_month_to_date: r2(lastMtd.v),
+      paid_month: r2(pay.paid), waiting_month: r2(pay.waiting), unpaid_month: r2(pay.unpaid),
+      new_orders: n.v, active_orders: act.v, slips_to_check: slips.v, pending_dealers: pend.v,
+      new_customers_7d: newCust.v, customers_total: custs.v, dealers_total: dealers.v,
+      days, chart, top_products: top.map((t) => ({ name: t.name, qty: t.qty, total: r2(t.total) })), channel: { retail: ch('retail'), dealer: ch('dealer') },
+      low_stock: low, last7: chart.slice(-7).map((c) => ({ day: c.day, total: r2(c.paid + c.other) })),
+    });
   }
 
   if (path === 'orders' && req.method === 'GET') {
