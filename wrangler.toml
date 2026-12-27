@@ -1,0 +1,14 @@
+# Only needed for `wrangler deploy` from the command line.
+# With the Cloudflare dashboard you don't need this file (see README).
+name = "nem-store-api"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nem-store"
+database_id = "615298d7-88ab-48b1-b65b-7e13c846d5d3"
+
+[vars]
+ADMIN_EMAIL = "you@example.com"
+# BOT_TOKEN is a secret: wrangler secret put BOT_TOKEN

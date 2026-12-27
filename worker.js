@@ -1,0 +1,513 @@
+// =====================================================================
+// Nem Store — Cloudflare Worker (backend for the mini app and admin site)
+//
+// One file. Paste it into Cloudflare → Workers → your worker → Edit code.
+//
+// Bindings / settings (Worker → Settings):
+//   DB            D1 database binding (required)  – tables are created automatically
+//   BOT_TOKEN     Secret  – token from @BotFather (required for the mini app)
+//   ADMIN_EMAIL   Text    – the email allowed to set the first admin password
+//   TG_ADMIN_CHAT_ID  Text (optional) – chat for new-order alerts
+//                     (otherwise Admin → Settings → Telegram chat id is used)
+//
+// Security model:
+//   * Customers/dealers: every call carries Telegram initData, which is checked
+//     against BOT_TOKEN, so we know exactly which Telegram user is calling.
+//   * Admin: email + password (PBKDF2, salted) → random session token kept
+//     hashed in D1, 30 days. Five wrong passwords lock that email for 15 minutes.
+//   * Prices, dealer status and stock are always decided here, never by the phone.
+// =====================================================================
+
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id = 1), shop_name TEXT NOT NULL DEFAULT 'ហាងណែម', shop_phone TEXT, khqr_image_url TEXT, khqr_account_name TEXT, delivery_fee REAL NOT NULL DEFAULT 0, dealer_min_qty INTEGER NOT NULL DEFAULT 0, admin_chat_id TEXT, updated_at TEXT)`,
+  `INSERT OR IGNORE INTO settings (id) VALUES (1)`,
+  `CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT, image_url TEXT, price_retail REAL NOT NULL CHECK (price_retail >= 0), price_dealer REAL NOT NULL CHECK (price_dealer >= 0), stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0), low_stock_at INTEGER NOT NULL DEFAULT 10, has_spice INTEGER NOT NULL DEFAULT 1, active INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')))`,
+  `CREATE TABLE IF NOT EXISTS customers (tg_user_id INTEGER PRIMARY KEY, tg_username TEXT, name TEXT, phone TEXT, address TEXT, dealer_status TEXT NOT NULL DEFAULT 'none' CHECK (dealer_status IN ('none','pending','approved','rejected')), shop_name TEXT, shop_location TEXT, dealer_applied_at TEXT, dealer_decided_at TEXT, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')), updated_at TEXT)`,
+  `CREATE TABLE IF NOT EXISTS orders (order_no INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, tg_user_id INTEGER NOT NULL, price_type TEXT NOT NULL CHECK (price_type IN ('retail','dealer')), status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','confirmed','delivering','done','cancelled')), payment_method TEXT NOT NULL DEFAULT 'khqr', payment_status TEXT NOT NULL DEFAULT 'unpaid' CHECK (payment_status IN ('unpaid','submitted','paid')), slip_image_id TEXT, name TEXT NOT NULL, phone TEXT NOT NULL, address TEXT NOT NULL, note TEXT, subtotal REAL NOT NULL, delivery_fee REAL NOT NULL DEFAULT 0, total REAL NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')), updated_at TEXT)`,
+  `CREATE INDEX IF NOT EXISTS orders_status_idx ON orders(status, created_at)`,
+  `CREATE INDEX IF NOT EXISTS orders_customer_idx ON orders(tg_user_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS order_items (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id TEXT NOT NULL, product_id INTEGER, name TEXT NOT NULL, spice TEXT CHECK (spice IN ('none','mild','hot')), qty INTEGER NOT NULL CHECK (qty > 0), unit_price REAL NOT NULL, line_total REAL NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS order_items_order_idx ON order_items(order_id)`,
+  `CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('public','slip')), mime TEXT NOT NULL, data BLOB NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')))`,
+  `CREATE TABLE IF NOT EXISTS admins (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, pw_hash TEXT NOT NULL, pw_salt TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')))`,
+  `CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, admin_id INTEGER NOT NULL, expires_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS login_attempts (email TEXT NOT NULL, at INTEGER NOT NULL)`,
+  // SAMPLE products, only when the shop has none. Change them in Admin → Products.
+  `INSERT INTO products (name, description, price_retail, price_dealer, stock, has_spice, sort) SELECT * FROM (VALUES ('ណែមសាច់ជ្រូក','ណែមខ្ចប់ស្លឹកចេក ធ្វើស្រស់រៀងរាល់ថ្ងៃ',1.00,0.80,100,1,1), ('ណែមហឹរ','ណែមលាយម្ទេស សម្រាប់អ្នកចូលចិត្តហឹរ',1.00,0.80,100,1,2), ('ណែមត្រី','ណែមធ្វើពីត្រី',1.20,0.95,50,0,3)) WHERE NOT EXISTS (SELECT 1 FROM products)`,
+];
+
+const SPICE = { none: 'មិនហឹរ', mild: 'ហឹរតិច', hot: 'ហឹរខ្លាំង' };
+const NEXT_OK = { new: ['confirmed', 'cancelled'], confirmed: ['delivering', 'cancelled'], delivering: ['done', 'cancelled'] };
+const STATUS_MSG = {
+  confirmed: '✅ ការបញ្ជាទិញ #{no} ត្រូវបានបញ្ជាក់ ហើយកំពុងរៀបចំ។',
+  delivering: '🛵 ការបញ្ជាទិញ #{no} កំពុងដឹកជញ្ជូនមកកាន់អ្នក។',
+  done: '🎉 ការបញ្ជាទិញ #{no} បានដឹកដល់ហើយ។ អរគុណដែលបានគាំទ្រ!',
+  cancelled: '❌ ការបញ្ជាទិញ #{no} ត្រូវបានបោះបង់។ សូមទាក់ទងហាង បើមានសំណួរ។',
+};
+const MAX_IMAGE = 1.5 * 1024 * 1024; // D1 keeps each picture in one row (2 MB limit)
+const SESSION_DAYS = 30;
+const PBKDF2_ITER = 20000;
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Max-Age': '86400',
+};
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8' } });
+const fail = (msg, status = 400) => json({ error: msg }, status);
+const str = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const money = (n) => '$' + Number(n || 0).toFixed(2);
+const r2 = (n) => Math.round(Number(n) * 100) / 100;
+const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+const enc = new TextEncoder();
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+async function hmac(key, msg) {
+  const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return crypto.subtle.sign('HMAC', k, enc.encode(msg));
+}
+const sha256 = async (s) => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+function safeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+async function pbkdf2(password, saltHex) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const salt = new Uint8Array(saltHex.match(/../g).map((h) => parseInt(h, 16)));
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: PBKDF2_ITER }, key, 256));
+}
+const randomHex = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
+
+// ---------- Telegram ----------
+async function verifyInitData(initData, botToken, maxAge = 86400) {
+  if (!initData) return null;
+  const params = new URLSearchParams(initData);
+  const hash = params.get('hash');
+  if (!hash) return null;
+  params.delete('hash');
+  const secret = await hmac(enc.encode('WebAppData'), botToken);
+  const entries = [...params.entries()];
+  const calc = async (es) => hex(await hmac(secret, es.map(([k, v]) => `${k}=${v}`).sort().join('\n')));
+  let ok = safeEqual(await calc(entries), hash);
+  if (!ok) ok = safeEqual(await calc(entries.filter(([k]) => k !== 'signature')), hash);
+  if (!ok) return null;
+  const authDate = Number(params.get('auth_date') || 0);
+  if (!authDate || Date.now() / 1000 - authDate > maxAge) return null;
+  try { const u = JSON.parse(params.get('user') || 'null'); return u && u.id ? u : null; } catch { return null; }
+}
+async function tgSend(env, chatId, text, photo) {
+  if (!env.BOT_TOKEN || !chatId) return false;
+  try {
+    let r;
+    if (photo) {
+      const fd = new FormData();
+      fd.append('chat_id', String(chatId)); fd.append('caption', text); fd.append('parse_mode', 'HTML');
+      fd.append('photo', new Blob([photo.bytes], { type: photo.mime }), 'slip.jpg');
+      r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendPhoto`, { method: 'POST', body: fd });
+    } else {
+      r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true }),
+      });
+    }
+    const j = await r.json().catch(() => null);
+    if (!j?.ok) console.log('telegram send failed', j?.description);
+    return !!j?.ok;
+  } catch (e) { console.log('telegram error', String(e)); return false; }
+}
+async function adminChat(env) {
+  if (env.TG_ADMIN_CHAT_ID) return env.TG_ADMIN_CHAT_ID;
+  const s = await env.DB.prepare('SELECT admin_chat_id FROM settings WHERE id = 1').first();
+  return s?.admin_chat_id || null;
+}
+
+// ---------- images ----------
+function readDataUrl(v) {
+  const m = typeof v === 'string' && v.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if (!m) return null;
+  const bin = atob(m[2]);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  if (bytes.length > MAX_IMAGE) return { error: 'រូបភាពធំពេក សូមប្រើរូបតូចជាងនេះ' };
+  return { bytes, mime: m[1] };
+}
+
+// ---------- schema (runs once per worker instance) ----------
+let schemaReady = null;
+function ensureSchema(env) {
+  if (!schemaReady) schemaReady = env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s))).catch((e) => { schemaReady = null; throw e; });
+  return schemaReady;
+}
+
+// =====================================================================
+export default {
+  async fetch(req, env) {
+    if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+    const url = new URL(req.url);
+    try {
+      if (!env.DB) return fail('Worker is missing its D1 binding named DB.', 500);
+      await ensureSchema(env);
+      if (url.pathname === '/' ) return json({ ok: true, app: 'Nem Store API' });
+      if (req.method === 'GET' && url.pathname.startsWith('/img/')) return serveImage(env, url.pathname.slice(5));
+      if (req.method === 'POST' && url.pathname === '/api/tg') return await shop(req, env, url);
+      if (url.pathname.startsWith('/api/admin/')) return await admin(req, env, url);
+      return fail('Not found', 404);
+    } catch (e) {
+      console.log('error', String(e?.stack || e));
+      return fail('មានបញ្ហា សូមព្យាយាមម្តងទៀត', 500);
+    }
+  },
+};
+
+async function serveImage(env, id) {
+  const row = await env.DB.prepare("SELECT mime, data FROM images WHERE id = ? AND kind = 'public'").bind(id).first();
+  if (!row) return new Response('Not found', { status: 404, headers: CORS });
+  return new Response(new Uint8Array(row.data), { headers: { ...CORS, 'Content-Type': row.mime, 'Cache-Control': 'public, max-age=31536000, immutable' } });
+}
+
+// =====================================================================
+// SHOP — Telegram mini app (customers & dealers)
+// =====================================================================
+async function shop(req, env, url) {
+  if (!env.BOT_TOKEN) return fail('Server is not configured (BOT_TOKEN missing).', 500);
+  let body; try { body = await req.json(); } catch { return fail('Bad request'); }
+  const user = await verifyInitData(str(body.initData, 4096), env.BOT_TOKEN);
+  if (!user) return fail('សូមបើក App តាម Telegram bot។', 401);
+  const uid = user.id;
+  const DB = env.DB;
+
+  const settings = async () => DB.prepare('SELECT * FROM settings WHERE id = 1').first();
+  const ensureCustomer = async () => {
+    let c = await DB.prepare('SELECT * FROM customers WHERE tg_user_id = ?').bind(uid).first();
+    if (c) {
+      if ((user.username || null) !== c.tg_username) await DB.prepare('UPDATE customers SET tg_username = ? WHERE tg_user_id = ?').bind(user.username || null, uid).run();
+      return c;
+    }
+    const name = [user.first_name, user.last_name].filter(Boolean).join(' ').slice(0, 100) || null;
+    await DB.prepare('INSERT OR IGNORE INTO customers (tg_user_id, tg_username, name) VALUES (?, ?, ?)').bind(uid, user.username || null, name).run();
+    return DB.prepare('SELECT * FROM customers WHERE tg_user_id = ?').bind(uid).first();
+  };
+  const pubSettings = (s) => ({ shop_name: s.shop_name, shop_phone: s.shop_phone, khqr_image_url: s.khqr_image_url, khqr_account_name: s.khqr_account_name, delivery_fee: Number(s.delivery_fee || 0), dealer_min_qty: Number(s.dealer_min_qty || 0) });
+  const pubCustomer = (c) => ({ name: c.name, phone: c.phone, address: c.address, dealer_status: c.dealer_status, shop_name: c.shop_name, shop_location: c.shop_location, tg_username: c.tg_username });
+  const who = `${user.username ? ` (@${esc(user.username)})` : ''}`;
+  const action = str(body.action, 40);
+
+  if (action === 'me') {
+    const c = await ensureCustomer();
+    return json({ customer: pubCustomer(c), settings: pubSettings(await settings()) });
+  }
+
+  if (action === 'catalog') {
+    const c = await ensureCustomer();
+    const dealer = c.dealer_status === 'approved';
+    const { results } = await DB.prepare('SELECT id, name, description, image_url, price_retail, price_dealer, stock, has_spice FROM products WHERE active = 1 ORDER BY sort, id').all();
+    return json({
+      dealer,
+      products: results.map((p) => ({ id: p.id, name: p.name, description: p.description, image_url: p.image_url, has_spice: !!p.has_spice, stock: p.stock, price: Number(dealer ? p.price_dealer : p.price_retail), price_retail: Number(p.price_retail) })),
+    });
+  }
+
+  if (action === 'save_profile') {
+    await ensureCustomer();
+    await DB.prepare('UPDATE customers SET name = ?, phone = ?, address = ?, updated_at = ? WHERE tg_user_id = ?')
+      .bind(str(body.name, 100) || null, str(body.phone, 40) || null, str(body.address, 300) || null, nowIso(), uid).run();
+    return json({ customer: pubCustomer(await ensureCustomer()) });
+  }
+
+  if (action === 'apply_dealer') {
+    const c = await ensureCustomer();
+    if (c.dealer_status === 'approved') return json({ customer: pubCustomer(c) });
+    const shop_name = str(body.shop_name, 100), shop_location = str(body.shop_location, 200), name = str(body.name, 100), phone = str(body.phone, 40);
+    if (!shop_name || !shop_location || !name || !phone) return fail('សូមបំពេញព័ត៌មានទាំងអស់។');
+    await DB.prepare("UPDATE customers SET shop_name = ?, shop_location = ?, name = ?, phone = ?, dealer_status = 'pending', dealer_applied_at = ?, updated_at = ? WHERE tg_user_id = ?")
+      .bind(shop_name, shop_location, name, phone, nowIso(), nowIso(), uid).run();
+    await tgSend(env, await adminChat(env), [`🤝 <b>សំណើធ្វើ Dealer ថ្មី</b>`, ``, `🏪 ហាង: <b>${esc(shop_name)}</b>`, `👤 ម្ចាស់: ${esc(name)}${who}`, `📞 ${esc(phone)}`, `📍 ${esc(shop_location)}`, ``, `អនុម័តនៅក្នុងគេហទំព័រ Admin → Dealer`].join('\n'));
+    return json({ customer: pubCustomer(await ensureCustomer()) });
+  }
+
+  if (action === 'place_order') {
+    const c = await ensureCustomer();
+    const s = await settings();
+    const dealer = c.dealer_status === 'approved';
+    const name = str(body.name, 100), phone = str(body.phone, 40), address = str(body.address, 300), note = str(body.note, 500);
+    if (!name || !phone || !address) return fail('សូមបំពេញ ឈ្មោះ លេខទូរស័ព្ទ និងអាសយដ្ឋាន');
+    const slip = readDataUrl(body.slip);
+    if (!slip) return fail('សូមភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់');
+    if (slip.error) return fail(slip.error);
+    const raw = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
+    if (!raw.length) return fail('កន្ត្រកទទេ');
+
+    // merge same product+spice lines, validate
+    const lines = [];
+    for (const i of raw) {
+      const pid = Number(i.product_id), qty = Math.floor(Number(i.qty));
+      const spice = ['none', 'mild', 'hot'].includes(i.spice) ? i.spice : null;
+      if (!Number.isInteger(pid) || !(qty >= 1 && qty <= 10000)) return fail('ចំនួនមិនត្រឹមត្រូវ');
+      lines.push({ pid, qty, spice });
+    }
+    const ids = [...new Set(lines.map((l) => l.pid))];
+    const { results: prods } = await DB.prepare(`SELECT * FROM products WHERE active = 1 AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
+    const byId = Object.fromEntries(prods.map((p) => [p.id, p]));
+    const need = {};
+    for (const l of lines) {
+      const p = byId[l.pid];
+      if (!p) return fail('មានផលិតផលខ្លះលែងលក់ហើយ សូមពិនិត្យកន្ត្រកម្តងទៀត');
+      need[l.pid] = (need[l.pid] || 0) + l.qty;
+    }
+    for (const [pid, q] of Object.entries(need)) {
+      if (byId[pid].stock < q) return fail(`ស្តុកមិនគ្រប់គ្រាន់សម្រាប់ ${byId[pid].name} (នៅសល់ ${byId[pid].stock})`);
+    }
+    const pieces = lines.reduce((a, l) => a + l.qty, 0);
+    if (dealer && Number(s.dealer_min_qty) > 0 && pieces < Number(s.dealer_min_qty)) return fail(`Dealer ត្រូវទិញយ៉ាងតិច ${s.dealer_min_qty} ដុំ`);
+
+    const priced = lines.map((l) => {
+      const p = byId[l.pid]; const unit = r2(dealer ? p.price_dealer : p.price_retail);
+      return { ...l, name: p.name, spice: p.has_spice ? l.spice : null, unit, total: r2(unit * l.qty) };
+    });
+    const subtotal = r2(priced.reduce((a, l) => a + l.total, 0));
+    const fee = r2(s.delivery_fee || 0);
+    const total = r2(subtotal + fee);
+    const orderId = crypto.randomUUID(), slipId = crypto.randomUUID(), now = nowIso();
+
+    // one transaction: picture, order, stock, lines. stock has CHECK (stock >= 0),
+    // so if someone else bought the last pieces a moment ago, everything rolls back.
+    const stmts = [
+      DB.prepare("INSERT INTO images (id, kind, mime, data) VALUES (?, 'slip', ?, ?)").bind(slipId, slip.mime, slip.bytes),
+      DB.prepare("INSERT INTO orders (id, tg_user_id, price_type, payment_status, slip_image_id, name, phone, address, note, subtotal, delivery_fee, total, created_at, updated_at) VALUES (?, ?, ?, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(orderId, uid, dealer ? 'dealer' : 'retail', slipId, name, phone, address, note || null, subtotal, fee, total, now, now),
+      ...Object.entries(need).map(([pid, q]) => DB.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').bind(q, Number(pid))),
+      ...priced.map((l) => DB.prepare('INSERT INTO order_items (order_id, product_id, name, spice, qty, unit_price, line_total) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(orderId, l.pid, l.name, l.spice, l.qty, l.unit, l.total)),
+      DB.prepare('UPDATE customers SET name = ?, phone = ?, address = ?, updated_at = ? WHERE tg_user_id = ?').bind(name, phone, address, now, uid),
+    ];
+    try { await DB.batch(stmts); }
+    catch (e) {
+      console.log('order batch failed', String(e));
+      return fail(String(e).includes('CHECK') ? 'ស្តុកទើបតែប្រែប្រួល សូមពិនិត្យកន្ត្រកម្តងទៀត' : 'បញ្ជាទិញមិនបាន សូមព្យាយាមម្តងទៀត');
+    }
+    const o = await DB.prepare('SELECT order_no FROM orders WHERE id = ?').bind(orderId).first();
+    const msg = [
+      `🛒 <b>ការបញ្ជាទិញថ្មី #${o.order_no}</b>${dealer ? ' · 🤝 Dealer' : ''}`, ``,
+      ...priced.map((l) => `• ${esc(l.name)}${l.spice ? ` (${SPICE[l.spice]})` : ''} × ${l.qty} = ${money(l.total)}`), ``,
+      `💵 សរុប: <b>${money(total)}</b> · 🧾 បានផ្ញើបង្កាន់ដៃ សូមពិនិត្យ`,
+      `👤 ${esc(name)}${who}`, `📞 ${esc(phone)}`, `📍 ${esc(address)}`, ...(note ? [`📝 ${esc(note)}`] : []),
+    ].join('\n');
+    const chat = await adminChat(env);
+    if (msg.length <= 1000) await tgSend(env, chat, msg, slip);
+    else { await tgSend(env, chat, `🧾 បង្កាន់ដៃ #${o.order_no}`, slip); await tgSend(env, chat, msg); }
+    return json({ order: { id: orderId, order_no: o.order_no, total }, slip_ok: true });
+  }
+
+  if (action === 'my_orders') {
+    const { results: orders } = await DB.prepare('SELECT id, order_no, status, payment_status, price_type, total, subtotal, delivery_fee, created_at, address FROM orders WHERE tg_user_id = ? ORDER BY order_no DESC LIMIT 30').bind(uid).all();
+    await attachItems(DB, orders);
+    return json({ orders });
+  }
+
+  if (action === 'upload_slip') {
+    const img = readDataUrl(body.image);
+    if (!img) return fail('រូបភាពមិនត្រឹមត្រូវ');
+    if (img.error) return fail(img.error);
+    const o = await DB.prepare('SELECT id, order_no, tg_user_id, status, payment_status, total, name, slip_image_id FROM orders WHERE id = ?').bind(str(body.order_id, 60)).first();
+    if (!o || Number(o.tg_user_id) !== uid) return fail('រកមិនឃើញការបញ្ជាទិញ', 404);
+    if (o.status === 'cancelled') return fail('ការបញ្ជាទិញនេះត្រូវបានបោះបង់');
+    if (o.payment_status === 'paid') return fail('បានបង់រួចហើយ');
+    const slipId = crypto.randomUUID();
+    await DB.batch([
+      DB.prepare("INSERT INTO images (id, kind, mime, data) VALUES (?, 'slip', ?, ?)").bind(slipId, img.mime, img.bytes),
+      DB.prepare("UPDATE orders SET slip_image_id = ?, payment_status = 'submitted', updated_at = ? WHERE id = ?").bind(slipId, nowIso(), o.id),
+      ...(o.slip_image_id ? [DB.prepare('DELETE FROM images WHERE id = ?').bind(o.slip_image_id)] : []),
+    ]);
+    await tgSend(env, await adminChat(env), `🧾 <b>បង្កាន់ដៃបង់ប្រាក់ #${o.order_no}</b>\n👤 ${esc(o.name)} · ${money(o.total)}\nពិនិត្យ ហើយចុច "បានបង់" នៅក្នុងគេហទំព័រ Admin`, img);
+    return json({ ok: true });
+  }
+
+  return fail('Unknown action');
+}
+
+async function attachItems(DB, orders) {
+  if (!orders.length) return;
+  const ids = orders.map((o) => o.id);
+  const items = [];
+  for (let i = 0; i < ids.length; i += 90) { // stay under D1's bound-parameter limit
+    const chunk = ids.slice(i, i + 90);
+    const { results } = await DB.prepare(`SELECT order_id, product_id, name, spice, qty, unit_price, line_total FROM order_items WHERE order_id IN (${chunk.map(() => '?').join(',')}) ORDER BY id`).bind(...chunk).all();
+    items.push(...results);
+  }
+  const by = {};
+  for (const it of items) (by[it.order_id] ||= []).push(it);
+  for (const o of orders) o.order_items = by[o.id] || [];
+}
+
+// =====================================================================
+// ADMIN — website
+// =====================================================================
+async function admin(req, env, url) {
+  const DB = env.DB;
+  const path = url.pathname.replace(/^\/api\/admin\//, '');
+  const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+
+  // ---- first-time password (only for ADMIN_EMAIL, only once) ----
+  if (path === 'setup' && req.method === 'POST') {
+    const email = str(body.email, 200).toLowerCase(), password = typeof body.password === 'string' ? body.password : '';
+    if (!env.ADMIN_EMAIL) return fail('ADMIN_EMAIL មិនទាន់កំណត់ក្នុង Worker settings');
+    if (email !== String(env.ADMIN_EMAIL).trim().toLowerCase()) return fail('អ៊ីមែលនេះមិនមែនជា Admin ទេ', 403);
+    if (password.length < 8) return fail('ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៨ តួ');
+    const exists = await DB.prepare('SELECT 1 FROM admins WHERE email = ?').bind(email).first();
+    if (exists) return fail('បានកំណត់ពាក្យសម្ងាត់រួចហើយ សូមចូលធម្មតា', 409);
+    const salt = randomHex(16);
+    await DB.prepare('INSERT INTO admins (email, pw_hash, pw_salt) VALUES (?, ?, ?)').bind(email, await pbkdf2(password, salt), salt).run();
+    return json(await newSession(DB, (await DB.prepare('SELECT id FROM admins WHERE email = ?').bind(email).first()).id, email));
+  }
+
+  // ---- sign in ----
+  if (path === 'login' && req.method === 'POST') {
+    const email = str(body.email, 200).toLowerCase(), password = typeof body.password === 'string' ? body.password : '';
+    const since = Date.now() - 15 * 60 * 1000;
+    const tries = await DB.prepare('SELECT COUNT(*) AS n FROM login_attempts WHERE email = ? AND at > ?').bind(email, since).first();
+    if (tries.n >= 5) return fail('ព្យាយាមខុសច្រើនដងពេក សូមរង់ចាំ ១៥ នាទី', 429);
+    const a = await DB.prepare('SELECT * FROM admins WHERE email = ?').bind(email).first();
+    if (!a || !safeEqual(await pbkdf2(password, a.pw_salt), a.pw_hash)) {
+      await DB.batch([
+        DB.prepare('INSERT INTO login_attempts (email, at) VALUES (?, ?)').bind(email, Date.now()),
+        DB.prepare('DELETE FROM login_attempts WHERE at < ?').bind(since),
+      ]);
+      return fail('អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ', 401);
+    }
+    await DB.prepare('DELETE FROM login_attempts WHERE email = ?').bind(email).run();
+    return json(await newSession(DB, a.id, a.email));
+  }
+
+  // ---- everything below needs a signed-in admin ----
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!token) return fail('សូមចូលជា Admin', 401);
+  const sess = await DB.prepare('SELECT s.admin_id, a.email FROM sessions s JOIN admins a ON a.id = s.admin_id WHERE s.token_hash = ? AND s.expires_at > ?').bind(await sha256(token), Date.now()).first();
+  if (!sess) return fail('សូមចូលជា Admin ម្តងទៀត', 401);
+
+  if (path === 'me') return json({ email: sess.email });
+  if (path === 'logout') { await DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256(token)).run(); return json({ ok: true }); }
+
+  if (path === 'password' && req.method === 'POST') {
+    const a = await DB.prepare('SELECT * FROM admins WHERE id = ?').bind(sess.admin_id).first();
+    if (!safeEqual(await pbkdf2(String(body.old || ''), a.pw_salt), a.pw_hash)) return fail('ពាក្យសម្ងាត់ចាស់មិនត្រឹមត្រូវ', 403);
+    if (String(body.new || '').length < 8) return fail('ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៨ តួ');
+    const salt = randomHex(16);
+    await DB.batch([
+      DB.prepare('UPDATE admins SET pw_hash = ?, pw_salt = ? WHERE id = ?').bind(await pbkdf2(String(body.new), salt), salt, a.id),
+      DB.prepare('DELETE FROM sessions WHERE admin_id = ? AND token_hash <> ?').bind(a.id, await sha256(token)),
+    ]);
+    return json({ ok: true });
+  }
+
+  if (path === 'stats') {
+    const day = "date(created_at, '+7 hours')", today = "date('now', '+7 hours')";
+    const q = (sql, ...b) => DB.prepare(sql).bind(...b).first();
+    const [t, m, n, act, slips, pend] = await Promise.all([
+      q(`SELECT COALESCE(SUM(total),0) v FROM orders WHERE status <> 'cancelled' AND ${day} = ${today}`),
+      q(`SELECT COALESCE(SUM(total),0) v FROM orders WHERE status <> 'cancelled' AND strftime('%Y-%m', created_at, '+7 hours') = strftime('%Y-%m', 'now', '+7 hours')`),
+      q(`SELECT COUNT(*) v FROM orders WHERE status = 'new'`),
+      q(`SELECT COUNT(*) v FROM orders WHERE status IN ('confirmed','delivering')`),
+      q(`SELECT COUNT(*) v FROM orders WHERE payment_status = 'submitted' AND status <> 'cancelled'`),
+      q(`SELECT COUNT(*) v FROM customers WHERE dealer_status = 'pending'`),
+    ]);
+    const { results: days } = await DB.prepare(`SELECT ${day} d, SUM(total) total FROM orders WHERE status <> 'cancelled' AND ${day} >= date('now', '+7 hours', '-6 days') GROUP BY d`).all();
+    const map = Object.fromEntries(days.map((r) => [r.d, r.total]));
+    const last7 = [...Array(7)].map((_, i) => { const d = new Date(Date.now() + 7 * 3600e3 - (6 - i) * 864e5).toISOString().slice(0, 10); return { day: d, total: r2(map[d] || 0) }; });
+    const { results: low } = await DB.prepare('SELECT id, name, stock FROM products WHERE active = 1 AND stock <= low_stock_at ORDER BY stock').all();
+    return json({ today_revenue: r2(t.v), month_revenue: r2(m.v), new_orders: n.v, active_orders: act.v, slips_to_check: slips.v, pending_dealers: pend.v, last7, low_stock: low });
+  }
+
+  if (path === 'orders' && req.method === 'GET') {
+    const { results: orders } = await DB.prepare(`SELECT o.*, c.tg_username FROM orders o LEFT JOIN customers c ON c.tg_user_id = o.tg_user_id WHERE o.created_at >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-90 days') ORDER BY o.order_no DESC LIMIT 500`).all();
+    await attachItems(DB, orders);
+    for (const o of orders) { o.customers = { tg_username: o.tg_username }; o.slip_path = o.slip_image_id; }
+    return json({ orders });
+  }
+
+  let m;
+  if ((m = path.match(/^orders\/([0-9a-f-]{36})\/(status|paid|slip)$/))) {
+    const o = await DB.prepare('SELECT * FROM orders WHERE id = ?').bind(m[1]).first();
+    if (!o) return fail('រកមិនឃើញការបញ្ជាទិញ', 404);
+    if (m[2] === 'slip') {
+      const img = o.slip_image_id && await DB.prepare('SELECT mime, data FROM images WHERE id = ?').bind(o.slip_image_id).first();
+      if (!img) return fail('គ្មានបង្កាន់ដៃ', 404);
+      return new Response(new Uint8Array(img.data), { headers: { ...CORS, 'Content-Type': img.mime, 'Cache-Control': 'private, no-store' } });
+    }
+    if (m[2] === 'paid') {
+      if (o.status === 'cancelled') return fail('ការបញ្ជាទិញនេះត្រូវបានបោះបង់');
+      await DB.prepare("UPDATE orders SET payment_status = 'paid', updated_at = ? WHERE id = ?").bind(nowIso(), o.id).run();
+      await tgSend(env, o.tg_user_id, esc(`💳 បានទទួលការបង់ប្រាក់ ${money(o.total)} សម្រាប់ការបញ្ជាទិញ #${o.order_no}។ អរគុណ!`));
+      return json({ ok: true });
+    }
+    const status = str(body.status, 20);
+    if (!(NEXT_OK[o.status] || []).includes(status)) return fail('មិនអាចប្តូរស្ថានភាពនេះបាន');
+    const stmts = [DB.prepare('UPDATE orders SET status = ?, updated_at = ? WHERE id = ? AND status = ?').bind(status, nowIso(), o.id, o.status)];
+    if (status === 'cancelled') stmts.push(DB.prepare('UPDATE products SET stock = stock + (SELECT COALESCE(SUM(qty),0) FROM order_items WHERE order_id = ? AND product_id = products.id) WHERE id IN (SELECT product_id FROM order_items WHERE order_id = ?)').bind(o.id, o.id));
+    await DB.batch(stmts);
+    await tgSend(env, o.tg_user_id, esc(STATUS_MSG[status].replace('{no}', o.order_no)));
+    return json({ ok: true });
+  }
+
+  if (path === 'products' && req.method === 'GET') {
+    const { results } = await DB.prepare('SELECT * FROM products ORDER BY sort, id').all();
+    return json({ products: results.map((p) => ({ ...p, has_spice: !!p.has_spice, active: !!p.active })) });
+  }
+  if (path === 'products' && req.method === 'POST') {
+    const name = str(body.name, 100);
+    const pr = Number(body.price_retail), pd = Number(body.price_dealer);
+    if (!name) return fail('សូមបញ្ចូលឈ្មោះ');
+    if (!(pr >= 0) || !(pd >= 0)) return fail('សូមបញ្ចូលតម្លៃទាំងពីរ');
+    const v = [name, str(body.description, 500) || null, str(body.image_url, 500) || null, r2(pr), r2(pd),
+      Math.max(0, Math.floor(Number(body.stock) || 0)), Math.max(0, Math.floor(Number(body.low_stock_at) || 0)),
+      body.has_spice ? 1 : 0, body.active ? 1 : 0, Math.floor(Number(body.sort) || 0)];
+    if (body.id) await DB.prepare('UPDATE products SET name=?, description=?, image_url=?, price_retail=?, price_dealer=?, stock=?, low_stock_at=?, has_spice=?, active=?, sort=? WHERE id = ?').bind(...v, Number(body.id)).run();
+    else await DB.prepare('INSERT INTO products (name, description, image_url, price_retail, price_dealer, stock, low_stock_at, has_spice, active, sort) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(...v).run();
+    return json({ ok: true });
+  }
+
+  if (path === 'upload' && req.method === 'POST') {
+    const img = readDataUrl(body.image);
+    if (!img) return fail('រូបភាពមិនត្រឹមត្រូវ');
+    if (img.error) return fail(img.error);
+    const id = crypto.randomUUID();
+    await DB.prepare("INSERT INTO images (id, kind, mime, data) VALUES (?, 'public', ?, ?)").bind(id, img.mime, img.bytes).run();
+    return json({ url: `${url.origin}/img/${id}` });
+  }
+
+  if (path === 'customers' && req.method === 'GET') {
+    const { results } = await DB.prepare('SELECT * FROM customers ORDER BY created_at DESC LIMIT 1000').all();
+    return json({ customers: results });
+  }
+  if ((m = path.match(/^customers\/(\d+)\/dealer$/)) && req.method === 'POST') {
+    const status = str(body.status, 20);
+    if (!['none', 'approved', 'rejected'].includes(status)) return fail('Bad status');
+    const c = await DB.prepare('SELECT * FROM customers WHERE tg_user_id = ?').bind(Number(m[1])).first();
+    if (!c) return fail('Not found', 404);
+    await DB.prepare('UPDATE customers SET dealer_status = ?, dealer_decided_at = ?, updated_at = ? WHERE tg_user_id = ?').bind(status, nowIso(), nowIso(), c.tg_user_id).run();
+    if (status === 'approved') await tgSend(env, c.tg_user_id, `🤝 សំណើ Dealer${c.shop_name ? ` សម្រាប់ហាង <b>${esc(c.shop_name)}</b>` : ''} ត្រូវបានអនុម័ត! បើក App ម្តងទៀតដើម្បីឃើញតម្លៃ Dealer។`);
+    if (status === 'rejected') await tgSend(env, c.tg_user_id, `សូមអភ័យទោស សំណើ Dealer${c.shop_name ? ` សម្រាប់ហាង <b>${esc(c.shop_name)}</b>` : ''} មិនត្រូវបានអនុម័តទេ។ អ្នកនៅតែអាចទិញក្នុងតម្លៃធម្មតាបាន។`);
+    return json({ ok: true });
+  }
+
+  if (path === 'settings' && req.method === 'GET') return json({ settings: await DB.prepare('SELECT * FROM settings WHERE id = 1').first() });
+  if (path === 'settings' && req.method === 'POST') {
+    await DB.prepare('UPDATE settings SET shop_name=?, shop_phone=?, khqr_image_url=?, khqr_account_name=?, delivery_fee=?, dealer_min_qty=?, admin_chat_id=?, updated_at=? WHERE id = 1').bind(
+      str(body.shop_name, 100) || 'ហាងណែម', str(body.shop_phone, 40) || null, str(body.khqr_image_url, 500) || null, str(body.khqr_account_name, 100) || null,
+      Math.max(0, r2(Number(body.delivery_fee) || 0)), Math.max(0, Math.floor(Number(body.dealer_min_qty) || 0)), str(body.admin_chat_id, 40) || null, nowIso()).run();
+    return json({ ok: true });
+  }
+
+  return fail('Not found', 404);
+}
+
+async function newSession(DB, adminId, email) {
+  const token = randomHex(32);
+  await DB.batch([
+    DB.prepare('INSERT INTO sessions (token_hash, admin_id, expires_at) VALUES (?, ?, ?)').bind(await sha256(token), adminId, Date.now() + SESSION_DAYS * 864e5),
+    DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(Date.now()),
+  ]);
+  return { token, email };
+}

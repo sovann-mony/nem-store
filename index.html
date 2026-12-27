@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nem Store · ហាងណែម</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -109,19 +108,18 @@ textarea.in{height:auto;min-height:72px;padding:10px 14px;resize:vertical}
 
 <script>
 /* =====================================================================
-   CONFIG — paste your Supabase keys here (Project Settings → API).
-   While these stay as YOUR_..., the app runs in DEMO mode with sample data.
+   CONFIG — your Cloudflare Worker address (Workers → your worker → its URL).
+   While it stays as YOUR_..., the app runs in DEMO mode with sample data.
    ===================================================================== */
-const SUPABASE_URL      = "YOUR_SUPABASE_URL";
-const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
-const BOT_USERNAME      = "YOUR_BOT_USERNAME";   // without @, used for the "Open in Telegram" link
+const WORKER_URL   = "https://nem-store-api.sovannmony25.workers.dev";
+const BOT_USERNAME = "YOUR_BOT_USERNAME";      // without @, used for the "Open in Telegram" link
 
 /* ===================================================================== */
-const DEMO = !/^https:\/\//.test(SUPABASE_URL);
+const DEMO = !/^https:\/\//.test(WORKER_URL);
+const API = WORKER_URL.replace(/\/+$/, '');
 const tg = window.Telegram ? window.Telegram.WebApp : null;
 if (tg) { try { tg.ready(); tg.expand(); if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); tg.setHeaderColor && tg.setHeaderColor('#FBF7F2'); } catch (e) {} }
 const IN_TG = !!(tg && tg.initData);
-const sb = (!DEMO && window.supabase) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { db: { schema: 'nem' } }) : null;
 
 /* ---------- small helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -245,9 +243,9 @@ const demo = (() => {
    ===================================================================== */
 async function shopCall(action, extra = {}) {
   if (DEMO) return demo.shop(action, extra);
-  const r = await fetch(`${SUPABASE_URL}/functions/v1/nem-tg`, {
+  const r = await fetch(`${API}/api/tg`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(Object.assign({ initData: (tg && tg.initData) || '', action }, extra)),
   });
   const j = await r.json().catch(() => ({}));
@@ -515,7 +513,7 @@ function bindShop() {
    ===================================================================== */
 const adminApi = DEMO ? {
   async session() { return { email: 'admin@demo' }; },
-  async signIn() { return true; }, async signOut() {},
+  async signIn() { return true; }, async setup() { return true; }, async signOut() {},
   async stats() {
     const d = demo.data; const day = (t) => new Date(t).toDateString(); const live = d.orders.filter(o => o.status !== 'cancelled');
     const last7 = [...Array(7)].map((_, i) => { const t = new Date(Date.now() - (6 - i) * 864e5); return { day: t.toISOString().slice(0, 10), total: live.filter(o => day(o.created_at) === t.toDateString()).reduce((a, o) => a + o.total, 0) }; });
@@ -537,39 +535,34 @@ const adminApi = DEMO ? {
   async saveSettings(s) { Object.assign(demo.data.settings, s); },
   async notify() { return { ok: true }; },
 } : {
-  async session() {
-    const { data } = await sb.auth.getSession(); if (!data.session) return null;
-    const { data: p } = await sb.from('profiles').select('role,active,email').eq('id', data.session.user.id).maybeSingle();
-    if (!p || p.role !== 'admin' || !p.active) { await sb.auth.signOut(); throw new Error('គណនីនេះមិនមែនជា Admin ទេ'); }
-    return { email: p.email || data.session.user.email };
+  token: store.get('nem_admin_token', null),
+  async call(path, opts = {}) {
+    const r = await fetch(`${API}/api/admin/${path}`, { method: opts.body ? 'POST' : 'GET',
+      headers: Object.assign({ 'Content-Type': 'application/json' }, this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+      body: opts.body ? JSON.stringify(opts.body) : undefined });
+    if (opts.raw) { if (!r.ok) throw new Error('មិនអាចបើករូបបាន'); return r; }
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && path !== 'login') { this.token = null; store.set('nem_admin_token', null); }
+    if (!r.ok || j.error) throw new Error(j.error || 'មានបញ្ហា សូមព្យាយាមម្តងទៀត');
+    return j;
   },
-  async signIn(email, password) { const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw new Error('អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ'); return true; },
-  async signOut() { await sb.auth.signOut(); },
-  async stats() { const { data, error } = await sb.rpc('admin_stats'); if (error) throw error; return data; },
-  async orders() {
-    const since = new Date(Date.now() - 90 * 864e5).toISOString();
-    const { data, error } = await sb.from('orders').select('*, order_items(*), customers(tg_username)').gte('created_at', since).order('created_at', { ascending: false }).limit(500);
-    if (error) throw error; return data;
-  },
-  async setStatus(id, status) { const { error } = await sb.from('orders').update({ status }).eq('id', id); if (error) throw new Error(error.message.includes('Cannot move') ? 'មិនអាចប្តូរស្ថានភាពនេះបាន' : error.message); },
-  async markPaid(id) { const { error } = await sb.from('orders').update({ payment_status: 'paid' }).eq('id', id); if (error) throw error; },
-  async slipUrl(o) { if (!o.slip_path) return ''; const { data, error } = await sb.storage.from('nem-slips').createSignedUrl(o.slip_path, 600); if (error) throw error; return data.signedUrl; },
-  async products() { const { data, error } = await sb.from('products').select('*').order('sort').order('id'); if (error) throw error; return data; },
-  async saveProduct(p) {
-    const row = { name: p.name, description: p.description, image_url: p.image_url, price_retail: p.price_retail, price_dealer: p.price_dealer, stock: p.stock, low_stock_at: p.low_stock_at, has_spice: p.has_spice, active: p.active, sort: p.sort };
-    const q = p.id ? sb.from('products').update(row).eq('id', p.id) : sb.from('products').insert(row);
-    const { error } = await q; if (error) throw error;
-  },
-  async uploadImage(dataUrl, folder = 'products') {
-    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-    const { error } = await sb.storage.from('nem-public').upload(path, dataUrlToBlob(dataUrl), { contentType: 'image/jpeg' });
-    if (error) throw error; return sb.storage.from('nem-public').getPublicUrl(path).data.publicUrl;
-  },
-  async customers() { const { data, error } = await sb.from('customers').select('*').order('created_at', { ascending: false }).limit(1000); if (error) throw error; return data; },
-  async setDealer(id, status) { const { error } = await sb.from('customers').update({ dealer_status: status, dealer_decided_at: new Date().toISOString() }).eq('tg_user_id', id); if (error) throw error; },
-  async settings() { const { data, error } = await sb.from('settings').select('*').eq('id', 1).single(); if (error) throw error; return data; },
-  async saveSettings(s) { const { error } = await sb.from('settings').update({ ...s, updated_at: new Date().toISOString() }).eq('id', 1); if (error) throw error; },
-  async notify(body) { try { const { data, error } = await sb.functions.invoke('nem-notify', { body }); if (error) throw error; return data; } catch (x) { console.warn('notify failed', x); return { ok: false }; } },
+  async session() { if (!this.token) return null; try { return await this.call('me'); } catch (x) { return null; } },
+  async signIn(email, password) { const j = await this.call('login', { body: { email, password } }); this.token = j.token; store.set('nem_admin_token', j.token); return true; },
+  async setup(email, password) { const j = await this.call('setup', { body: { email, password } }); this.token = j.token; store.set('nem_admin_token', j.token); return true; },
+  async signOut() { try { await this.call('logout', { body: {} }); } catch (x) {} this.token = null; store.set('nem_admin_token', null); },
+  async stats() { return this.call('stats'); },
+  async orders() { return (await this.call('orders')).orders; },
+  async setStatus(id, status) { await this.call(`orders/${id}/status`, { body: { status } }); },
+  async markPaid(id) { await this.call(`orders/${id}/paid`, { body: {} }); },
+  async slipUrl(o) { if (!o.slip_path) return ''; const r = await this.call(`orders/${o.id}/slip`, { raw: true }); return URL.createObjectURL(await r.blob()); },
+  async products() { return (await this.call('products')).products; },
+  async saveProduct(p) { await this.call('products', { body: p }); },
+  async uploadImage(dataUrl) { return (await this.call('upload', { body: { image: dataUrl } })).url; },
+  async customers() { return (await this.call('customers')).customers; },
+  async setDealer(id, status) { await this.call(`customers/${id}/dealer`, { body: { status } }); },
+  async settings() { return (await this.call('settings')).settings; },
+  async saveSettings(st) { await this.call('settings', { body: st }); },
+  async notify() { return { ok: true }; },   // the Worker messages customers itself
 };
 
 /* =====================================================================
@@ -590,12 +583,25 @@ function renderSignIn(msg = '') {
     <form id="si" class="card col" style="gap:12px">
       <label class="f">អ៊ីមែល<input class="in" type="email" id="si_e" autocomplete="username" required></label>
       <label class="f">ពាក្យសម្ងាត់<input class="in" type="password" id="si_p" autocomplete="current-password" required></label>
+      <label class="f hidden" id="si_p2w">បញ្ជាក់ពាក្យសម្ងាត់<input class="in" type="password" id="si_p2" autocomplete="new-password"></label>
       <div class="err" id="si_err">${e(msg)}</div>
-      <button class="btn" type="submit">ចូល</button>
+      <button class="btn" type="submit" id="si_btn">ចូល</button>
+      <button class="small" type="button" id="si_mode" style="border:0;background:none;color:var(--green);text-decoration:underline">ចូលលើកដំបូង? កំណត់ពាក្យសម្ងាត់</button>
     </form></div>`;
+  let setupMode = false;
+  $('#si_mode').onclick = () => {
+    setupMode = !setupMode; $('#si_p2w').classList.toggle('hidden', !setupMode);
+    $('#si_btn').textContent = setupMode ? 'កំណត់ពាក្យសម្ងាត់ & ចូល' : 'ចូល';
+    $('#si_mode').textContent = setupMode ? 'មានពាក្យសម្ងាត់រួចហើយ? ចូលធម្មតា' : 'ចូលលើកដំបូង? កំណត់ពាក្យសម្ងាត់';
+    $('#si_p').setAttribute('autocomplete', setupMode ? 'new-password' : 'current-password');
+  };
   $('#si').onsubmit = async (ev) => {
-    ev.preventDefault(); const b = ev.target.querySelector('button'); b.disabled = true; $('#si_err').textContent = '';
-    try { await adminApi.signIn($('#si_e').value.trim(), $('#si_p').value); await startAdmin(); }
+    ev.preventDefault(); const b = $('#si_btn'); $('#si_err').textContent = '';
+    const em = $('#si_e').value.trim(), pw = $('#si_p').value;
+    if (setupMode && pw.length < 8) { $('#si_err').textContent = 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៨ តួ'; return; }
+    if (setupMode && pw !== $('#si_p2').value) { $('#si_err').textContent = 'ពាក្យសម្ងាត់ទាំងពីរមិនដូចគ្នា'; return; }
+    b.disabled = true;
+    try { if (setupMode) await adminApi.setup(em, pw); else await adminApi.signIn(em, pw); await startAdmin(); }
     catch (x) { $('#si_err').textContent = x.message; b.disabled = false; }
   };
 }
