@@ -19,7 +19,7 @@
 // =====================================================================
 
 const SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id = 1), shop_name TEXT NOT NULL DEFAULT 'ហាងណែម', shop_phone TEXT, khqr_image_url TEXT, khqr_account_name TEXT, delivery_fee REAL NOT NULL DEFAULT 0, dealer_min_qty INTEGER NOT NULL DEFAULT 0, admin_chat_id TEXT, updated_at TEXT)`,
+  `CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id = 1), shop_name TEXT NOT NULL DEFAULT 'ហាងណែម', shop_phone TEXT, khqr_image_url TEXT, khqr_account_name TEXT, delivery_fee REAL NOT NULL DEFAULT 0, dealer_min_qty INTEGER NOT NULL DEFAULT 0, admin_chat_id TEXT, updated_at TEXT, currency TEXT NOT NULL DEFAULT 'KHR', shop_url TEXT)`,
   `INSERT OR IGNORE INTO settings (id) VALUES (1)`,
   `CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT, image_url TEXT, price_retail REAL NOT NULL CHECK (price_retail >= 0), price_dealer REAL NOT NULL CHECK (price_dealer >= 0), stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0), low_stock_at INTEGER NOT NULL DEFAULT 10, has_spice INTEGER NOT NULL DEFAULT 1, active INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')))`,
   `CREATE TABLE IF NOT EXISTS customers (tg_user_id INTEGER PRIMARY KEY, tg_username TEXT, name TEXT, phone TEXT, address TEXT, dealer_status TEXT NOT NULL DEFAULT 'none' CHECK (dealer_status IN ('none','pending','approved','rejected')), shop_name TEXT, shop_location TEXT, dealer_applied_at TEXT, dealer_decided_at TEXT, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')), updated_at TEXT)`,
@@ -33,7 +33,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, admin_id INTEGER NOT NULL, expires_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS login_attempts (email TEXT NOT NULL, at INTEGER NOT NULL)`,
   // SAMPLE products, only when the shop has none. Change them in Admin → Products.
-  `INSERT INTO products (name, description, price_retail, price_dealer, stock, has_spice, sort) SELECT * FROM (VALUES ('ណែមសាច់ជ្រូក','ណែមខ្ចប់ស្លឹកចេក ធ្វើស្រស់រៀងរាល់ថ្ងៃ',1.00,0.80,100,1,1), ('ណែមហឹរ','ណែមលាយម្ទេស សម្រាប់អ្នកចូលចិត្តហឹរ',1.00,0.80,100,1,2), ('ណែមត្រី','ណែមធ្វើពីត្រី',1.20,0.95,50,0,3)) WHERE NOT EXISTS (SELECT 1 FROM products)`,
+  `INSERT INTO products (name, description, price_retail, price_dealer, stock, has_spice, sort) SELECT * FROM (VALUES ('ណែមសាច់ជ្រូក','ណែមខ្ចប់ស្លឹកចេក ធ្វើស្រស់រៀងរាល់ថ្ងៃ',4000,3200,100,1,1), ('ណែមហឹរ','ណែមលាយម្ទេស សម្រាប់អ្នកចូលចិត្តហឹរ',4000,3200,100,1,2), ('ណែមត្រី','ណែមធ្វើពីត្រី',5000,4000,50,0,3)) WHERE NOT EXISTS (SELECT 1 FROM products)`,
 ];
 
 const SPICE = { none: 'មិនហឹរ', mild: 'ហឹរតិច', hot: 'ហឹរខ្លាំង' };
@@ -58,8 +58,9 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 const fail = (msg, status = 400) => json({ error: msg }, status);
 const str = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const money = (n) => '$' + Number(n || 0).toFixed(2);
-const r2 = (n) => Math.round(Number(n) * 100) / 100;
+// prices are whole riel
+const money = (n) => Math.round(Number(n || 0)).toLocaleString('en-US') + '៛';
+const r2 = (n) => Math.round(Number(n));
 const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 
 const enc = new TextEncoder();
@@ -119,6 +120,36 @@ async function tgSend(env, chatId, text, photo) {
     return !!j?.ok;
   } catch (e) { console.log('telegram error', String(e)); return false; }
 }
+async function tgApi(env, method, body) {
+  if (!env.BOT_TOKEN) return { ok: false, description: 'BOT_TOKEN missing' };
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    return (await r.json().catch(() => null)) || { ok: false, description: 'Telegram did not answer' };
+  } catch (e) { return { ok: false, description: String(e) }; }
+}
+// secret Telegram sends back with every webhook call, so nobody else can post to it
+const hookSecret = async (env) => (await sha256('nem-webhook:' + env.BOT_TOKEN)).slice(0, 48);
+
+// Messages people send to the bot: /start (and /shop) answer with an Open shop button; /chatid tells a group its id
+async function telegramWebhook(req, env) {
+  if (!env.BOT_TOKEN || req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== await hookSecret(env)) return fail('Forbidden', 403);
+  const u = await req.json().catch(() => null);
+  const m = u && u.message; const text = (m && m.text || '').trim();
+  if (!m || !text.startsWith('/')) return json({ ok: true });
+  const cmd = text.split(/[\s@]/)[0].toLowerCase();
+  const s = await env.DB.prepare('SELECT shop_name, shop_url FROM settings WHERE id = 1').first() || {};
+  if (cmd === '/chatid') {
+    await tgApi(env, 'sendMessage', { chat_id: m.chat.id, parse_mode: 'HTML', text: `🆔 Chat ID: <code>${m.chat.id}</code>\n\nចម្លងលេខនេះ ទៅដាក់ក្នុង Admin → ការកំណត់ → Telegram chat id\nCopy this into Admin → Settings → Telegram chat id` });
+  } else if ((cmd === '/start' || cmd === '/shop') && m.chat.type === 'private' && s.shop_url) {
+    await tgApi(env, 'sendMessage', {
+      chat_id: m.chat.id, parse_mode: 'HTML',
+      text: `🌿 សូមស្វាគមន៍មកកាន់ <b>${esc(s.shop_name || 'ហាងណែម')}</b>!\nចុចប៊ូតុងខាងក្រោម ដើម្បីមើលណែម តម្លៃ និងបញ្ជាទិញ។\n\nWelcome! Tap the button below to see our nem, prices and order.`,
+      reply_markup: { inline_keyboard: [[{ text: '🛒 បើកហាងណែម · Open shop', web_app: { url: s.shop_url } }]] },
+    });
+  }
+  return json({ ok: true });
+}
+
 async function adminChat(env) {
   if (env.TG_ADMIN_CHAT_ID) return env.TG_ADMIN_CHAT_ID;
   const s = await env.DB.prepare('SELECT admin_chat_id FROM settings WHERE id = 1').first();
@@ -139,8 +170,26 @@ function readDataUrl(v) {
 // ---------- schema (runs once per worker instance) ----------
 let schemaReady = null;
 function ensureSchema(env) {
-  if (!schemaReady) schemaReady = env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s))).catch((e) => { schemaReady = null; throw e; });
+  if (!schemaReady) schemaReady = env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s))).then(() => upgrade(env)).catch((e) => { schemaReady = null; throw e; });
   return schemaReady;
+}
+// Databases made before riel: add the new columns and turn dollar amounts into riel once (1 USD = 4,000៛)
+async function upgrade(env) {
+  const DB = env.DB;
+  const cols = (await DB.prepare('PRAGMA table_info(settings)').all()).results.map((c) => c.name);
+  const add = async (sql) => { try { await DB.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; } };
+  if (!cols.includes('shop_url')) await add('ALTER TABLE settings ADD COLUMN shop_url TEXT');
+  if (!cols.includes('currency')) await add("ALTER TABLE settings ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD'");
+  const s = await DB.prepare('SELECT currency FROM settings WHERE id = 1').first();
+  if (!s || s.currency !== 'USD') return;
+  // every statement re-checks the flag, so two requests at once can't convert twice
+  const R = 4000, still = "(SELECT currency FROM settings WHERE id = 1) = 'USD'";
+  await DB.batch([
+    DB.prepare(`UPDATE products SET price_retail = ROUND(price_retail * ${R} / 100) * 100, price_dealer = ROUND(price_dealer * ${R} / 100) * 100 WHERE ${still}`),
+    DB.prepare(`UPDATE orders SET subtotal = ROUND(subtotal * ${R}), delivery_fee = ROUND(delivery_fee * ${R}), total = ROUND(total * ${R}) WHERE ${still}`),
+    DB.prepare(`UPDATE order_items SET unit_price = ROUND(unit_price * ${R}), line_total = ROUND(line_total * ${R}) WHERE ${still}`),
+    DB.prepare(`UPDATE settings SET delivery_fee = ROUND(delivery_fee * ${R} / 100) * 100, currency = 'KHR' WHERE id = 1 AND currency = 'USD'`),
+  ]);
 }
 
 // =====================================================================
@@ -154,6 +203,7 @@ export default {
       if (url.pathname === '/' ) return json({ ok: true, app: 'Nem Store API' });
       if (req.method === 'GET' && url.pathname.startsWith('/img/')) return serveImage(env, url.pathname.slice(5));
       if (req.method === 'POST' && url.pathname === '/api/tg') return await shop(req, env, url);
+      if (req.method === 'POST' && url.pathname === '/tg/webhook') return await telegramWebhook(req, env);
       if (url.pathname.startsWith('/api/admin/')) return await admin(req, env, url);
       return fail('Not found', 404);
     } catch (e) {
@@ -489,6 +539,31 @@ async function admin(req, env, url) {
     await DB.prepare('UPDATE customers SET dealer_status = ?, dealer_decided_at = ?, updated_at = ? WHERE tg_user_id = ?').bind(status, nowIso(), nowIso(), c.tg_user_id).run();
     if (status === 'approved') await tgSend(env, c.tg_user_id, `🤝 សំណើ Dealer${c.shop_name ? ` សម្រាប់ហាង <b>${esc(c.shop_name)}</b>` : ''} ត្រូវបានអនុម័ត! បើក App ម្តងទៀតដើម្បីឃើញតម្លៃ Dealer។`);
     if (status === 'rejected') await tgSend(env, c.tg_user_id, `សូមអភ័យទោស សំណើ Dealer${c.shop_name ? ` សម្រាប់ហាង <b>${esc(c.shop_name)}</b>` : ''} មិនត្រូវបានអនុម័តទេ។ អ្នកនៅតែអាចទិញក្នុងតម្លៃធម្មតាបាន។`);
+    return json({ ok: true });
+  }
+
+  // Telegram bot: connect (webhook + menu button), status, test alert
+  if (path === 'telegram/connect' && req.method === 'POST') {
+    const shopUrl = str(body.shop_url, 300);
+    if (!/^https:\/\/[^\s]+$/.test(shopUrl)) return fail('Shop link must start with https://');
+    const me = await tgApi(env, 'getMe');
+    if (!me.ok) return fail('Bot token is wrong or missing: ' + (me.description || ''), 400);
+    const hook = await tgApi(env, 'setWebhook', { url: `${url.origin}/tg/webhook`, secret_token: await hookSecret(env), allowed_updates: ['message'], drop_pending_updates: true });
+    if (!hook.ok) return fail('Telegram refused the webhook: ' + (hook.description || ''), 502);
+    await tgApi(env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'ហាងណែម', web_app: { url: shopUrl } } });
+    await DB.prepare('UPDATE settings SET shop_url = ?, updated_at = ? WHERE id = 1').bind(shopUrl, nowIso()).run();
+    return json({ ok: true, bot: me.result.username });
+  }
+  if (path === 'telegram/status') {
+    const info = await tgApi(env, 'getWebhookInfo');
+    const r = info.result || {};
+    return json({ connected: !!info.ok && r.url === `${url.origin}/tg/webhook`, last_error: r.last_error_message || null, pending: r.pending_update_count || 0 });
+  }
+  if (path === 'telegram/test' && req.method === 'POST') {
+    const chat = await adminChat(env);
+    if (!chat) return fail('សូមដាក់ Telegram chat id ហើយចុចរក្សាទុកសិន');
+    const r = await tgApi(env, 'sendMessage', { chat_id: chat, parse_mode: 'HTML', text: '🔔 <b>សាកល្បងការជូនដំណឹង</b>\nការបញ្ជាទិញថ្មី និងសំណើ Dealer នឹងមកដល់ chat នេះ។\n\nTest alert: new orders and dealer requests will arrive here. ✅' });
+    if (!r.ok) return fail('ផ្ញើមិនបាន: ' + (r.description || '') + ' — ពិនិត្យ chat id ហើយប្រាកដថា bot នៅក្នុងក្រុម', 400);
     return json({ ok: true });
   }
 

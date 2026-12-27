@@ -151,6 +151,7 @@ body.dark .dw{background:var(--card)}
 .tb-right{display:flex;align-items:center;gap:12px;margin-left:auto}
 .themebtn{width:36px;height:36px;border:1px solid var(--line);background:var(--card);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--text);flex:none}
 .themebtn svg{width:17px;height:17px}
+.langbtn{width:auto;min-width:36px;padding:0 11px;border-radius:999px;font-weight:800;font-size:12.5px;letter-spacing:.3px}
 .userchip{display:flex;align-items:center;gap:10px}
 .avatar{width:36px;height:36px;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none}
 .ubx{display:flex;flex-direction:column;line-height:1.2}.uname{font-weight:700;font-size:13px}.urole{font-size:11px;color:var(--hint)}
@@ -232,7 +233,8 @@ const IN_TG = !!(tg && tg.initData);
 /* ---------- small helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const e = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const money = (n) => '$' + Number(n || 0).toFixed(2);
+const money = (n) => Math.round(Number(n || 0)).toLocaleString('en-US') + '៛';
+const shortRiel = (n) => { n = Math.round(Number(n || 0)); return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.0', '') + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n); };
 const KM_DIGITS = '០១២៣៤៥៦៧៨៩';
 const fmtDate = (s) => { if (!s) return ''; const d = new Date(s); const p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 const SPICE = { none: 'មិនហឹរ', mild: 'ហឹរតិច', hot: 'ហឹរខ្លាំង' };
@@ -281,6 +283,206 @@ function applyTheme() {
 }
 function toggleTheme() { store.set('nem_theme', document.body.classList.contains('dark') ? 'light' : 'dark'); applyTheme(); }
 const themeBtn = () => `<button class="themebtn" data-theme-toggle="1" aria-label="ប្តូរពណ៌ងងឹត/ភ្លឺ">${document.body.classList.contains('dark') ? icon.sun : icon.moon}</button>`;
+// ---------- Khmer / English ----------
+// The app is written in Khmer. In English mode the screen is translated as it is drawn:
+// whole sentences first (PHRASES), then each Khmer phrase (WORDS). Switching back restores the Khmer.
+let LANG = store.get('nem_lang', 'km') === 'en' ? 'en' : 'km';
+const EXACT = { 'អា': 'Sun', 'ច': 'Mon', 'អ': 'Tue', 'ព': 'Wed', 'ព្រ': 'Thu', 'សុ': 'Fri', 'ស': 'Sat' };
+const PHRASES = [
+  ['ស្កេន KHQR ក្នុង App ធនាគាររបស់អ្នក ហើយបង់', 'Scan the KHQR in your bank app and pay'],
+  ['ថតអេក្រង់ ឬស្កេន KHQR ក្នុង App ធនាគាររបស់អ្នក', 'Screenshot or scan the KHQR in your bank app'],
+  ['KHQR មិនទាន់ដាក់', 'No KHQR yet'],
+  ['អ្នកទទួលបានតម្លៃ Dealer សម្រាប់គ្រប់ការបញ្ជាទិញ', 'You get dealer prices on every order'],
+  ['ហាងបានទទួលសំណើ Dealer សម្រាប់ "', 'The shop received your dealer request for "'],
+  ['"។ យើងនឹងជូនដំណឹងតាម Telegram។', '". We will let you know on Telegram.'],
+  ['ក្លាយជា Dealer ដើម្បីទិញណែមក្នុងតម្លៃពិសេស។', 'Become a dealer to buy nem at special prices.'],
+  ['ទិញណែមក្នុងតម្លៃ Dealer សម្រាប់ហាង ឬអ្នកយកទៅលក់បន្ត។ បន្ទាប់ពីហាងអនុម័ត អ្នកនឹងឃើញតម្លៃ Dealer ដោយស្វ័យប្រវត្តិ។', 'Buy nem at dealer prices, for shops and resellers. Once the shop approves you, you will see dealer prices automatically.'],
+  ['ចូលប្រើសម្រាប់ម្ចាស់ហាង។ អតិថិជន និង Dealer ប្រើតាម Telegram', 'For the shop owner. Customers and dealers use Telegram'],
+  ['តម្លៃធម្មតា តម្លៃ Dealer ស្តុក និងរូបភាព', 'Normal and dealer prices, stock and photos'],
+  ['អនុម័តសំណើ Dealer និងមើលអតិថិជន', 'Approve dealer requests and view customers'],
+  ['ព័ត៌មានហាង KHQR ថ្លៃដឹក និងការជូនដំណឹង Telegram', 'Shop info, KHQR, delivery fee and Telegram alerts'],
+  ['អតិថិជននឹងទទួលសារតាម Telegram ពេលអ្នកប្តូរស្ថានភាព', 'The customer gets a Telegram message when you change the status'],
+  ['Dealer ទិញក្នុង "តម្លៃ Dealer" ដែលកំណត់នៅក្នុងទំព័រ ផលិតផល & ស្តុក។ អនុម័ត ឬបដិសេធ នឹងផ្ញើសារទៅគាត់តាម Telegram។', 'Dealers buy at the "Dealer price" set on the Products & stock page. Approving or rejecting sends them a Telegram message.'],
+  ['បានផ្ញើ! សូមមើលក្នុង Telegram', 'Sent! Check Telegram'],
+  ['រូប KHQR ពី App ធនាគាររបស់អ្នក', 'KHQR picture from your bank app'],
+  ['ដាក់រូប KHQR', 'Upload KHQR'],
+  ['គ្មាន KHQR', 'No KHQR'],
+  ['KHQR សម្រាប់ទទួលប្រាក់', 'KHQR for receiving money'],
+  ['ឈ្មោះគណនី (បង្ហាញក្រោម QR)', 'Account name (shown under the QR)'],
+  ['ចុចម្តង ដើម្បីឲ្យ Bot ឆ្លើយ /start ដោយប៊ូតុង «បើកហាងណែម»។ ចុចម្តងទៀត បើអ្នកប្តូរតំណគេហទំព័រ។', 'Press once so the bot answers /start with an «Open shop» button. Press again if you change the website link.'],
+  ['ប៊ូតុងបើកហាង ពេលអតិថិជនចុច /start', 'Open-shop button when customers press /start'],
+  ['Telegram chat id របស់ Admin / ក្រុម', 'Telegram chat id of the admin / group'],
+  ['Bot នឹងផ្ញើការបញ្ជាទិញថ្មី បង្កាន់ដៃបង់ប្រាក់ និងសំណើ Dealer ទៅកាន់ chat នេះ។ បញ្ចូល Bot ទៅក្នុងក្រុម រួចវាយ', 'The bot sends new orders, payment slips and dealer requests to this chat. Add the bot to your group, then type'],
+  ['ក្នុងក្រុម ដើម្បីទទួលលេខ។', 'in the group to get the number.'],
+  ['ភ្ជាប់ Bot', 'Connect bot'],
+  ['Demo mode — ទិន្នន័យគំរូ មិនរក្សាទុក', 'Demo mode — sample data, nothing saved'],
+  ['មើលជា Admin', 'View as admin'],
+  ['មើលជាហាង (Mini app)', 'View as shop (mini app)'],
+  ['មិនទាន់ភ្ជាប់ Worker ទេ ដូច្នេះ App ដំណើរការជាមួយទិន្នន័យគំរូ។ ជ្រើសផ្នែកដើម្បីសាកល្បង៖', 'No Worker connected, so the app runs on sample data. Pick a part to try:'],
+  ['ហាង (Mini app សម្រាប់អតិថិជន / Dealer)', 'Shop (mini app for customers / dealers)'],
+  ['គេហទំព័រ Admin', 'Admin website'],
+  ['សូមបើកហាងនៅក្នុង Telegram ដើម្បីបញ្ជាទិញ។', 'Please open the shop in Telegram to order.'],
+  ['បើកក្នុង Telegram', 'Open in Telegram'],
+  ['ចូលជា Admin', 'Sign in as admin'],
+  ['មិនអាចបើក App បាន', 'Can\'t open the app'],
+  ['សូមបើក App តាម Telegram bot។', 'Please open the app from the Telegram bot.'],
+  ['តម្លៃ Dealer ខ្ពស់ជាងតម្លៃធម្មតា។ រក្សាទុកដដែល?', 'The dealer price is higher than the normal price. Save anyway?'],
+  ['Dealer ត្រូវទិញយ៉ាងតិច', 'Dealers must buy at least'],
+  ['ADMIN_EMAIL មិនទាន់កំណត់ក្នុង Worker settings', 'ADMIN_EMAIL is not set in the Worker settings'],
+  ['អ៊ីមែលនេះមិនមែនជា Admin ទេ', 'This email is not the admin'],
+  ['សូមចូលជា Admin ម្តងទៀត', 'Please sign in as admin again'],
+  ['សូមចូលជា Admin', 'Please sign in as admin'],
+  ['សូមដាក់ Telegram chat id ហើយចុចរក្សាទុកសិន', 'Enter the Telegram chat id and press Save first'],
+  ['ពិនិត្យ chat id ហើយប្រាកដថា bot នៅក្នុងក្រុម', 'check the chat id and make sure the bot is in the group'],
+  ['ផ្ញើការជូនដំណឹងសាកល្បង', 'Send a test alert'],
+  ['ដកសិទ្ធិ Dealer', 'Remove dealer'],
+  ['អនុម័តជា Dealer', 'Approve as dealer'],
+  ['ធ្វើជា Dealer', 'Make dealer'],
+  ['ក្លាយជា Dealer', 'Become a dealer'],
+  ['Dealer សកម្ម', 'Active dealers'],
+  ['សំណើ Dealer', 'Dealer requests'],
+  ['តម្លៃ Dealer', 'Dealer price'],
+  ['Dealer & អតិថិជន', 'Dealers & customers'],
+  ['ផលិតផល & ស្តុក', 'Products & stock'],
+  ['ទិញអប្បបរមា (ដុំ, 0 = គ្មាន)', 'minimum order (pcs, 0 = none)'],
+].sort((a, b) => b[0].length - a[0].length);
+const WORDS = {
+  'ហាងណែម': 'Nem Store', 'កំពុងផ្ទុក': 'Loading', '៛': '៛', 'មិនហឹរ': 'Not spicy', 'ហឹរតិច': 'Mild', 'ហឹរខ្លាំង': 'Very spicy',
+  'ថ្មី': 'New', 'បានបញ្ជាក់': 'Confirmed', 'កំពុងដឹក': 'Delivering', 'រួចរាល់': 'Done', 'បានបោះបង់': 'Cancelled',
+  'បញ្ជាក់ការបញ្ជាទិញ': 'Confirm order', 'ចាប់ផ្តើមដឹក': 'Start delivery', 'ដឹករួចរាល់': 'Delivered',
+  'មិនទាន់បង់': 'Unpaid', 'រង់ចាំពិនិត្យ': 'To check', 'បានបង់': 'Paid', 'អតិថិជន': 'Customer', 'រង់ចាំអនុម័ត': 'Waiting for approval',
+  'បានបដិសេធ': 'Rejected', 'បិទ': 'Close', 'យល់ព្រម': 'OK', 'មិនយល់ព្រម': 'Cancel', 'ប្តូរពណ៌ងងឹត': 'Switch dark', 'ភ្លឺ': 'light',
+  'រូបភាពមិនត្រឹមត្រូវ': 'Invalid picture', 'រូបភាពធំពេក សូមប្រើរូបតូចជាងនេះ': 'Picture too large, please use a smaller one',
+  'ណែមសាច់ជ្រូក': 'Pork nem', 'ណែមខ្ចប់ស្លឹកចេក ធ្វើស្រស់រៀងរាល់ថ្ងៃ': 'Nem wrapped in banana leaf, made fresh every day', 'ណែមហឹរ': 'Spicy nem',
+  'ណែមលាយម្ទេស សម្រាប់អ្នកចូលចិត្តហឹរ': 'Nem with chili, for spice lovers', 'ណែមត្រី': 'Fish nem', 'ណែមធ្វើពីត្រី': 'Nem made from fish',
+  'អ្នក': 'you', 'សុខ': 'Sok', 'ភ្នំពេញ': 'Phnom Penh', 'ហាងសុខ': 'Sok Shop', 'ផ្សារថ្មី ភ្នំពេញ': 'Phsar Thmei, Phnom Penh', 'ដារ៉ា': 'Dara',
+  'សៀមរាប': 'Siem Reap', 'ហាងដារ៉ា': 'Dara Shop', 'ផ្សារចាស់ សៀមរាប': 'Old Market, Siem Reap',
+  'សូមបំពេញព័ត៌មានទាំងអស់។': 'Please fill in all details.', 'សូមបំពេញព័ត៌មានទាំងអស់': 'Please fill in all details', 'កន្ត្រកទទេ': 'Cart is empty',
+  'សូមភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់': 'Please attach the payment slip', 'សូមបំពេញ ឈ្មោះ លេខទូរស័ព្ទ និងអាសយដ្ឋាន': 'Please fill in name, phone and address',
+  'មានផលិតផលខ្លះលែងលក់ហើយ': 'Some products are no longer sold', 'មានផលិតផលខ្លះលែងលក់ហើយ សូមពិនិត្យកន្ត្រកម្តងទៀត': 'Some products are no longer sold, please check your cart again',
+  'ស្តុកមិនគ្រប់គ្រាន់សម្រាប់': 'Not enough stock for', 'នៅសល់': 'left', 'ត្រូវទិញយ៉ាងតិច': 'must buy at least', 'ដុំ': 'pcs',
+  'រកមិនឃើញការបញ្ជាទិញ': 'Order not found', 'មានបញ្ហា សូមព្យាយាមម្តងទៀត': 'Something went wrong, please try again', 'មិនអាចបើក': 'Can\'t open', 'បាន': '',
+  'ព្យាយាមម្តងទៀត': 'Try again', 'ម៉ឺនុយ': 'Menu', 'ទំព័រដើម': 'Home', 'កន្ត្រក': 'Cart', 'ការបញ្ជាទិញ': 'Orders', 'គណនី': 'Account',
+  'តម្លៃ': 'Price', 'សួស្តី': 'Hello', 'តម្លៃពិសេសសម្រាប់អ្នកយកទៅលក់បន្ត': 'special prices for resellers', 'ទិញអប្បបរមា': 'minimum order',
+  'ជ្រើសរើសណែមដែលអ្នកចូលចិត្ត': 'pick the nem you like', 'ស្វែងរកណែម': 'Search nem', 'ស្វែងរក': 'Search', 'គ្មានរូប': 'No photo',
+  'អស់ស្តុក': 'Sold out', 'រកមិនឃើញ': 'Nothing found', 'មិនទាន់មានផលិតផល': 'No products yet', 'កម្រិតហឹរ': 'Spice level', 'ចំនួន': 'Quantity',
+  'បន្ថយ': 'Less', 'បន្ថែម': 'More', 'សរុប': 'Total', 'ដាក់ចូលកន្ត្រក': 'Add to cart', 'បានដាក់ចូលកន្ត្រក': 'Added to cart',
+  'មិនទាន់មានទំនិញ': 'No items yet', 'កន្ត្រករបស់អ្នកទទេ': 'Your cart is empty', 'ទៅមើលណែម': 'Browse nem', 'បង់ប្រាក់': 'Pay', 'រូប': 'Photo',
+  'លុប': 'Remove', 'ព័ត៌មានដឹកជញ្ជូន': 'Delivery details', 'ឈ្មោះ': 'Name', 'លេខទូរស័ព្ទ': 'Phone', 'អាសយដ្ឋាន': 'Address', 'កំណត់ចំណាំ': 'Note',
+  'មិនចាំបាច់': 'optional', 'ឧ': 'e.g', 'ដឹកមុនម៉ោង ៥ល្ងាច': 'deliver before 5 pm', 'ទំនិញ': 'Items', 'ថ្លៃដឹកជញ្ជូន': 'Delivery fee',
+  'ខ្វះ': 'Need', 'ដុំទៀត': 'more pcs', 'បង់ប្រាក់តាម': 'Pay by', 'របស់ហាង': 'of the shop', 'មិនទាន់ដាក់': 'not added yet', 'ការកំណត់': 'Settings',
+  'ស្កេន': 'Scan', 'ក្នុង': 'in', 'ធនាគាររបស់អ្នក ហើយបង់': 'of your bank and pay', 'ភ្ជាប់រូបថតបង្កាន់ដៃបង់ប្រាក់នៅខាងក្រោម': 'Attach a photo of the payment slip below',
+  'ប្តូររូបបង្កាន់ដៃ': 'Change slip', 'ភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់': 'Attach payment slip', 'បង្កាន់ដៃដែលបានភ្ជាប់': 'Attached slip', 'បញ្ជាទិញ': 'Place order',
+  'សូមភ្ជាប់បង្កាន់ដៃបង់ប្រាក់ ដើម្បីបញ្ជាទិញ': 'Attach the payment slip to place the order', 'កំពុងបញ្ជាទិញ': 'Placing order',
+  'បានបញ្ជាទិញ ប៉ុន្តែផ្ញើបង្កាន់ដៃមិនបាន សូមផ្ញើម្តងទៀត': 'Order placed, but the slip failed to send. Please send it again',
+  'បានបញ្ជាទិញ': 'Order placed', 'ហាងនឹងពិនិត្យការបង់ប្រាក់ឆាប់ៗ': 'the shop will check your payment soon', 'ត្រូវបង់': 'To pay',
+  'ថតអេក្រង់ ឬស្កេន': 'Screenshot or scan', 'ធនាគាររបស់អ្នក': 'of your bank', 'បង់': 'Pay', 'ផ្ញើរូបថតបង្កាន់ដៃនៅខាងក្រោម': 'Send a photo of the slip below',
+  'ផ្ញើរូបបង្កាន់ដៃបង់ប្រាក់': 'Send payment slip', 'ត្រឡប់ទៅការបញ្ជាទិញ': 'Back to orders', 'កំពុងផ្ញើ': 'Sending', 'បានផ្ញើបង្កាន់ដៃ': 'Slip sent',
+  'ហាងនឹងពិនិត្យឆាប់ៗ': 'the shop will check soon', 'ការបញ្ជាទិញរបស់ខ្ញុំ': 'My orders', 'ធ្វើបច្ចុប្បន្នភាព': 'Refresh',
+  'មិនទាន់មានការបញ្ជាទិញ': 'No orders yet', 'ចាប់ផ្តើមទិញ': 'Start shopping', 'ដំណាក់កាល': 'Progress', 'ផ្ញើបង្កាន់ដៃបង់ប្រាក់': 'Send payment slip',
+  'អ្នកទទួលបានតម្លៃ': 'You get', 'សម្រាប់គ្រប់ការបញ្ជាទិញ': 'on every order', 'កំពុងរង់ចាំការអនុម័ត': 'Waiting for approval',
+  'ហាងបានទទួលសំណើ': 'The shop received the request', 'សម្រាប់': 'for', 'ចង់ទិញទៅលក់បន្ត': 'Want to buy for resale',
+  'សំណើមុនរបស់អ្នកមិនត្រូវបានអនុម័តទេ។ អ្នកអាចស្នើម្តងទៀតបាន។': 'Your last request was not approved. You can apply again.',
+  'ក្លាយជា': 'Become', 'ដើម្បីទិញណែមក្នុងតម្លៃពិសេស។': 'to buy nem at special prices.', 'ព័ត៌មានរបស់ខ្ញុំ': 'My details',
+  'អាសយដ្ឋានដឹកជញ្ជូន': 'Delivery address', 'រក្សាទុក': 'Save', 'ទំនាក់ទំនងហាង': 'Contact the shop', 'ទិញណែមក្នុងតម្លៃ': 'Buy nem at',
+  'ដោយស្វ័យប្រវត្តិ។': 'automatically.', 'ឈ្មោះហាង': 'Shop name', 'ឈ្មោះម្ចាស់ហាង': 'Owner name', 'ទីតាំងហាង': 'Shop location',
+  'ខេត្ត': 'province', 'ក្រុង': 'city', 'ផ្សារ': 'market', 'ផ្ញើសំណើ': 'Send request', 'បានរក្សាទុក': 'Saved', 'បានផ្ញើសំណើ': 'Request sent',
+  'មិនអាចប្តូរស្ថានភាពនេះបាន': 'This status can\'t be changed', 'មិនអាចបើករូបបាន': 'Can\'t open the picture', 'ប្រើតាម': 'use',
+  'អ៊ីមែល': 'Email', 'ពាក្យសម្ងាត់': 'Password', 'បញ្ជាក់ពាក្យសម្ងាត់': 'Confirm password', 'ចូល': 'Sign in', 'ចូលលើកដំបូង': 'First time',
+  'កំណត់ពាក្យសម្ងាត់': 'Set a password', 'មានពាក្យសម្ងាត់រួចហើយ': 'Already have a password', 'ចូលធម្មតា': 'Normal sign in',
+  'កំណត់ពាក្យសម្ងាត់ & ចូល': 'Set password & sign in',
+  'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៨ តួ': 'Password must be at least 8 characters', 'ពាក្យសម្ងាត់ទាំងពីរមិនដូចគ្នា': 'The two passwords don\'t match',
+  'ផលិតផល': 'Products', 'ស្តុក': 'Stock', 'ចាកចេញ': 'Sign out', 'មានបញ្ហា': 'Problem', 'បញ្ជាក់ ដឹក និងពិនិត្យបង្កាន់ដៃបង់ប្រាក់': 'Confirm, deliver and check payment slips',
+  'ធ្វើបច្ចុប្បន្នភាពរៀងរាល់ ៣០ វិនាទី': 'refreshes every 30 seconds', 'បន្ថែមផលិតផល': 'Add product', 'ព័ត៌មានហាង': 'Shop info',
+  'អរុណសួស្តី': 'Good morning', 'ទិវាសួស្តី': 'Good afternoon', 'សាយណ្ហសួស្តី': 'Good evening', 'ចំណូលថ្ងៃនេះ': 'Sales today', 'ចំណូលខែនេះ': 'Sales this month',
+  'ការបញ្ជាទិញថ្មី': 'New orders', 'កំពុងដំណើរការ': 'In progress', 'បង្កាន់ដៃរង់ចាំពិនិត្យ': 'Slips to check', 'សំណើ': 'Requests',
+  'ចំណូល ៧ ថ្ងៃចុងក្រោយ': 'Sales, last 7 days', 'ស្តុកជិតអស់': 'Low stock', 'គ្រប់គ្រង': 'Manage', 'ស្តុកគ្រប់គ្រាន់': 'Stock is fine', 'ត្រូវធ្វើ': 'To do',
+  'ការបញ្ជាទិញថ្មី និងបង្កាន់ដៃរង់ចាំពិនិត្យ': 'New orders and slips to check', 'គ្មានការបញ្ជាទិញថ្មីទេ': 'No new orders', 'ពេលវេលា': 'Time', 'ការបង់': 'Payment',
+  'ស្ថានភាព': 'Status', 'បង្កាន់ដៃរង់ចាំ': 'Slip waiting', 'បោះបង់': 'Cancel', 'ទាំងអស់': 'All', 'ស្វែងរកតាមលេខ ឈ្មោះ ឬលេខទូរស័ព្ទ': 'Search by number, name or phone',
+  'ស្វែងរកការបញ្ជាទិញ': 'Search orders', 'គ្មានការបញ្ជាទិញ': 'No orders', 'បង្ហាញការបញ្ជាទិញ ៩០ ថ្ងៃចុងក្រោយ': 'Showing orders from the last 90 days',
+  'ថ្លៃដឹក': 'Delivery', 'ចំណាំ': 'Note', 'មើលរូបបង្កាន់ដៃបង់ប្រាក់': 'View payment slip', 'អតិថិជនមិនទាន់ផ្ញើបង្កាន់ដៃ': 'The customer has not sent a slip yet',
+  'បង្កាន់ដៃបង់ប្រាក់': 'Payment slip', 'បានប្តូរស្ថានភាព': 'Status changed', 'បានកត់ត្រាថាបានបង់': 'Marked as paid', 'បោះបង់ការបញ្ជាទិញ': 'Cancel order',
+  'ស្តុកនឹងត្រូវបានបញ្ចូលវិញ ហើយអតិថិជននឹងទទួលសារ។': 'The stock will be put back and the customer will get a message.', 'តម្លៃធម្មតា': 'Normal price',
+  'បន្ថយស្តុក': 'Less stock', 'បន្ថែមស្តុក': 'More stock', 'ជិតអស់': 'Low', 'កំពុងលក់': 'On sale', 'កែ': 'Edit', 'ចុច': 'Press',
+  'ដើម្បីកែស្តុកភ្លាមៗ ឬចុច': 'to change stock right away, or press', 'ដើម្បីកែតម្លៃ រូប និងព័ត៌មាន': 'to change price, photo and details',
+  'កែផលិតផល': 'Edit product', 'ជ្រើសរូបភាព': 'Choose photo', 'ពិពណ៌នា': 'Description', 'ជូនដំណឹងពេលនៅសល់': 'Alert when stock is down to',
+  'លំដាប់': 'Order', 'អោយជ្រើសកម្រិតហឹរ': 'Ask for spice level', 'បង្ហាញក្នុងហាង': 'Show in shop', 'សូមបញ្ចូលឈ្មោះ': 'Please enter a name',
+  'សូមបញ្ចូលតម្លៃទាំងពីរ': 'Please enter both prices', 'កំពុងរក្សាទុក': 'Saving', 'សំណើថ្មី': 'New requests', 'អតិថិជនទាំងអស់': 'All customers',
+  'ទូរស័ព្ទ': 'Phone', 'ហាង': 'Shop', 'ទីតាំង': 'Location', 'ប្រភេទ': 'Type', 'បដិសេធ': 'Reject', 'អនុម័ត': 'Approve', 'គ្មាន': 'None',
+  'បានភ្ជាប់': 'Connected', 'មិនទាន់ភ្ជាប់': 'Not connected', 'សូមចុច': 'Please press', 'មុនសាកល្បង': 'before testing', 'បានផ្ញើ': 'Sent',
+  'លេខទូរស័ព្ទហាង': 'Shop phone', 'កំពុងពិនិត្យ': 'Checking', 'ការជូនដំណឹង': 'Alerts', 'បដិសេធសំណើ': 'Reject request',
+  'ធ្វើជាអតិថិជន': 'Make customer', 'ហាងរបស់ខ្ញុំ': 'My shop', 'ចំនួនមិនត្រឹមត្រូវ': 'Invalid quantity', 'ការបញ្ជាទិញនេះត្រូវបានបោះបង់': 'This order was cancelled',
+  'បានបង់រួចហើយ': 'Already paid', 'បានកំណត់ពាក្យសម្ងាត់រួចហើយ សូមចូលធម្មតា': 'A password is already set, please sign in normally',
+  'ព្យាយាមខុសច្រើនដងពេក សូមរង់ចាំ ១៥ នាទី': 'Too many wrong tries, please wait 15 minutes', 'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ': 'Wrong email or password',
+  'ពាក្យសម្ងាត់ចាស់មិនត្រឹមត្រូវ': 'The old password is wrong', 'ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៨ តួ': 'The new password must be at least 8 characters',
+  'គ្មានបង្កាន់ដៃ': 'No slip', 'ផ្ញើមិនបាន': 'Could not send', 'រួចហើយ': 'already', 'ទេ': '', 'តាម': 'by', 'ពី': 'from', 'ម្តងទៀត': 'again',
+  'រង់ចាំ': 'waiting', 'បើកហាងណែម': 'Open shop', 'ក្រុម': 'group', 'Telegram Bot': 'Telegram Bot',
+};
+function trRun(run) {
+  if (WORDS[run] != null) return WORDS[run];
+  const t = run.split(/[ \u00a0]+/), out = [];
+  for (let i = 0; i < t.length;) {
+    let j = t.length, hit = null;
+    for (; j > i; j--) { const k = t.slice(i, j).join(' '); if (WORDS[k] != null) { hit = WORDS[k]; break; } }
+    if (hit != null) { if (hit) out.push(hit); i = j; } else { out.push(t[i]); i++; }
+  }
+  return out.join(' ');
+}
+const KH_RUN = /[\u1780-\u17FF]+(?:[ \u00a0]+[\u1780-\u17FF]+)*/g;
+// translate one string (used for the screen and for confirm boxes)
+function tr(s) {
+  if (LANG !== 'en' || !s || !/[\u1780-\u17FF]/.test(s)) return s;
+  const core = s.trim();
+  if (EXACT[core]) return s.replace(core, EXACT[core]);
+  for (const [k, v] of PHRASES) if (s.includes(k)) s = s.split(k).join(v);
+  return s.replace(KH_RUN, trRun).replace(/។/g, '.').replace(/ +\./g, '.').replace(/  +/g, ' ');
+}
+const ORIG = new WeakMap(), ORIG_ATTR = new WeakMap(), TR_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+function trAttr(el, a) {
+  const saved = ORIG_ATTR.get(el) || {}; const cur = el.getAttribute(a);
+  if (cur == null) return;
+  if (LANG === 'en') {
+    const src = a in saved && saved[a].out === cur ? saved[a].src : cur;
+    if (!/[\u1780-\u17FF]/.test(src)) return;
+    const out = tr(src); if (out === cur) return;
+    saved[a] = { src, out }; ORIG_ATTR.set(el, saved); el.setAttribute(a, out);
+  } else if (a in saved) { if (saved[a].out === cur) el.setAttribute(a, saved[a].src); delete saved[a]; }
+}
+function trNode(n) {
+  if (n.nodeType === 3) {
+    const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName) || (p.closest && p.closest('[translate="no"]'))) return;
+    const o = ORIG.get(n);
+    if (LANG === 'en') {
+      const src = o && o.out === n.nodeValue ? o.src : n.nodeValue;
+      if (!/[\u1780-\u17FF]/.test(src)) return;
+      const out = tr(src); if (out !== n.nodeValue) { ORIG.set(n, { src, out }); n.nodeValue = out; }
+    } else if (o) { if (o.out === n.nodeValue) n.nodeValue = o.src; ORIG.delete(n); }
+  } else if (n.nodeType === 1) {
+    if (n.nodeName === 'SCRIPT' || n.nodeName === 'STYLE' || n.getAttribute('translate') === 'no') return;
+    for (const a of TR_ATTRS) if (n.hasAttribute(a)) trAttr(n, a);
+    for (const c of Array.from(n.childNodes)) trNode(c);
+  }
+}
+const trObserver = new MutationObserver((muts) => {
+  if (LANG !== 'en') return;
+  trObserver.disconnect();
+  for (const m of muts) {
+    if (m.type === 'childList') m.addedNodes.forEach(trNode);
+    else if (m.type === 'characterData') trNode(m.target);
+    else if (m.type === 'attributes') trAttr(m.target, m.attributeName);
+  }
+  watchTr();
+});
+function watchTr() { trObserver.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS }); }
+function setLang(l) {
+  LANG = l === 'en' ? 'en' : 'km'; store.set('nem_lang', LANG);
+  document.documentElement.lang = LANG;
+  trObserver.disconnect(); trNode(document.body); watchTr();
+  document.querySelectorAll('[data-lang-toggle]').forEach(b => { b.textContent = LANG === 'en' ? 'ខ្មែរ' : 'EN'; b.setAttribute('aria-label', LANG === 'en' ? 'ប្តូរទៅភាសាខ្មែរ' : 'Switch to English'); });
+}
+const langBtn = () => `<button class="themebtn langbtn" data-lang-toggle="1" translate="no" aria-label="${LANG === 'en' ? 'ប្តូរទៅភាសាខ្មែរ' : 'Switch to English'}">${LANG === 'en' ? 'ខ្មែរ' : 'EN'}</button>`;
+document.addEventListener('click', ev => { if (ev.target.closest('[data-lang-toggle]')) setLang(LANG === 'en' ? 'km' : 'en'); });
+
 document.addEventListener('click', ev => { if (ev.target.closest('[data-theme-toggle]')) { toggleTheme(); const b = ev.target.closest('[data-theme-toggle]'); b.innerHTML = document.body.classList.contains('dark') ? icon.sun : icon.moon; } });
 function hideSplash() { const sp = $('#splash'); if (sp && !sp.classList.contains('hide')) { sp.classList.add('hide'); setTimeout(() => sp.remove(), 600); } }
 // gradient page header with circles, like Credit Card Hub
@@ -333,11 +535,11 @@ const logo = (cls = '') => `<span class="logo ${cls}">${LOGO}</span>`;
 const demo = (() => {
   const now = Date.now();
   const d = {
-    settings: { shop_name: 'ហាងណែម (Demo)', shop_phone: '012 000 000', khqr_image_url: '', khqr_account_name: 'NEM STORE', delivery_fee: 1, dealer_min_qty: 20, admin_chat_id: '' },
+    settings: { shop_name: 'ហាងណែម (Demo)', shop_phone: '012 000 000', khqr_image_url: '', khqr_account_name: 'NEM STORE', delivery_fee: 4000, dealer_min_qty: 20, admin_chat_id: '' },
     products: [
-      { id: 1, name: 'ណែមសាច់ជ្រូក', description: 'ណែមខ្ចប់ស្លឹកចេក ធ្វើស្រស់រៀងរាល់ថ្ងៃ', image_url: '', price_retail: 1, price_dealer: 0.8, stock: 120, low_stock_at: 10, has_spice: true, active: true, sort: 1 },
-      { id: 2, name: 'ណែមហឹរ', description: 'ណែមលាយម្ទេស សម្រាប់អ្នកចូលចិត្តហឹរ', image_url: '', price_retail: 1, price_dealer: 0.8, stock: 8, low_stock_at: 10, has_spice: true, active: true, sort: 2 },
-      { id: 3, name: 'ណែមត្រី', description: 'ណែមធ្វើពីត្រី', image_url: '', price_retail: 1.2, price_dealer: 0.95, stock: 15, low_stock_at: 10, has_spice: false, active: true, sort: 3 },
+      { id: 1, name: 'ណែមសាច់ជ្រូក', description: 'ណែមខ្ចប់ស្លឹកចេក ធ្វើស្រស់រៀងរាល់ថ្ងៃ', image_url: '', price_retail: 4000, price_dealer: 3200, stock: 120, low_stock_at: 10, has_spice: true, active: true, sort: 1 },
+      { id: 2, name: 'ណែមហឹរ', description: 'ណែមលាយម្ទេស សម្រាប់អ្នកចូលចិត្តហឹរ', image_url: '', price_retail: 4000, price_dealer: 3200, stock: 8, low_stock_at: 10, has_spice: true, active: true, sort: 2 },
+      { id: 3, name: 'ណែមត្រី', description: 'ណែមធ្វើពីត្រី', image_url: '', price_retail: 5000, price_dealer: 4000, stock: 15, low_stock_at: 10, has_spice: false, active: true, sort: 3 },
     ],
     customers: [
       { tg_user_id: 1, tg_username: 'demo_you', name: 'អ្នក (Demo)', phone: '', address: '', dealer_status: 'none', shop_name: '', shop_location: '', created_at: new Date(now).toISOString() },
@@ -348,8 +550,8 @@ const demo = (() => {
   };
   const mk = (tg, items, status, pay, hoursAgo) => {
     const c = d.customers.find(x => x.tg_user_id === tg); const dealer = c.dealer_status === 'approved';
-    const lines = items.map(([pid, qty, spice]) => { const p = d.products.find(x => x.id === pid); const up = dealer ? p.price_dealer : p.price_retail; return { product_id: pid, name: p.name, qty, spice: spice || null, unit_price: up, line_total: +(up * qty).toFixed(2) }; });
-    const sub = +lines.reduce((a, l) => a + l.line_total, 0).toFixed(2);
+    const lines = items.map(([pid, qty, spice]) => { const p = d.products.find(x => x.id === pid); const up = dealer ? p.price_dealer : p.price_retail; return { product_id: pid, name: p.name, qty, spice: spice || null, unit_price: up, line_total: up * qty }; });
+    const sub = lines.reduce((a, l) => a + l.line_total, 0);
     d.orders.push({ id: 'o' + d.seq, order_no: d.seq++, tg_user_id: tg, price_type: dealer ? 'dealer' : 'retail', status, payment_status: pay, slip_path: pay !== 'unpaid' ? 'demo' : null, slip_data: '', name: c.name, phone: c.phone, address: c.address, note: '', subtotal: sub, delivery_fee: d.settings.delivery_fee, total: sub + d.settings.delivery_fee, created_at: new Date(now - hoursAgo * 3600e3).toISOString(), order_items: lines });
   };
   mk(3, [[1, 30, 'mild'], [3, 10]], 'delivering', 'paid', 20);
@@ -374,10 +576,10 @@ const demo = (() => {
         const dealer = c.dealer_status === 'approved'; let pieces = 0;
         for (const it of p.items) { const pr = d.products.find(x => x.id === it.product_id && x.active); if (!pr) err('មានផលិតផលខ្លះលែងលក់ហើយ'); if (pr.stock < it.qty) err(`ស្តុកមិនគ្រប់គ្រាន់សម្រាប់ ${pr.name} (នៅសល់ ${pr.stock})`); pieces += it.qty; }
         if (dealer && d.settings.dealer_min_qty > 0 && pieces < d.settings.dealer_min_qty) err(`Dealer ត្រូវទិញយ៉ាងតិច ${d.settings.dealer_min_qty} ដុំ`);
-        const lines = p.items.map(it => { const pr = d.products.find(x => x.id === it.product_id); pr.stock -= it.qty; const up = dealer ? pr.price_dealer : pr.price_retail; return { product_id: pr.id, name: pr.name, qty: it.qty, spice: pr.has_spice ? it.spice : null, unit_price: up, line_total: +(up * it.qty).toFixed(2) }; });
-        const sub = +lines.reduce((a, l) => a + l.line_total, 0).toFixed(2);
+        const lines = p.items.map(it => { const pr = d.products.find(x => x.id === it.product_id); pr.stock -= it.qty; const up = dealer ? pr.price_dealer : pr.price_retail; return { product_id: pr.id, name: pr.name, qty: it.qty, spice: pr.has_spice ? it.spice : null, unit_price: up, line_total: up * it.qty }; });
+        const sub = lines.reduce((a, l) => a + l.line_total, 0);
         Object.assign(c, { name: p.name, phone: p.phone, address: p.address });
-        const o = { id: 'o' + d.seq, order_no: d.seq++, tg_user_id: c.tg_user_id, price_type: dealer ? 'dealer' : 'retail', status: 'new', payment_status: 'unpaid', slip_path: null, name: p.name, phone: p.phone, address: p.address, note: p.note, subtotal: sub, delivery_fee: d.settings.delivery_fee, total: +(sub + d.settings.delivery_fee).toFixed(2), created_at: new Date().toISOString(), order_items: lines };
+        const o = { id: 'o' + d.seq, order_no: d.seq++, tg_user_id: c.tg_user_id, price_type: dealer ? 'dealer' : 'retail', status: 'new', payment_status: 'unpaid', slip_path: null, name: p.name, phone: p.phone, address: p.address, note: p.note, subtotal: sub, delivery_fee: d.settings.delivery_fee, total: sub + d.settings.delivery_fee, created_at: new Date().toISOString(), order_items: lines };
         if (p.slip) { o.slip_path = 'demo'; o.slip_data = p.slip; o.payment_status = 'submitted'; }
         d.orders.unshift(o); return wait({ order: { id: o.id, order_no: o.order_no, total: o.total }, slip_ok: !!p.slip });
       }
@@ -437,7 +639,7 @@ function renderShop() {
   const navBtn = (v, ic, label, dot) => `<a href="#" class="${S.view === v || (v === 'account' && S.view === 'dealer') || (v === 'orders' && S.view === 'pay') ? 'active' : ''}" data-go="${v}"><span class="ic">${ic}</span><span class="lb">${label}</span>${dot ? `<span class="cnt">${dot}</span>` : ''}</a>`;
   const body = { home: shopHome, cart: shopCart, orders: shopOrders, account: shopAccount, dealer: shopDealerForm, pay: shopPay }[S.view]();
   $('#app').innerHTML = `<div class="shop">${demoBar('shop')}<div class="content">
-    <header class="topbar"><div class="tb-brand">${logo()}<span>${e(S.settings.shop_name || 'ហាងណែម')}</span></div><div class="tb-right">${S.dealer ? `<span class="badge b-dealer">${icon.star} Dealer</span>` : ''}${themeBtn()}</div></header>
+    <header class="topbar"><div class="tb-brand">${logo()}<span>${e(S.settings.shop_name || 'ហាងណែម')}</span></div><div class="tb-right">${S.dealer ? `<span class="badge b-dealer">${icon.star} Dealer</span>` : ''}${langBtn()}${themeBtn()}</div></header>
     <main class="main">${body}</main></div>
     <nav class="snav" aria-label="ម៉ឺនុយ">${navBtn('home', icon.home, 'ទំព័រដើម')}${navBtn('cart', icon.cart, 'កន្ត្រក', n || '')}${navBtn('orders', icon.orders, 'ការបញ្ជាទិញ')}${navBtn('account', icon.user, 'គណនី')}</nav></div>`;
   bindShop();
@@ -676,6 +878,9 @@ const adminApi = DEMO ? {
   async settings() { return { ...demo.data.settings }; },
   async saveSettings(s) { Object.assign(demo.data.settings, s); },
   async notify() { return { ok: true }; },
+  async botStatus() { return { connected: false, demo: true }; },
+  async connectBot() { return { ok: true, bot: 'demo_bot' }; },
+  async testAlert() { return { ok: true }; },
 } : {
   token: store.get('nem_admin_token', null),
   async call(path, opts = {}) { rbar(true); try { return await this._call(path, opts); } finally { rbar(false); } },
@@ -706,6 +911,9 @@ const adminApi = DEMO ? {
   async settings() { return (await this.call('settings')).settings; },
   async saveSettings(st) { await this.call('settings', { body: st }); },
   async notify() { return { ok: true }; },   // the Worker messages customers itself
+  async botStatus() { return this.call('telegram/status'); },
+  async connectBot(shop_url) { return this.call('telegram/connect', { body: { shop_url } }); },
+  async testAlert() { return this.call('telegram/test', { body: {} }); },
 };
 
 /* =====================================================================
@@ -731,7 +939,7 @@ function renderSignIn(msg = '') {
       <div class="err" id="si_err">${e(msg)}</div>
       <button class="btn block" type="submit" id="si_btn">ចូល</button>
       <button class="small" type="button" id="si_mode" style="border:0;background:none;color:var(--accent);font-weight:700">ចូលលើកដំបូង? កំណត់ពាក្យសម្ងាត់</button>
-    </form><div style="margin-top:14px">${themeBtn()}</div></div>`;
+    </form><div class="row" style="margin-top:14px;justify-content:center">${langBtn()}${themeBtn()}</div></div>`;
   let setupMode = false;
   $('#si_mode').onclick = () => {
     setupMode = !setupMode; $('#si_p2w').classList.toggle('hidden', !setupMode);
@@ -760,7 +968,7 @@ function renderAdmin() {
       <nav class="snav" aria-label="ម៉ឺនុយ">${ATABS.map(link).join('')}</nav></aside>
     <div class="content">
       <header class="topbar"><div class="tb-brand">${logo()}<span>${e(shop)}</span></div>
-        <div class="tb-right"><button class="themebtn" id="refreshBtn" aria-label="ធ្វើបច្ចុប្បន្នភាព">${icon.refresh}</button>${themeBtn()}
+        <div class="tb-right"><button class="themebtn" id="refreshBtn" aria-label="ធ្វើបច្ចុប្បន្នភាព">${icon.refresh}</button>${langBtn()}${themeBtn()}
           <div class="userchip"><span class="avatar">${e((A.user.email || 'A')[0].toUpperCase())}</span><div class="ubx"><span class="uname">${e(A.user.email)}</span><span class="urole">Admin</span></div></div>
           <button class="signout" id="signout">ចាកចេញ</button></div></header>
       <main class="main" id="amain"><div class="spin" role="status" aria-label="កំពុងផ្ទុក"></div></main>
@@ -811,9 +1019,9 @@ function aDash() {
       ${kpi('សំណើ Dealer', s.pending_dealers, '#7c5cbf', 'users', 'dealers')}
     </div>
     <div class="dgrid">
-      <div class="card dash-card s4"><div class="row between" style="margin-bottom:10px"><span class="dash-title">ចំណូល ៧ ថ្ងៃចុងក្រោយ</span><span class="small muted">USD</span></div>
+      <div class="card dash-card s4"><div class="row between" style="margin-bottom:10px"><span class="dash-title">ចំណូល ៧ ថ្ងៃចុងក្រោយ</span><span class="small muted">៛</span></div>
         <div class="bars">${s.last7.map((d, i) => `<div class="${i === 6 ? 'today' : ''}" style="height:${Math.round(Number(d.total) / max * 100)}%" title="${e(d.day)}: ${money(d.total)}"></div>`).join('')}</div>
-        <div class="row small muted" style="gap:10px;margin-top:6px">${s.last7.map(d => `<span class="grow" style="text-align:center">${days[new Date(d.day + 'T12:00:00').getDay()]}<br>${money(d.total).replace('.00', '')}</span>`).join('')}</div></div>
+        <div class="row small muted" style="gap:10px;margin-top:6px">${s.last7.map(d => `<span class="grow" style="text-align:center">${days[new Date(d.day + 'T12:00:00').getDay()]}<br>${shortRiel(d.total)}</span>`).join('')}</div></div>
       <div class="card dash-card s2"><div class="row between" style="margin-bottom:6px"><span class="dash-title">ស្តុកជិតអស់</span><button class="btn sm ghost" data-tab="products">គ្រប់គ្រង</button></div>
         ${s.low_stock.length ? s.low_stock.map(p => `<div class="lrow"><span class="grow">${e(p.name)}</span><span class="badge ${p.stock <= 0 ? 'b-new' : 'b-delivering'}">នៅសល់ ${p.stock}</span></div>`).join('') : '<div class="muted small" style="padding:8px 0">ស្តុកគ្រប់គ្រាន់</div>'}</div>
     </div>
@@ -890,8 +1098,8 @@ function openProductEditor(id) {
       <label class="btn sm ghost" for="pf_file" style="cursor:pointer">ជ្រើសរូបភាព</label><input type="file" id="pf_file" accept="image/*" class="hidden"></div>
     <label class="f">ឈ្មោះ<input class="in" id="pf_name" value="${e(p.name)}" required></label>
     <label class="f">ពិពណ៌នា<textarea class="in" id="pf_desc" rows="2">${e(p.description || '')}</textarea></label>
-    <div class="row" style="gap:10px"><label class="f grow">តម្លៃធម្មតា ($/ដុំ)<input class="in" id="pf_pr" type="number" step="0.01" min="0" value="${e(p.price_retail)}" required></label>
-      <label class="f grow">តម្លៃ Dealer ($/ដុំ)<input class="in" id="pf_pd" type="number" step="0.01" min="0" value="${e(p.price_dealer)}" required></label></div>
+    <div class="row" style="gap:10px"><label class="f grow">តម្លៃធម្មតា (៛/ដុំ)<input class="in" id="pf_pr" type="number" step="100" min="0" value="${e(p.price_retail)}" required></label>
+      <label class="f grow">តម្លៃ Dealer (៛/ដុំ)<input class="in" id="pf_pd" type="number" step="100" min="0" value="${e(p.price_dealer)}" required></label></div>
     <div class="row" style="gap:10px"><label class="f grow">ស្តុក (ដុំ)<input class="in" id="pf_st" type="number" step="1" min="0" value="${e(p.stock)}" required></label>
       <label class="f grow">ជូនដំណឹងពេលនៅសល់<input class="in" id="pf_low" type="number" step="1" min="0" value="${e(p.low_stock_at)}"></label>
       <label class="f" style="width:90px">លំដាប់<input class="in" id="pf_sort" type="number" step="1" value="${e(p.sort)}"></label></div>
@@ -905,7 +1113,7 @@ function openProductEditor(id) {
       const v = { id: p.id, name: $('#pf_name').value.trim(), description: $('#pf_desc').value.trim(), price_retail: Number($('#pf_pr').value), price_dealer: Number($('#pf_pd').value), stock: Math.max(0, Math.floor(Number($('#pf_st').value))), low_stock_at: Math.max(0, Math.floor(Number($('#pf_low').value) || 0)), sort: Math.floor(Number($('#pf_sort').value) || 0), has_spice: $('#pf_spice').checked, active: $('#pf_active').checked, image_url: p.image_url };
       if (!v.name) { err.textContent = 'សូមបញ្ចូលឈ្មោះ'; return; }
       if (!(v.price_retail >= 0) || !(v.price_dealer >= 0) || $('#pf_pr').value === '' || $('#pf_pd').value === '') { err.textContent = 'សូមបញ្ចូលតម្លៃទាំងពីរ'; return; }
-      if (v.price_dealer > v.price_retail && !(await new Promise(r => r(window.confirm('តម្លៃ Dealer ខ្ពស់ជាងតម្លៃធម្មតា។ រក្សាទុកដដែល?'))))) return;
+      if (v.price_dealer > v.price_retail && !(await new Promise(r => r(window.confirm(tr('តម្លៃ Dealer ខ្ពស់ជាងតម្លៃធម្មតា។ រក្សាទុកដដែល?')))))) return;
       const b = ev.target.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'កំពុងរក្សាទុក...';
       try { if (img && img.startsWith('data:')) v.image_url = await adminApi.uploadImage(img, 'products'); await adminApi.saveProduct(v); closeModal(); toast('បានរក្សាទុក'); await loadTab(); }
       catch (x) { err.textContent = x.message || String(x); b.disabled = false; b.textContent = 'រក្សាទុក'; }
@@ -938,6 +1146,20 @@ function aSettings() {
   setTimeout(() => {
     const f = $('#st_file'); if (!f) return;
     f.onchange = async (ev) => { const file = ev.target.files[0]; if (!file) return; try { khqr = await compressImage(file, 1200, 0.92); $('#st_qr').innerHTML = `<img src="${khqr}" alt="KHQR" style="object-fit:contain">`; } catch (x) { toast(x.message); } };
+    const showBot = (st) => { const b = $('#botState'); if (!b) return; b.className = 'badge ' + (st.connected ? 'b-paid' : 'b-new'); b.textContent = st.connected ? 'បានភ្ជាប់' : (st.demo ? 'Demo' : 'មិនទាន់ភ្ជាប់'); if (st.last_error) b.title = st.last_error; };
+    adminApi.botStatus().then(showBot).catch(() => { const b = $('#botState'); if (b) b.textContent = '—'; });
+    $('#connectBot').onclick = async (ev) => {
+      const b = ev.currentTarget; b.disabled = true;
+      try { const r = await adminApi.connectBot(location.origin + location.pathname); toast(`បានភ្ជាប់ @${r.bot}`); showBot({ connected: true }); } catch (x) { toast(x.message || String(x)); }
+      b.disabled = false;
+    };
+    $('#testAlert').onclick = async (ev) => {
+      const b = ev.currentTarget; const chat = $('#st_chat').value.trim();
+      if (chat !== (s.admin_chat_id || '')) { toast('សូមចុច «រក្សាទុក» មុនសាកល្បង'); return; }
+      b.disabled = true;
+      try { await adminApi.testAlert(); toast('បានផ្ញើ! សូមមើលក្នុង Telegram'); } catch (x) { toast(x.message || String(x)); }
+      b.disabled = false;
+    };
     $('#stf').onsubmit = async (ev) => {
       ev.preventDefault(); const b = ev.target.querySelector('[type=submit]'); b.disabled = true;
       try {
@@ -952,7 +1174,7 @@ function aSettings() {
     <div class="card col" style="gap:12px"><div class="dw-sec">ព័ត៌មានហាង</div>
       <label class="f">ឈ្មោះហាង<input class="in" id="st_name" value="${e(s.shop_name || '')}"></label>
       <label class="f">លេខទូរស័ព្ទហាង<input class="in" id="st_phone" value="${e(s.shop_phone || '')}"></label>
-      <div class="row wrap" style="gap:10px"><label class="f grow">ថ្លៃដឹកជញ្ជូន ($)<input class="in" id="st_fee" type="number" step="0.01" min="0" value="${e(s.delivery_fee)}"></label>
+      <div class="row wrap" style="gap:10px"><label class="f grow">ថ្លៃដឹកជញ្ជូន (៛)<input class="in" id="st_fee" type="number" step="100" min="0" value="${e(s.delivery_fee)}"></label>
         <label class="f grow">Dealer ទិញអប្បបរមា (ដុំ, 0 = គ្មាន)<input class="in" id="st_min" type="number" step="1" min="0" value="${e(s.dealer_min_qty)}"></label></div>
     </div>
     <div class="card col" style="gap:12px"><div class="dw-sec">KHQR សម្រាប់ទទួលប្រាក់</div>
@@ -960,9 +1182,14 @@ function aSettings() {
         <div class="col"><label class="btn sm ghost" for="st_file" style="cursor:pointer">ដាក់រូប KHQR</label><input type="file" id="st_file" accept="image/*" class="hidden"><span class="small muted">រូប KHQR ពី App ធនាគាររបស់អ្នក</span></div></div>
       <label class="f">ឈ្មោះគណនី (បង្ហាញក្រោម QR)<input class="in" id="st_acc" value="${e(s.khqr_account_name || '')}"></label>
     </div>
-    <div class="card col" style="gap:12px"><div class="dw-sec">ការជូនដំណឹង Telegram</div>
+    <div class="card col" style="gap:12px"><div class="dw-sec">Telegram Bot</div>
+      <div class="lrow" style="border:0;padding:0"><span class="grow">ប៊ូតុងបើកហាង ពេលអតិថិជនចុច /start</span><span class="badge b-cancelled" id="botState" style="text-decoration:none">កំពុងពិនិត្យ...</span></div>
+      <button type="button" class="btn sm" id="connectBot" style="align-self:flex-start">${icon.refresh.replace('<svg', '<svg width="15" height="15"')} ភ្ជាប់ Bot</button>
+      <span class="small muted">ចុចម្តង ដើម្បីឲ្យ Bot ឆ្លើយ /start ដោយប៊ូតុង «បើកហាងណែម»។ ចុចម្តងទៀត បើអ្នកប្តូរតំណគេហទំព័រ។</span>
+      <div class="dw-sec" style="margin-top:6px">ការជូនដំណឹង</div>
       <label class="f">Telegram chat id របស់ Admin / ក្រុម<input class="in" id="st_chat" value="${e(s.admin_chat_id || '')}" placeholder="ឧ. -1001234567890"></label>
-      <span class="small muted">Bot នឹងផ្ញើការបញ្ជាទិញថ្មី បង្កាន់ដៃបង់ប្រាក់ និងសំណើ Dealer ទៅកាន់ chat នេះ។ ត្រូវបញ្ចូល Bot ទៅក្នុងក្រុមសិន។</span>
+      <span class="small muted">Bot នឹងផ្ញើការបញ្ជាទិញថ្មី បង្កាន់ដៃបង់ប្រាក់ និងសំណើ Dealer ទៅកាន់ chat នេះ។ បញ្ចូល Bot ទៅក្នុងក្រុម រួចវាយ <b>/chatid</b> ក្នុងក្រុម ដើម្បីទទួលលេខ។</span>
+      <button type="button" class="btn sm gold" id="testAlert" style="align-self:flex-start">🔔 ផ្ញើការជូនដំណឹងសាកល្បង</button>
     </div>
     <button class="btn" type="submit" style="align-self:flex-start;padding:11px 28px">រក្សាទុក</button>
   </form>`;
@@ -1024,6 +1251,7 @@ function bootOpenInTelegram() {
 
 (function boot() {
   applyTheme();
+  setLang(LANG);
   $('#splashLogo').innerHTML = LOGO;
   document.head.insertAdjacentHTML('beforeend', `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(LOGO)}">`);
   setTimeout(hideSplash, 4000); // never let the splash hang
