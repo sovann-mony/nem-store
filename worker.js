@@ -21,12 +21,12 @@
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id = 1), shop_name TEXT NOT NULL DEFAULT 'ហាងណែម', shop_phone TEXT, khqr_image_url TEXT, khqr_account_name TEXT, delivery_fee REAL NOT NULL DEFAULT 0, dealer_min_qty INTEGER NOT NULL DEFAULT 0, admin_chat_id TEXT, updated_at TEXT, currency TEXT NOT NULL DEFAULT 'KHR', shop_url TEXT)`,
   `INSERT OR IGNORE INTO settings (id) VALUES (1)`,
-  `CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT, image_url TEXT, price_retail REAL NOT NULL CHECK (price_retail >= 0), price_dealer REAL NOT NULL CHECK (price_dealer >= 0), stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0), low_stock_at INTEGER NOT NULL DEFAULT 10, has_spice INTEGER NOT NULL DEFAULT 1, active INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')))`,
+  `CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT, image_url TEXT, price_retail REAL NOT NULL CHECK (price_retail >= 0), price_dealer REAL NOT NULL CHECK (price_dealer >= 0), stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0), low_stock_at INTEGER NOT NULL DEFAULT 10, has_spice INTEGER NOT NULL DEFAULT 1, active INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')), price_cost REAL NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS customers (tg_user_id INTEGER PRIMARY KEY, tg_username TEXT, name TEXT, phone TEXT, address TEXT, dealer_status TEXT NOT NULL DEFAULT 'none' CHECK (dealer_status IN ('none','pending','approved','rejected')), shop_name TEXT, shop_location TEXT, dealer_applied_at TEXT, dealer_decided_at TEXT, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')), updated_at TEXT, is_admin INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS orders (order_no INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, tg_user_id INTEGER NOT NULL, price_type TEXT NOT NULL CHECK (price_type IN ('retail','dealer')), status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','confirmed','delivering','done','cancelled')), payment_method TEXT NOT NULL DEFAULT 'khqr', payment_status TEXT NOT NULL DEFAULT 'unpaid' CHECK (payment_status IN ('unpaid','submitted','paid')), slip_image_id TEXT, name TEXT NOT NULL, phone TEXT NOT NULL, address TEXT NOT NULL, note TEXT, subtotal REAL NOT NULL, delivery_fee REAL NOT NULL DEFAULT 0, total REAL NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')), updated_at TEXT)`,
   `CREATE INDEX IF NOT EXISTS orders_status_idx ON orders(status, created_at)`,
   `CREATE INDEX IF NOT EXISTS orders_customer_idx ON orders(tg_user_id, created_at)`,
-  `CREATE TABLE IF NOT EXISTS order_items (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id TEXT NOT NULL, product_id INTEGER, name TEXT NOT NULL, spice TEXT CHECK (spice IN ('none','mild','hot')), qty INTEGER NOT NULL CHECK (qty > 0), unit_price REAL NOT NULL, line_total REAL NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS order_items (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id TEXT NOT NULL, product_id INTEGER, name TEXT NOT NULL, spice TEXT CHECK (spice IN ('none','mild','hot')), qty INTEGER NOT NULL CHECK (qty > 0), unit_price REAL NOT NULL, line_total REAL NOT NULL, unit_cost REAL)`,
   `CREATE INDEX IF NOT EXISTS order_items_order_idx ON order_items(order_id)`,
   `CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('public','slip')), mime TEXT NOT NULL, data BLOB NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')))`,
   `CREATE TABLE IF NOT EXISTS admins (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, pw_hash TEXT NOT NULL, pw_salt TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')))`,
@@ -182,6 +182,10 @@ async function upgrade(env) {
   if (!cols.includes('currency')) await add("ALTER TABLE settings ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD'");
   const ccols = (await DB.prepare('PRAGMA table_info(customers)').all()).results.map((c) => c.name);
   if (!ccols.includes('is_admin')) await add('ALTER TABLE customers ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0');
+  const pcols = (await DB.prepare('PRAGMA table_info(products)').all()).results.map((c) => c.name);
+  if (!pcols.includes('price_cost')) await add('ALTER TABLE products ADD COLUMN price_cost REAL NOT NULL DEFAULT 0');
+  const icols = (await DB.prepare('PRAGMA table_info(order_items)').all()).results.map((c) => c.name);
+  if (!icols.includes('unit_cost')) await add('ALTER TABLE order_items ADD COLUMN unit_cost REAL');
   const s = await DB.prepare('SELECT currency FROM settings WHERE id = 1').first();
   if (!s || s.currency !== 'USD') return;
   // every statement re-checks the flag, so two requests at once can't convert twice
@@ -318,7 +322,7 @@ async function shop(req, env, url) {
 
     const priced = lines.map((l) => {
       const p = byId[l.pid]; const unit = r2(dealer ? p.price_dealer : p.price_retail);
-      return { ...l, name: p.name, spice: p.has_spice ? l.spice : null, unit, total: r2(unit * l.qty) };
+      return { ...l, name: p.name, spice: p.has_spice ? l.spice : null, unit, total: r2(unit * l.qty), cost: r2(p.price_cost || 0) };
     });
     const subtotal = r2(priced.reduce((a, l) => a + l.total, 0));
     const fee = r2(s.delivery_fee || 0);
@@ -332,7 +336,7 @@ async function shop(req, env, url) {
       DB.prepare("INSERT INTO orders (id, tg_user_id, price_type, payment_status, slip_image_id, name, phone, address, note, subtotal, delivery_fee, total, created_at, updated_at) VALUES (?, ?, ?, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(orderId, uid, dealer ? 'dealer' : 'retail', slipId, name, phone, address, note || null, subtotal, fee, total, now, now),
       ...Object.entries(need).map(([pid, q]) => DB.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').bind(q, Number(pid))),
-      ...priced.map((l) => DB.prepare('INSERT INTO order_items (order_id, product_id, name, spice, qty, unit_price, line_total) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(orderId, l.pid, l.name, l.spice, l.qty, l.unit, l.total)),
+      ...priced.map((l) => DB.prepare('INSERT INTO order_items (order_id, product_id, name, spice, qty, unit_price, line_total, unit_cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(orderId, l.pid, l.name, l.spice, l.qty, l.unit, l.total, l.cost)),
       DB.prepare('UPDATE customers SET name = ?, phone = ?, address = ?, updated_at = ? WHERE tg_user_id = ?').bind(name, phone, address, now, uid),
     ];
     try { await DB.batch(stmts); }
@@ -493,7 +497,21 @@ async function admin(req, env, url) {
       const d = new Date(Date.now() + 7 * 3600e3 - (days - 1 - i) * 864e5).toISOString().slice(0, 10); const r = byDay[d] || {};
       return { day: d, paid: r2(r.paid || 0), other: r2(r.other || 0), orders: r.c || 0 };
     });
-    const { results: top } = await DB.prepare(`SELECT i.name, SUM(i.qty) qty, SUM(i.line_total) total FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.status <> 'cancelled' AND strftime('%Y-%m', o.created_at, '+7 hours') = strftime('%Y-%m', 'now', '+7 hours') GROUP BY i.name ORDER BY total DESC LIMIT 5`).all();
+    // profit = what items sold for − what they cost from the supplier (delivery fees not counted)
+    const OD = "date(o.created_at, '+7 hours')", PROFIT = "SUM(i.line_total - i.qty * COALESCE(i.unit_cost, p.price_cost, 0))";
+    const FROM = "FROM order_items i JOIN orders o ON o.id = i.order_id LEFT JOIN products p ON p.id = i.product_id WHERE o.status <> 'cancelled'";
+    const OMON = "strftime('%Y-%m', o.created_at, '+7 hours') = strftime('%Y-%m', 'now', '+7 hours')";
+    const [pToday, pMonth, pLast, iMonth] = await Promise.all([
+      one(`SELECT COALESCE(${PROFIT},0) v ${FROM} AND ${OD} = ${NOW}`),
+      one(`SELECT COALESCE(${PROFIT},0) v ${FROM} AND ${OMON}`),
+      one(`SELECT COALESCE(${PROFIT},0) v ${FROM} AND ${OD} >= date('now', '+7 hours', 'start of month', '-1 month') AND ${OD} <= date('now', '+7 hours', '-1 month')`),
+      one(`SELECT COALESCE(SUM(i.line_total),0) v ${FROM} AND ${OMON}`),
+    ]);
+    const { results: prow } = await DB.prepare(`SELECT ${OD} d, ${PROFIT} profit, SUM(i.line_total) sales ${FROM} AND ${OD} >= date('now', '+7 hours', '-${days - 1} days') GROUP BY d`).all();
+    const pByDay = Object.fromEntries(prow.map((r) => [r.d, r]));
+    chart.forEach((c) => { const r = pByDay[c.day] || {}; c.profit = r2(r.profit || 0); c.item_sales = r2(r.sales || 0); });
+    const { results: top } = await DB.prepare(`SELECT i.name, SUM(i.qty) qty, SUM(i.line_total) total, ${PROFIT} profit ${FROM} AND ${OMON} GROUP BY i.name ORDER BY total DESC LIMIT 5`).all();
+    const noCost = await one("SELECT COUNT(*) v FROM products WHERE active = 1 AND (price_cost IS NULL OR price_cost <= 0)");
     const { results: split } = await DB.prepare(`SELECT price_type t, COALESCE(SUM(total),0) v, COUNT(*) c FROM orders WHERE ${LIVE} AND ${MON} GROUP BY price_type`).all();
     const ch = (t) => { const r = split.find((x) => x.t === t) || {}; return { total: r2(r.v || 0), orders: r.c || 0 }; };
     const { results: low } = await DB.prepare('SELECT id, name, stock FROM products WHERE active = 1 AND stock <= low_stock_at ORDER BY stock').all();
@@ -503,7 +521,8 @@ async function admin(req, env, url) {
       paid_month: r2(pay.paid), waiting_month: r2(pay.waiting), unpaid_month: r2(pay.unpaid),
       new_orders: n.v, active_orders: act.v, slips_to_check: slips.v, pending_dealers: pend.v,
       new_customers_7d: newCust.v, customers_total: custs.v, dealers_total: dealers.v,
-      days, chart, top_products: top.map((t) => ({ name: t.name, qty: t.qty, total: r2(t.total) })), channel: { retail: ch('retail'), dealer: ch('dealer') },
+      profit_today: r2(pToday.v), profit_month: r2(pMonth.v), profit_last_month_to_date: r2(pLast.v), item_sales_month: r2(iMonth.v), products_without_cost: noCost.v,
+      days, chart, top_products: top.map((t) => ({ name: t.name, qty: t.qty, total: r2(t.total), profit: r2(t.profit) })), channel: { retail: ch('retail'), dealer: ch('dealer') },
       low_stock: low, last7: chart.slice(-7).map((c) => ({ day: c.day, total: r2(c.paid + c.other) })),
     });
   }
@@ -516,6 +535,32 @@ async function admin(req, env, url) {
   }
 
   let m;
+  // Delete an order. Stock comes back unless it was delivered (done) or already cancelled (stock returned then).
+  if ((m = path.match(/^orders\/([0-9a-f-]{36})\/delete$/)) && req.method === 'POST') {
+    const o = await DB.prepare('SELECT * FROM orders WHERE id = ?').bind(m[1]).first();
+    if (!o) return fail('រកមិនឃើញការបញ្ជាទិញ', 404);
+    const stmts = [];
+    if (o.status !== 'done' && o.status !== 'cancelled') stmts.push(DB.prepare('UPDATE products SET stock = stock + (SELECT COALESCE(SUM(qty),0) FROM order_items WHERE order_id = ? AND product_id = products.id) WHERE id IN (SELECT product_id FROM order_items WHERE order_id = ?)').bind(o.id, o.id));
+    stmts.push(DB.prepare('DELETE FROM order_items WHERE order_id = ?').bind(o.id), DB.prepare('DELETE FROM orders WHERE id = ?').bind(o.id));
+    if (o.slip_image_id) stmts.push(DB.prepare('DELETE FROM images WHERE id = ?').bind(o.slip_image_id));
+    await DB.batch(stmts);
+    return json({ ok: true, stock_returned: o.status !== 'done' && o.status !== 'cancelled' });
+  }
+  // Delete a product. Past orders keep their names, and their purchase price is kept so profit stays right.
+  if ((m = path.match(/^products\/(\d+)\/delete$/)) && req.method === 'POST') {
+    const p = await DB.prepare('SELECT * FROM products WHERE id = ?').bind(Number(m[1])).first();
+    if (!p) return fail('Not found', 404);
+    const stmts = [
+      DB.prepare('UPDATE order_items SET unit_cost = ? WHERE product_id = ? AND unit_cost IS NULL').bind(Number(p.price_cost) || 0, p.id),
+      DB.prepare('UPDATE order_items SET product_id = NULL WHERE product_id = ?').bind(p.id),
+      DB.prepare('DELETE FROM products WHERE id = ?').bind(p.id),
+    ];
+    const img = String(p.image_url || '').match(/\/img\/([A-Za-z0-9-]+)$/);
+    if (img) stmts.push(DB.prepare("DELETE FROM images WHERE id = ? AND kind = 'public'").bind(img[1]));
+    await DB.batch(stmts);
+    return json({ ok: true });
+  }
+
   if ((m = path.match(/^orders\/([0-9a-f-]{36})\/(status|paid|slip)$/))) {
     const o = await DB.prepare('SELECT * FROM orders WHERE id = ?').bind(m[1]).first();
     if (!o) return fail('រកមិនឃើញការបញ្ជាទិញ', 404);
@@ -550,9 +595,9 @@ async function admin(req, env, url) {
     if (!(pr >= 0) || !(pd >= 0)) return fail('សូមបញ្ចូលតម្លៃទាំងពីរ');
     const v = [name, str(body.description, 500) || null, str(body.image_url, 500) || null, r2(pr), r2(pd),
       Math.max(0, Math.floor(Number(body.stock) || 0)), Math.max(0, Math.floor(Number(body.low_stock_at) || 0)),
-      body.has_spice ? 1 : 0, body.active ? 1 : 0, Math.floor(Number(body.sort) || 0)];
-    if (body.id) await DB.prepare('UPDATE products SET name=?, description=?, image_url=?, price_retail=?, price_dealer=?, stock=?, low_stock_at=?, has_spice=?, active=?, sort=? WHERE id = ?').bind(...v, Number(body.id)).run();
-    else await DB.prepare('INSERT INTO products (name, description, image_url, price_retail, price_dealer, stock, low_stock_at, has_spice, active, sort) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(...v).run();
+      body.has_spice ? 1 : 0, body.active ? 1 : 0, Math.floor(Number(body.sort) || 0), Math.max(0, r2(Number(body.price_cost) || 0))];
+    if (body.id) await DB.prepare('UPDATE products SET name=?, description=?, image_url=?, price_retail=?, price_dealer=?, stock=?, low_stock_at=?, has_spice=?, active=?, sort=?, price_cost=? WHERE id = ?').bind(...v, Number(body.id)).run();
+    else await DB.prepare('INSERT INTO products (name, description, image_url, price_retail, price_dealer, stock, low_stock_at, has_spice, active, sort, price_cost) VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(...v).run();
     return json({ ok: true });
   }
 
