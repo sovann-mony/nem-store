@@ -283,6 +283,40 @@ body.dark .search{background:var(--card)}
 #rbar{position:fixed;left:0;top:0;height:3px;width:0;background:linear-gradient(90deg,var(--gold),#f7d27e);z-index:9998;opacity:0;transition:width .25s ease,opacity .3s ease}
 #rbar.on{opacity:1}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ===== modern refresh: clean headers, soft cards, filled inputs, light tables ===== */
+.page-hero,.dash-hero{background:none;color:var(--text);box-shadow:none;border-radius:0;padding:0 2px;margin:2px 0 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;overflow:visible}
+.page-hero:before,.page-hero:after,.dash-hero:before,.dash-hero:after{display:none}
+.page-hero h2,.dash-hero h2{color:var(--text);font-size:22px;font-weight:800;letter-spacing:-.3px;gap:12px}
+.page-hero h2 .pic2,.dash-hero h2 .pic2{width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,var(--bg));color:var(--accent);flex:none}
+.page-hero .sub,.dash-hero .sub{opacity:1;color:var(--hint);font-size:13px;margin:2px 0 0 52px}
+.page-hero .acts{margin:0;z-index:auto}
+.page-hero .btn.light,.dash-hero .btn.light{background:var(--bg);color:var(--text);border:1px solid var(--line);box-shadow:var(--sh1)}
+.seg-ctl{background:var(--card);border:1px solid var(--line)}
+.seg-ctl button{color:var(--hint);opacity:1}
+.seg-ctl button.on{background:var(--bg);color:var(--accent);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.card{border-radius:16px;box-shadow:var(--sh1)}
+.btn{border-radius:11px}.btn.sm{border-radius:9px}
+.in{background:var(--card);border:1px solid transparent;border-radius:11px;padding:11px 12px;transition:border-color .15s,background .15s,box-shadow .15s}
+.in:hover{border-color:var(--line)}
+.in:focus{background:var(--bg);border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+body.dark .in{background:var(--card);border-color:transparent}body.dark .in:focus{background:var(--bg);border-color:var(--accent)}
+label.f{font-size:12.5px;font-weight:600;color:var(--hint)}
+.dw-sec{text-transform:none;letter-spacing:0;font-size:15px;font-weight:800;color:var(--text);margin:0 0 2px}
+.chip{box-shadow:none;background:var(--bg)}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:none}
+.tblwrap{border-radius:16px;box-shadow:var(--sh1)}
+.tbl th{text-transform:none;letter-spacing:0;font-size:12px;font-weight:700;color:var(--hint);background:var(--card);border-bottom:1px solid var(--line)}
+.tbl th,.tbl td{padding:12px 12px}
+.tbl tbody tr:nth-child(even) td{background:none}
+.tbl tbody tr:hover td{background:color-mix(in srgb,var(--accent) 5%,var(--bg))}
+.paynow{font-size:14px;color:var(--hint)}.paynow b{color:var(--text);font-size:20px;margin-left:4px}
+#stf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:1100px;align-items:start}
+#stf>button[type=submit]{grid-column:1/-1;justify-self:start}
+#st_qr{border:1.5px dashed var(--line);background:var(--card)!important}
+.shop .content{background:var(--canvas);min-height:100vh}
+@media(max-width:900px){#stf{grid-template-columns:1fr}}
+@media(max-width:767px){.page-hero h2,.dash-hero h2{font-size:19px}.page-hero h2 .pic2,.dash-hero h2 .pic2{width:34px;height:34px;border-radius:10px}.page-hero .sub,.dash-hero .sub{margin-left:46px}}
 </style>
 </head>
 <body>
@@ -576,7 +610,7 @@ document.addEventListener('click', ev => { if (ev.target.closest('[data-lang-tog
 document.addEventListener('click', ev => { if (ev.target.closest('[data-theme-toggle]')) { toggleTheme(); const b = ev.target.closest('[data-theme-toggle]'); b.innerHTML = document.body.classList.contains('dark') ? icon.sun : icon.moon; } });
 function hideSplash() { const sp = $('#splash'); if (sp && !sp.classList.contains('hide')) { sp.classList.add('hide'); setTimeout(() => sp.remove(), 600); } }
 // gradient page header with circles, like Credit Card Hub
-const pageHero = (title, sub, ic, acts = '') => `<div class="page-hero"><h2>${ic ? `<span class="pic2">${ic}</span>` : ''}${e(title)}</h2>${sub ? `<div class="sub">${sub}</div>` : ''}${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
+const pageHero = (title, sub, ic, acts = '') => `<div class="page-hero"><div class="ph-t"><h2>${ic ? `<span class="pic2">${ic}</span>` : ''}${e(title)}</h2>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
 // shrink a photo before sending (keeps uploads small on mobile data)
 function compressImage(file, maxDim = 1600, quality = 0.82) {
   return new Promise((res, rej) => {
@@ -740,8 +774,8 @@ function shopHome() {
   const list = S.products.filter(p => !q || p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q));
   const min = S.settings.dealer_min_qty;
   return `<div>
-    ${S.dealer ? pageHero('តម្លៃ Dealer', `សួស្តី ${e(S.customer.shop_name || S.customer.name || '')} · តម្លៃពិសេសសម្រាប់អ្នកយកទៅលក់បន្ត${min ? ` · ទិញអប្បបរមា ${min} ដុំ` : ''}`, icon.star)
-      : pageHero(S.settings.shop_name || 'ហាងណែម', `សួស្តី ${e(S.customer.name || '')} · ជ្រើសរើសណែមដែលអ្នកចូលចិត្ត`, icon.shop)}
+    ${S.dealer ? pageHero('តម្លៃ Dealer', min ? `ទិញអប្បបរមា ${min} ដុំ` : '', icon.star)
+      : pageHero(S.settings.shop_name || 'ហាងណែម', '', icon.shop)}
     <label class="search">${icon.search}<input id="q" placeholder="ស្វែងរកណែម..." aria-label="ស្វែងរក" value="${e(S.q)}"></label>
     ${list.length ? `<div class="grid2">${list.map(p => `
       <button class="pcard" data-prod="${p.id}" ${p.stock <= 0 ? 'aria-disabled="true"' : ''}>
@@ -784,7 +818,7 @@ function shopCart() {
   const lines = cartLines(); const c = S.customer; const fee = Number(S.settings.delivery_fee || 0);
   if (!S.draft) S.draft = { name: c.name || '', phone: c.phone || '', address: c.address || '', note: '' };
   const dr = S.draft;
-  if (!lines.length) return `${pageHero('កន្ត្រក', 'មិនទាន់មានទំនិញ', icon.cart)}<div class="card empty">កន្ត្រករបស់អ្នកទទេ<br><br><button class="btn" data-go="home">ទៅមើលណែម</button></div>`;
+  if (!lines.length) return `${pageHero('កន្ត្រក', '', icon.cart)}<div class="card empty">កន្ត្រករបស់អ្នកទទេ<br><br><button class="btn" data-go="home">ទៅមើលណែម</button></div>`;
   const sub = cartSubtotal(); const pieces = cartCount(); const min = S.dealer ? Number(S.settings.dealer_min_qty || 0) : 0;
   return `${pageHero('កន្ត្រក & បង់ប្រាក់', `${pieces} ដុំ · ${money(sub + fee)}`, icon.cart)}<div class="col" style="gap:12px">
     ${lines.map((l, i) => `<div class="card row" style="padding:10px">
@@ -811,14 +845,14 @@ function shopCart() {
       ${S.settings.khqr_image_url ? `<img src="${e(S.settings.khqr_image_url)}" alt="KHQR របស់ហាង" style="width:100%;max-width:240px;border-radius:12px">` : `<div class="pic" style="width:200px;height:200px;border-radius:12px">KHQR មិនទាន់ដាក់<br>(Admin → ការកំណត់)</div>`}
       ${S.settings.khqr_account_name ? `<div class="bold">${e(S.settings.khqr_account_name)}</div>` : ''}
       <div class="price" style="font-size:22px">${money(sub + fee)}</div>
-      <div class="small muted" style="text-align:center">1. ស្កេន KHQR ក្នុង App ធនាគាររបស់អ្នក ហើយបង់ ${money(sub + fee)}<br>2. ភ្ជាប់រូបថតបង្កាន់ដៃបង់ប្រាក់នៅខាងក្រោម</div>
+      <div class="paynow">ត្រូវបង់ <b>${money(sub + fee)}</b></div>
       <label class="btn ${S.slipImg ? 'ghost' : 'gold'} block" for="o_slip" style="cursor:pointer;width:100%">${S.slipImg ? 'ប្តូររូបបង្កាន់ដៃ' : 'ភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់'}</label>
       <input type="file" id="o_slip" accept="image/*" class="hidden">
       ${S.slipImg ? `<img src="${S.slipImg}" alt="បង្កាន់ដៃដែលបានភ្ជាប់" style="max-width:160px;max-height:220px;border-radius:10px;border:1px solid var(--line)">` : ''}
     </div>`}
     <div id="o_err" class="err"></div>
     <button class="btn block" id="placeBtn" ${(min && pieces < min) || !S.slipImg ? 'disabled' : ''}>បញ្ជាទិញ · ${money(sub + fee)}</button>
-    ${!S.slipImg && !(min && pieces < min) ? '<div class="small muted" style="text-align:center">សូមភ្ជាប់បង្កាន់ដៃបង់ប្រាក់ ដើម្បីបញ្ជាទិញ</div>' : ''}
+    
   </div>`;
 }
 
@@ -845,7 +879,6 @@ function shopPay() {
     <div class="card col" style="align-items:center;gap:10px">
       ${st.khqr_image_url ? `<img src="${e(st.khqr_image_url)}" alt="KHQR របស់ហាង" style="width:100%;max-width:280px;border-radius:12px">` : `<div class="pic" style="width:240px;height:240px;border-radius:12px">KHQR មិនទាន់ដាក់<br>(Admin → ការកំណត់)</div>`}
       ${st.khqr_account_name ? `<div class="bold">${e(st.khqr_account_name)}</div>` : ''}
-      <div class="small muted" style="text-align:center">1. ថតអេក្រង់ ឬស្កេន KHQR ក្នុង App ធនាគាររបស់អ្នក<br>2. បង់ ${money(o.total)}<br>3. ផ្ញើរូបថតបង្កាន់ដៃនៅខាងក្រោម</div>
     </div>
     <label class="btn gold block" for="slip" style="cursor:pointer">ផ្ញើរូបបង្កាន់ដៃបង់ប្រាក់</label>
     <input type="file" id="slip" accept="image/*" class="hidden">
@@ -883,9 +916,9 @@ function shopOrders() {
 
 function shopAccount() {
   const c = S.customer; const ds = c.dealer_status;
-  const dealerBox = ds === 'approved' ? `<div class="card col" style="gap:4px"><span class="badge b-dealer" style="align-self:flex-start">${icon.star} Dealer</span><span class="bold">${e(c.shop_name || '')}</span><span class="small muted">អ្នកទទួលបានតម្លៃ Dealer សម្រាប់គ្រប់ការបញ្ជាទិញ</span></div>`
-    : ds === 'pending' ? `<div class="card col" style="gap:4px"><span class="badge b-delivering" style="align-self:flex-start">កំពុងរង់ចាំការអនុម័ត</span><span class="small muted">ហាងបានទទួលសំណើ Dealer សម្រាប់ "${e(c.shop_name || '')}"។ យើងនឹងជូនដំណឹងតាម Telegram។</span></div>`
-    : `<div class="card col" style="gap:8px"><span class="bold">ចង់ទិញទៅលក់បន្ត?</span><span class="small muted">${ds === 'rejected' ? 'សំណើមុនរបស់អ្នកមិនត្រូវបានអនុម័តទេ។ អ្នកអាចស្នើម្តងទៀតបាន។' : 'ក្លាយជា Dealer ដើម្បីទិញណែមក្នុងតម្លៃពិសេស។'}</span><button class="btn sm gold" data-go="dealer">ក្លាយជា Dealer</button></div>`;
+  const dealerBox = ds === 'approved' ? `<div class="card col" style="gap:4px"><span class="badge b-dealer" style="align-self:flex-start">${icon.star} Dealer</span><span class="bold">${e(c.shop_name || '')}</span></div>`
+    : ds === 'pending' ? `<div class="card col" style="gap:4px"><span class="badge b-delivering" style="align-self:flex-start">កំពុងរង់ចាំការអនុម័ត</span><span class="bold">${e(c.shop_name || '')}</span></div>`
+    : `<div class="card col" style="gap:8px"><span class="bold">ចង់ទិញទៅលក់បន្ត?</span>${ds === 'rejected' ? '<span class="badge b-new" style="align-self:flex-start">បានបដិសេធ</span>' : ''}<button class="btn sm gold" data-go="dealer">ក្លាយជា Dealer</button></div>`;
   return `${pageHero('គណនី', `${e(c.name || '')}${c.tg_username ? ' · @' + e(c.tg_username) : ''}`, icon.user)}<div class="col" style="gap:12px">
     ${dealerBox}
     <div class="card col" style="gap:12px">
@@ -902,7 +935,7 @@ function shopAccount() {
 
 function shopDealerForm() {
   const c = S.customer;
-  return `${pageHero('ក្លាយជា Dealer', 'ទិញណែមក្នុងតម្លៃ Dealer សម្រាប់ហាង ឬអ្នកយកទៅលក់បន្ត។ បន្ទាប់ពីហាងអនុម័ត អ្នកនឹងឃើញតម្លៃ Dealer ដោយស្វ័យប្រវត្តិ។', icon.star, `<button class="btn sm light" data-go="account">${icon.back} គណនី</button>`)}<div class="card col" style="gap:12px">
+  return `${pageHero('ក្លាយជា Dealer', '', icon.star, `<button class="btn sm light" data-go="account">${icon.back} គណនី</button>`)}<div class="card col" style="gap:12px">
     <label class="f">ឈ្មោះហាង<input class="in" id="d_shop" value="${e(c.shop_name || '')}"></label>
     <label class="f">ឈ្មោះម្ចាស់ហាង<input class="in" id="d_name" value="${e(c.name || '')}"></label>
     <label class="f">លេខទូរស័ព្ទ<input class="in" id="d_phone" value="${e(c.phone || '')}" inputmode="tel"></label>
@@ -1037,7 +1070,6 @@ function renderSignIn(msg = '') {
   hideSplash();
   $('#app').innerHTML = `<div class="auth">${logo('lg')}
     <h1>Nem Store · Admin</h1>
-    <p class="sub">ចូលប្រើសម្រាប់ម្ចាស់ហាង។ អតិថិជន និង Dealer ប្រើតាម Telegram${BOT_USERNAME && !BOT_USERNAME.startsWith('YOUR_') ? ` · <a href="https://t.me/${e(BOT_USERNAME)}">@${e(BOT_USERNAME)}</a>` : ''}</p>
     <form id="si" class="card col" style="gap:12px">
       <label class="f">អ៊ីមែល<input class="in" type="email" id="si_e" autocomplete="username" required></label>
       <label class="f">ពាក្យសម្ងាត់<input class="in" type="password" id="si_p" autocomplete="current-password" required></label>
@@ -1100,10 +1132,10 @@ function drawTab() {
   const ready = { dash: A.stats && A.orders, orders: A.orders, products: A.products, dealers: A.customers, settings: A.settings }[A.tab];
   if (!ready) return;
   const heroes = {
-    orders: () => pageHero('ការបញ្ជាទិញ', 'បញ្ជាក់ ដឹក និងពិនិត្យបង្កាន់ដៃបង់ប្រាក់ · ធ្វើបច្ចុប្បន្នភាពរៀងរាល់ ៣០ វិនាទី', icon.orders),
-    products: () => pageHero('ផលិតផល & ស្តុក', 'តម្លៃធម្មតា តម្លៃ Dealer ស្តុក និងរូបភាព', icon.box, `<button class="btn sm light" data-edit="new">+ បន្ថែមផលិតផល</button>`),
-    dealers: () => pageHero('Dealer & អតិថិជន', 'អនុម័តសំណើ Dealer និងមើលអតិថិជន', icon.users),
-    settings: () => pageHero('ការកំណត់', 'ព័ត៌មានហាង KHQR ថ្លៃដឹក និងការជូនដំណឹង Telegram', icon.gear),
+    orders: () => pageHero('ការបញ្ជាទិញ', '', icon.orders),
+    products: () => pageHero('ផលិតផល & ស្តុក', '', icon.box, `<button class="btn sm" data-edit="new">+ បន្ថែមផលិតផល</button>`),
+    dealers: () => pageHero('Dealer & អតិថិជន', '', icon.users),
+    settings: () => pageHero('ការកំណត់', '', icon.gear),
   };
   m.innerHTML = (heroes[A.tab] ? heroes[A.tab]() : '') + { dash: aDash, orders: aOrders, products: aProducts, dealers: aDealers, settings: aSettings }[A.tab]();
   bindAdmin(); if (A.tab === 'dash') bindDash();
@@ -1202,7 +1234,7 @@ function aDash() {
       </div>
     </div>
 
-    <div class="todo-sec"><div class="dash-sec"><span class="si">${icon.alert}</span><b>ត្រូវធ្វើ</b><span class="small muted">ការបញ្ជាទិញថ្មី និងបង្កាន់ដៃរង់ចាំពិនិត្យ</span></div>
+    <div class="todo-sec"><div class="dash-sec"><span class="si">${icon.alert}</span><b>ត្រូវធ្វើ</b></div>
     ${todo.length ? ordersTable(todo) : '<div class="card empty">✓ គ្មានអ្វីត្រូវធ្វើទេ</div>'}</div>
   </div>`;
 }
@@ -1325,7 +1357,6 @@ function aOrders() {
     <div class="row wrap" style="gap:6px">${filters.map(([k, l]) => `<button class="chip ${A.oFilter === k ? 'on' : ''}" data-of="${k}">${l} (${all.filter(o => match(o, k)).length})</button>`).join('')}</div>
     <label class="search" style="max-width:420px;margin:0">${icon.search}<input id="osearch" placeholder="ស្វែងរកតាមលេខ ឈ្មោះ ឬលេខទូរស័ព្ទ" value="${e(A.oSearch)}" aria-label="ស្វែងរកការបញ្ជាទិញ"></label>
     ${list.length ? ordersTable(list) : '<div class="card empty">គ្មានការបញ្ជាទិញ</div>'}
-    <div class="small muted">បង្ហាញការបញ្ជាទិញ ៩០ ថ្ងៃចុងក្រោយ</div>
   </div>`;
 }
 
@@ -1345,7 +1376,6 @@ function openOrder(id) {
       ${o.payment_status !== 'paid' && o.status !== 'cancelled' ? `<button class="btn sm gold" data-paid="1">បានបង់</button>` : ''}
       ${!['done', 'cancelled'].includes(o.status) ? `<button class="btn sm ghost danger" data-cancel="1">បោះបង់</button>` : ''}
     </div>
-    <div class="small muted">អតិថិជននឹងទទួលសារតាម Telegram ពេលអ្នកប្តូរស្ថានភាព</div>
   </div>`;
     const sl = s.querySelector('[data-slip]'); if (sl) sl.onclick = async () => { try { const u = await adminApi.slipUrl(o); $('#slipBox').innerHTML = u ? `<a href="${e(u)}" target="_blank" rel="noopener"><img src="${e(u)}" alt="បង្កាន់ដៃបង់ប្រាក់" style="width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#fff"></a>` : '<div class="small muted">(Demo: គ្មានរូប)</div>'; } catch (x) { toast(x.message); } };
     const doit = async (fn, kind, okMsg) => { try { await fn(); toast(okMsg); adminApi.notify({ kind, order_id: o.id }); closeModal(); A.stats = null; await loadTab(); } catch (x) { toast(x.message || String(x)); } };
@@ -1364,7 +1394,6 @@ function aProducts() {
         <td>${p.active ? '<span class="badge b-confirmed">កំពុងលក់</span>' : '<span class="badge b-done">បិទ</span>'}</td>
         <td><button class="btn sm ghost" data-edit="${p.id}">កែ</button></td></tr>`).join('')}
     </tbody></table></div>` : '<div class="card empty">មិនទាន់មានផលិតផល</div>'}
-    <div class="small muted">ចុច +/− ដើម្បីកែស្តុកភ្លាមៗ ឬចុច "កែ" ដើម្បីកែតម្លៃ រូប និងព័ត៌មាន</div>
   </div>`;
 }
 
@@ -1416,8 +1445,6 @@ function aDealers() {
           ${adminApi.tg ? '' : `<button class="btn sm ghost ${c.is_admin ? 'danger' : ''}" data-admin="${c.tg_user_id}:${c.is_admin ? 0 : 1}">${c.is_admin ? 'ដកសិទ្ធិ Admin' : '🔐 ធ្វើជា Admin'}</button>`}
         </div></td></tr>`).join('')}
     </tbody></table></div>` : '<div class="card empty">គ្មាន</div>'}
-    <div class="small muted">Dealer ទិញក្នុង "តម្លៃ Dealer" ដែលកំណត់នៅក្នុងទំព័រ ផលិតផល & ស្តុក។ អនុម័ត ឬបដិសេធ នឹងផ្ញើសារទៅគាត់តាម Telegram។</div>
-    <div class="small muted">🔐 Admin: គណនី Telegram នោះអាចបើកផ្ទាំង Admin ក្នុង Mini app (គណនី → ផ្ទាំង Admin) ដោយមិនបាច់ពាក្យសម្ងាត់។ ផ្តល់សិទ្ធិតែគណនីដែលអ្នកទុកចិត្ត។</div>
   </div>`;
 }
 
@@ -1450,25 +1477,23 @@ function aSettings() {
       } catch (x) { toast(x.message || String(x)); b.disabled = false; }
     };
   });
-  return `<form id="stf" class="col" style="gap:12px;max-width:720px">
+  return `<form id="stf">
     <div class="card col" style="gap:12px"><div class="dw-sec">ព័ត៌មានហាង</div>
       <label class="f">ឈ្មោះហាង<input class="in" id="st_name" value="${e(s.shop_name || '')}"></label>
       <label class="f">លេខទូរស័ព្ទហាង<input class="in" id="st_phone" value="${e(s.shop_phone || '')}"></label>
       <div class="row wrap" style="gap:10px"><label class="f grow">ថ្លៃដឹកជញ្ជូន (៛)<input class="in" id="st_fee" type="number" step="100" min="0" value="${e(s.delivery_fee)}"></label>
-        <label class="f grow">Dealer ទិញអប្បបរមា (ដុំ, 0 = គ្មាន)<input class="in" id="st_min" type="number" step="1" min="0" value="${e(s.dealer_min_qty)}"></label></div>
+        <label class="f grow">Dealer ទិញអប្បបរមា (ដុំ)<input class="in" id="st_min" type="number" step="1" min="0" value="${e(s.dealer_min_qty)}"></label></div>
     </div>
     <div class="card col" style="gap:12px"><div class="dw-sec">KHQR សម្រាប់ទទួលប្រាក់</div>
       <div class="row wrap"><div class="pic" id="st_qr" style="width:140px;height:140px;border-radius:12px;background:#fff">${khqr ? `<img src="${e(khqr)}" alt="KHQR" style="object-fit:contain">` : 'គ្មាន KHQR'}</div>
-        <div class="col"><label class="btn sm ghost" for="st_file" style="cursor:pointer">ដាក់រូប KHQR</label><input type="file" id="st_file" accept="image/*" class="hidden"><span class="small muted">រូប KHQR ពី App ធនាគាររបស់អ្នក</span></div></div>
-      <label class="f">ឈ្មោះគណនី (បង្ហាញក្រោម QR)<input class="in" id="st_acc" value="${e(s.khqr_account_name || '')}"></label>
+        <div class="col"><label class="btn sm ghost" for="st_file" style="cursor:pointer">ដាក់រូប KHQR</label><input type="file" id="st_file" accept="image/*" class="hidden"></div></div>
+      <label class="f">ឈ្មោះគណនី<input class="in" id="st_acc" value="${e(s.khqr_account_name || '')}"></label>
     </div>
     <div class="card col" style="gap:12px"><div class="dw-sec">Telegram Bot</div>
       <div class="lrow" style="border:0;padding:0"><span class="grow">ប៊ូតុងបើកហាង ពេលអតិថិជនចុច /start</span><span class="badge b-cancelled" id="botState" style="text-decoration:none">កំពុងពិនិត្យ...</span></div>
       <button type="button" class="btn sm" id="connectBot" style="align-self:flex-start">${icon.refresh.replace('<svg', '<svg width="15" height="15"')} ភ្ជាប់ Bot</button>
-      <span class="small muted">ចុចម្តង ដើម្បីឲ្យ Bot ឆ្លើយ /start ដោយប៊ូតុង «បើកហាងណែម»។ ចុចម្តងទៀត បើអ្នកប្តូរតំណគេហទំព័រ។</span>
       <div class="dw-sec" style="margin-top:6px">ការជូនដំណឹង</div>
       <label class="f">Telegram chat id របស់ Admin / ក្រុម<input class="in" id="st_chat" value="${e(s.admin_chat_id || '')}" placeholder="ឧ. -1001234567890"></label>
-      <span class="small muted">Bot នឹងផ្ញើការបញ្ជាទិញថ្មី បង្កាន់ដៃបង់ប្រាក់ និងសំណើ Dealer ទៅកាន់ chat នេះ។ បញ្ចូល Bot ទៅក្នុងក្រុម រួចវាយ <b>/chatid</b> ក្នុងក្រុម ដើម្បីទទួលលេខ។</span>
       <button type="button" class="btn sm gold" id="testAlert" style="align-self:flex-start">🔔 ផ្ញើការជូនដំណឹងសាកល្បង</button>
     </div>
     <button class="btn" type="submit" style="align-self:flex-start;padding:11px 28px">រក្សាទុក</button>
