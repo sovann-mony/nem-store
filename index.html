@@ -8,101 +8,209 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#FBF7F2; --card:#FFFFFF; --line:#E8E0D4; --ink:#1F2A22; --muted:#5B6B5F;
-  --green:#2F5D3A; --green-dk:#1F3A27; --green-lt:#E4EFE0; --red:#C8402E; --red-dk:#A3311F; --red-lt:#FCE4DF;
-  --gold:#F2B84B; --gold-lt:#FDF0D5; --gold-dk:#7A4F05; --sand:#F1E6D8; --sand-dk:#8A6E4B; --chip:#F4EFE8;
-}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Kantumruy Pro',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+/* Look & feel follows Credit Card Hub; colours are Nem Store's (banana-leaf green, chili red, gold). */
+:root{--bg:#fff;--text:#1a1a1a;--hint:#8a8a8a;--card:#f3f4f6;--line:#e5e7eb;
+  --accent:#2F5D3A;--accent-2:#4A8A5A;--accent-text:#fff;--danger:#C8402E;--ok:#16a34a;--warn:#d97706;--gold:#F2B84B;
+  --side:#1F3A27;--side-2:#2B4D34;--side-line:#2E4A35;--side-text:#cfdcd2;
+  --grad:linear-gradient(120deg,#183020,#2F5D3A 55%,#4A8A5A);
+  --price:#C8402E;--sand:#F1E6D8;--sand-dk:#8A6E4B}
+body.dark{--bg:#0f1611;--text:#e7eee9;--hint:#8fa093;--card:#18231b;--line:#2a3a2e;--accent:#5fae74;--accent-2:#7cc390;--price:#f07a66;--sand:#26342a;--sand-dk:#a9b8ad}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,"Kantumruy Pro",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-a{color:var(--green)}
+a{color:var(--accent)}
 h1,h2,h3{margin:0;line-height:1.3}
 .hidden{display:none!important}
-.muted{color:var(--muted)} .small{font-size:12px} .bold{font-weight:600}
+.muted{color:var(--hint)} .small{font-size:12px} .bold{font-weight:700}
 .row{display:flex;align-items:center;gap:10px} .col{display:flex;flex-direction:column;gap:10px}
 .between{justify-content:space-between} .grow{flex:1;min-width:0} .wrap{flex-wrap:wrap}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.btn{height:48px;padding:0 20px;border-radius:24px;border:0;background:var(--green);color:#fff;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+/* cards & buttons */
+.card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px;box-shadow:0 2px 10px rgba(16,24,40,.05)}
+body.dark .card{background:var(--card);box-shadow:none}
+.btn{padding:11px 16px;border:0;border-radius:9px;background:var(--accent);color:var(--accent-text);font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,box-shadow .12s,filter .12s;box-shadow:0 1px 3px rgba(16,24,40,.12);text-decoration:none}
+.btn:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-1px);box-shadow:0 4px 10px rgba(16,24,40,.16)}
 .btn:disabled{opacity:.5;cursor:default}
-.btn.sm{height:38px;padding:0 14px;font-size:14px;border-radius:19px}
-.btn.red{background:var(--red)} .btn.gold{background:var(--gold);color:#3A2A06}
-.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
-.btn.ghost.danger{color:var(--red-dk)}
-.btn.block{width:100%}
-.chip{height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
-.chip.on{background:var(--green);border-color:var(--green);color:#fff}
-.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap}
-.b-new{background:var(--red-lt);color:var(--red-dk)} .b-confirmed{background:var(--green-lt);color:var(--green)}
-.b-delivering{background:var(--gold-lt);color:var(--gold-dk)} .b-done{background:#EDEDED;color:#444}
-.b-cancelled{background:#EDEDED;color:#777;text-decoration:line-through}
-.b-unpaid{background:var(--red-lt);color:var(--red-dk)} .b-submitted{background:var(--gold-lt);color:var(--gold-dk)} .b-paid{background:var(--green-lt);color:var(--green)}
-.b-dealer{background:var(--gold-lt);color:var(--gold-dk)}
-label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
-.in{height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:15px;font-weight:400;width:100%}
-textarea.in{height:auto;min-height:72px;padding:10px 14px;resize:vertical}
-.in:focus{outline:2px solid var(--green);outline-offset:-1px;border-color:transparent}
-.err{color:var(--red-dk);font-size:13px;font-weight:500}
-.price{color:var(--red);font-weight:700}
-.strike{text-decoration:line-through;color:var(--muted);font-size:12px}
+.btn.sm{padding:8px 11px;font-size:13px;border-radius:8px}
+.btn.red{background:var(--danger)} .btn.gold{background:var(--gold);color:#3A2A06}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line);box-shadow:none}
+.btn.ghost:hover:not(:disabled){background:var(--card)}
+.btn.ghost.danger{color:var(--danger)}
+.btn.block{width:100%;padding:12px;font-size:15px}
+.chip{padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--text);font-weight:600;font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:all .15s;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip.on{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 3px 10px rgba(47,93,58,.3)}
+body.dark .chip{background:var(--card)} body.dark .chip.on{background:var(--grad)}
+/* pills (status badges) */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.b-new,.b-unpaid{background:rgba(200,64,46,.13);color:var(--danger)}
+.b-confirmed,.b-paid{background:rgba(22,163,74,.15);color:var(--ok)}
+.b-delivering,.b-submitted{background:rgba(217,119,6,.15);color:var(--warn)}
+.b-done{background:rgba(107,114,128,.15);color:#6b7280}
+.b-cancelled{background:rgba(107,114,128,.12);color:#9ca3af;text-decoration:line-through}
+.b-dealer{background:rgba(242,184,75,.22);color:#8a5a06} body.dark .b-dealer{color:var(--gold)}
+/* forms */
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:#374151;font-weight:600}
+body.dark label.f{color:var(--hint)}
+.in{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--text);font-size:14px;font-weight:400}
+body.dark .in{background:var(--bg)}
+textarea.in{min-height:70px;resize:vertical}
+.in:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:0;border-color:var(--accent)}
+.err{color:var(--danger);font-size:13px;font-weight:600}
+.price{color:var(--price);font-weight:800}
+.strike{text-decoration:line-through;color:var(--hint);font-size:12px}
 .pic{background:var(--sand);color:var(--sand-dk);display:flex;align-items:center;justify-content:center;font-size:11px;overflow:hidden}
 .pic img{width:100%;height:100%;object-fit:cover;display:block}
-.stepper{display:inline-flex;align-items:center;background:var(--chip);border-radius:20px}
-.stepper button{width:40px;height:36px;border:0;background:transparent;font-size:18px}
-.stepper span{min-width:30px;text-align:center;font-weight:600}
-.empty{padding:40px 16px;text-align:center;color:var(--muted)}
-.spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--green);border-radius:50%;animation:sp 0.8s linear infinite;margin:40px auto}
+.stepper{display:inline-flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:9px}
+.stepper button{width:36px;height:34px;border:0;background:transparent;font-size:17px;color:var(--accent);font-weight:700}
+.stepper span{min-width:30px;text-align:center;font-weight:700}
+.empty{color:var(--hint);text-align:center;padding:28px 0}
+.spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;margin:40px auto}
 @keyframes sp{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion: reduce){.spin{animation-duration:3s}}
-#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;max-width:90vw;text-align:center}
-.overlay{position:fixed;inset:0;background:rgba(20,25,20,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px}
-@media (min-width:700px){.overlay{align-items:center}.sheet{border-radius:20px}}
-.demo-bar{background:var(--gold-lt);color:var(--gold-dk);font-size:12px;padding:6px 12px;text-align:center}
-.demo-bar button{border:0;background:none;color:var(--gold-dk);text-decoration:underline;font-size:12px;padding:0 4px}
-
-/* ---------- shop (mini app) ---------- */
-.shop{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:84px}
-.shop-main{padding:16px}
-.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);max-width:560px;margin:0 auto;padding-bottom:env(safe-area-inset-bottom);z-index:20}
-.nav button{border:0;background:none;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--muted);position:relative}
-.nav button.on{color:var(--red);font-weight:600}
-.nav .dot{position:absolute;top:8px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 4px}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;text-align:left}
-.pcard .pic{width:100%;aspect-ratio:4/3;border-radius:10px}
-.hero{border-radius:16px;background:var(--green-dk);color:#fff;padding:16px}
-.timeline{display:flex;gap:4px;margin-top:4px}
-.timeline span{flex:1;height:5px;border-radius:3px;background:var(--line)}
-.timeline span.on{background:var(--green)}
-.cartbar{position:fixed;left:0;right:0;bottom:64px;max-width:560px;margin:0 auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:19}
-
-/* ---------- admin (website) ---------- */
-.admin{min-height:100vh}
-.atop{background:var(--green-dk);color:#fff;padding:14px 20px}
-.atop .inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.atabs{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
-.atabs .inner{max-width:1200px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:0 12px}
-.atabs button{border:0;background:none;height:52px;padding:0 14px;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:6px}
-.atabs button.on{color:var(--green);border-bottom-color:var(--green);font-weight:600}
-.atabs .cnt{background:var(--red);color:#fff;border-radius:9px;font-size:11px;min-width:18px;height:18px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center}
-.amain{max-width:1200px;margin:0 auto;padding:20px}
-.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
-.stat .v{font-size:24px;font-weight:700}
-.tbl{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.tbl th,.tbl td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
-.tbl th{background:var(--chip);font-weight:600;font-size:13px;color:var(--muted)}
-.tbl tr.click{cursor:pointer} .tbl tr.click:hover td{background:#FDFBF7}
-.tblwrap{overflow-x:auto;border-radius:14px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;z-index:1000;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.banner{background:rgba(217,119,6,.12);color:var(--warn);padding:8px 14px;font-size:12px;text-align:center}
+.banner button{border:0;background:none;color:var(--warn);text-decoration:underline;font-size:12px;font-weight:700;padding:0 4px}
+/* page hero (gradient header with circles, like Credit Card Hub) */
+.page-hero,.dash-hero{position:relative;overflow:hidden;border-radius:14px;padding:16px 20px;margin-bottom:14px;color:#fff;background:var(--grad);box-shadow:0 6px 18px rgba(31,58,39,.22)}
+.page-hero:before,.page-hero:after,.dash-hero:before,.dash-hero:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.08)}
+.page-hero:before,.dash-hero:before{width:200px;height:200px;right:-50px;top:-90px}
+.page-hero:after,.dash-hero:after{width:120px;height:120px;right:110px;bottom:-75px;background:rgba(242,184,75,.16)}
+.page-hero h2,.dash-hero h2{margin:0;color:#fff;font-size:20px;position:relative;display:flex;align-items:center;gap:10px}
+.page-hero h2 .pic2,.dash-hero h2 .pic2{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.16);display:inline-flex;align-items:center;justify-content:center}
+.page-hero h2 svg,.dash-hero h2 svg{width:20px;height:20px}
+.page-hero .sub,.dash-hero .sub{opacity:.85;font-size:12.5px;margin-top:5px;position:relative}
+.page-hero .acts{position:relative;z-index:1;margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.page-hero .btn.light,.dash-hero .btn.light{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.25);box-shadow:none}
+/* KPI cards */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.kpi{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px 13px 12px;box-shadow:0 2px 8px rgba(16,24,40,.05);text-align:left;color:var(--text)}
+body.dark .kpi{background:var(--card);box-shadow:none}
+.kpi .kh{display:flex;align-items:center;gap:8px}
+.kpi .ic{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--k) 15%,transparent);color:var(--k)}
+.kpi .ic svg{width:17px;height:17px}
+.kpi .n{font-size:24px;font-weight:800;letter-spacing:-.3px;line-height:1.1;margin-top:8px}
+.kpi .l{font-size:11.5px;color:var(--hint);font-weight:600;margin-top:2px}
+.kpi .bar{height:5px;border-radius:3px;background:var(--line);margin-top:7px;overflow:hidden}.kpi .bar i{display:block;height:100%;background:var(--k);border-radius:3px}
+.dgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.dash-card{grid-column:span 3;padding:16px;min-width:0}.dash-card.s4{grid-column:span 4}.dash-card.s2{grid-column:span 2}.dash-card.wide{grid-column:1/-1}
+.dash-title{font-weight:700;font-size:14.5px}
+.dash-sec{display:flex;align-items:center;gap:10px;margin:16px 2px 10px}
+.dash-sec .si{width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:var(--grad);color:#fff;box-shadow:0 3px 8px rgba(47,93,58,.25)}
+.dash-sec .si svg{width:16px;height:16px}
+.dash-sec b{font-size:16px}.dash-sec:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent);margin-left:6px}
+@media(max-width:820px){.dgrid{grid-template-columns:1fr}.dash-card,.dash-card.s4,.dash-card.s2{grid-column:1/-1}}
 .bars{display:flex;align-items:flex-end;gap:10px;height:140px;border-bottom:1px solid var(--line)}
-.bars div{flex:1;background:#9FC29A;border-radius:6px 6px 0 0;min-height:2px}
-.bars div.today{background:var(--red)}
-.signin{max-width:380px;margin:10vh auto;padding:20px}
+.bars div{flex:1;background:color-mix(in srgb,var(--accent) 45%,transparent);border-radius:6px 6px 0 0;min-height:2px}
+.bars div.today{background:var(--accent)}
+.lrow{display:flex;align-items:center;gap:10px;font-size:13px;padding:8px 0;border-top:1px solid var(--line)}.lrow:first-child{border-top:0}
+/* tables */
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);box-shadow:0 2px 10px rgba(16,24,40,.05)}
+body.dark .tblwrap{background:var(--card);box-shadow:none}
+.tbl{border-collapse:collapse;width:100%;font-size:12.5px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:middle}
+.tbl th{text-transform:uppercase;letter-spacing:.4px;font-size:11px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--bg));border-bottom:2px solid color-mix(in srgb,var(--accent) 25%,transparent);white-space:nowrap}
+.tbl tbody tr:nth-child(even) td{background-color:color-mix(in srgb,var(--card) 45%,var(--bg))}
+body.dark .tbl tbody tr:nth-child(even) td{background-color:color-mix(in srgb,var(--bg) 40%,var(--card))}
+.tbl tbody tr:hover td{background:color-mix(in srgb,var(--accent) 6%,var(--bg))}
+.tbl tr.click{cursor:pointer}
+.tbl tr:last-child td{border-bottom:0}
+/* right-side drawer (details) */
+.dw-wrap{position:fixed;inset:0;z-index:900}
+.dw-back{position:absolute;inset:0;background:rgba(15,23,42,.42);opacity:0;transition:opacity .25s}
+.dw{position:absolute;top:50%;right:16px;width:min(460px,calc(100vw - 32px));max-height:88vh;background:var(--bg);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;transform:translate(calc(100% + 24px),-50%);transition:transform .25s ease-out}
+body.dark .dw{background:var(--card)}
+.dw-wrap.open .dw-back{opacity:1} .dw-wrap.open .dw{transform:translate(0,-50%)}
+.dw-head{display:flex;align-items:center;gap:10px;padding:16px 18px 10px}
+.dw-title{flex:1;font-weight:800;font-size:16px;word-break:break-word}
+.dw-x{border:1px solid var(--line);background:transparent;color:var(--text);width:32px;height:32px;border-radius:50%;font-size:14px;flex:none}
+.dw-body{flex:1;min-height:0;overflow-y:auto;padding:4px 18px 18px}
+.dw-sec{margin:6px 0 2px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.dw-row{display:flex;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.dw-k{flex:0 0 110px;color:var(--hint);font-size:13px}.dw-v{flex:1;font-weight:600;word-break:break-word}
+.cfm{position:fixed;inset:0;z-index:950;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.42);padding:16px}
+.cfm .card{max-width:380px;width:100%}
+/* app shell: side menu + top bar (computer), bottom menu (phone) */
+.layout{display:flex;min-height:100vh}
+.side{width:210px;flex:0 0 210px;background:var(--side);color:var(--side-text);display:flex;flex-direction:column;padding:10px 0;position:fixed;left:0;top:0;height:100vh;z-index:40;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:9px;color:#fff;font-weight:800;font-size:15px;padding:10px 12px 14px;border-bottom:1px solid var(--side-line);margin-bottom:6px}
+.brand .bt{display:flex;flex-direction:column;line-height:1.1}.brand small{font-weight:400;color:#a9bcae;font-size:10px;letter-spacing:.3px}
+.logo{width:28px;height:28px;flex:none;border-radius:8px;overflow:hidden;display:block}.logo svg{width:100%;height:100%;display:block}
+.logo.lg{width:76px;height:76px;border-radius:18px;margin:0 auto}
+.snav{flex:1}
+.snav a{display:flex;align-items:center;gap:10px;padding:11px 16px;color:var(--side-text);cursor:pointer;font-size:13.5px;font-weight:600;border-left:3px solid transparent;text-decoration:none;position:relative}
+.snav a .ic{width:20px;display:inline-flex;justify-content:center;opacity:.85}.snav a .ic svg{width:19px;height:19px}
+.snav a .lb{flex:1}
+.snav a:hover{background:var(--side-2)}
+.snav a.active{background:var(--side-2);color:#fff;border-left-color:var(--gold)}
+.snav a.active .ic{opacity:1}
+.snav .cnt{background:var(--danger);color:#fff;border-radius:999px;font-size:10.5px;font-weight:700;min-width:18px;height:18px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center}
+.content{flex:1;display:flex;flex-direction:column;min-width:0;margin-left:210px}
+.topbar{display:flex;align-items:center;gap:12px;padding:10px 24px;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:30}
+.tb-brand{display:none;align-items:center;gap:8px;font-weight:800;font-size:15px}
+.tb-right{display:flex;align-items:center;gap:12px;margin-left:auto}
+.themebtn{width:36px;height:36px;border:1px solid var(--line);background:var(--card);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--text);flex:none}
+.themebtn svg{width:17px;height:17px}
+.userchip{display:flex;align-items:center;gap:10px}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none}
+.ubx{display:flex;flex-direction:column;line-height:1.2}.uname{font-weight:700;font-size:13px}.urole{font-size:11px;color:var(--hint)}
+.signout{color:var(--danger);cursor:pointer;font-weight:700;font-size:13px;border:0;background:none;padding:0}
+.main{flex:1;padding:24px 24px 28px 32px;width:100%}
+@media(max-width:767px){
+  .layout{display:block}
+  .content{margin-left:0}
+  .side{width:100%;height:0;padding:0;background:none;position:static;overflow:visible}
+  .userchip{display:none}.tb-right{gap:8px}.tb-brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+  .kpis{grid-template-columns:1fr 1fr}.kpi .n{font-size:20px}
+  .side .brand{display:none}
+  .topbar{padding:9px 14px}.tb-brand{display:flex}.userchip .ubx{display:none}
+  .snav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:var(--side);border-top:1px solid var(--side-line);box-shadow:0 -2px 10px rgba(0,0,0,.25);padding-bottom:env(safe-area-inset-bottom)}
+  .snav a{flex:1;flex-direction:column;gap:3px;padding:8px 2px;border-left:0;border-top:3px solid transparent;font-size:10px;line-height:1.15;text-align:center}
+  .snav a .ic svg{width:21px;height:21px}.snav a .lb{flex:none}
+  .snav a.active{border-left-color:transparent;border-top-color:var(--gold)}
+  .snav .cnt{position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16px;font-size:10px}
+  .main{padding:16px 14px 86px}
+  .dw{top:auto;bottom:0;right:0;left:0;width:100%;max-height:90vh;border-radius:16px 16px 0 0;transform:translateY(100%)}
+  .dw-wrap.open .dw{transform:none}
+}
+/* mini app (phone) */
+.shop .content{margin-left:0}
+.shop .topbar{padding:9px 14px}.shop .tb-brand{display:flex}
+.shop .snav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;max-width:640px;margin:0 auto;background:var(--side);border-top:1px solid var(--side-line);box-shadow:0 -2px 10px rgba(0,0,0,.25);padding-bottom:env(safe-area-inset-bottom)}
+.shop .snav a{flex:1;flex-direction:column;gap:3px;padding:8px 2px;border-left:0;border-top:3px solid transparent;font-size:10.5px;line-height:1.15;text-align:center}
+.shop .snav a .ic svg{width:21px;height:21px}.shop .snav a .lb{flex:none}
+.shop .snav a.active{border-left-color:transparent;border-top-color:var(--gold)}
+.shop .snav .cnt{position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16px;font-size:10px}
+.shop .main{max-width:640px;margin:0 auto;padding:14px 14px 92px}
+.shop .dw{top:auto;bottom:0;right:0;left:0;margin:0 auto;width:100%;max-width:640px;max-height:90vh;border-radius:16px 16px 0 0;transform:translateY(100%)}
+.shop .dw-wrap.open .dw{transform:none}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pcard{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:5px;text-align:left;color:var(--text);box-shadow:0 2px 8px rgba(16,24,40,.05);transition:transform .12s,box-shadow .12s}
+.pcard:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(16,24,40,.1)}
+body.dark .pcard{background:var(--card);box-shadow:none}
+.pcard .pic{width:100%;aspect-ratio:4/3;border-radius:9px}
+.search{display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);margin-bottom:12px}
+body.dark .search{background:var(--card)}
+.search input{border:0;outline:0;background:transparent;height:42px;flex:1;min-width:0}
+.timeline{display:flex;gap:4px;margin-top:2px}.timeline span{flex:1;height:5px;border-radius:3px;background:var(--line)}.timeline span.on{background:var(--accent)}
+/* sign-in & splash & loading bar */
+.auth{max-width:380px;margin:7vh auto;padding:20px;text-align:center}
+.auth h1{font-size:19px;margin:12px 0 4px}.auth p.sub{color:var(--hint);margin:0 0 14px;font-size:13px}
+.auth form{text-align:left}
+#splash{position:fixed;inset:0;z-index:9999;background:var(--side);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s ease}
+#splash.hide{opacity:0;pointer-events:none}
+#splash .logo{width:110px;height:110px;border-radius:26px;animation:pop .6s ease}
+#splash .sn{color:#fff;font-weight:800;font-size:22px;letter-spacing:.3px;animation:pop .6s ease .05s both}
+@keyframes pop{0%{transform:scale(.82);opacity:0}100%{transform:scale(1);opacity:1}}
+#rbar{position:fixed;left:0;top:0;height:3px;width:0;background:linear-gradient(90deg,var(--gold),#f7d27e);z-index:9998;opacity:0;transition:width .25s ease,opacity .3s ease}
+#rbar.on{opacity:1}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
-<div id="app"><div class="spin" role="status" aria-label="កំពុងផ្ទុក"></div></div>
+<div id="splash" role="status" aria-label="កំពុងផ្ទុក"><span class="logo" id="splashLogo"></span><div class="sn">Nem Store</div></div>
+<div id="rbar"></div>
+<div id="app"></div>
 <div id="modal"></div>
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
@@ -118,7 +226,7 @@ const BOT_USERNAME = "nemstore_bot";      // without @, used for the "Open in Te
 const DEMO = !/^https:\/\//.test(WORKER_URL);
 const API = WORKER_URL.replace(/\/+$/, '');
 const tg = window.Telegram ? window.Telegram.WebApp : null;
-if (tg) { try { tg.ready(); tg.expand(); if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); tg.setHeaderColor && tg.setHeaderColor('#FBF7F2'); } catch (e) {} }
+if (tg) { try { tg.ready(); tg.expand(); if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();  } catch (e) {} }
 const IN_TG = !!(tg && tg.initData);
 
 /* ---------- small helpers ---------- */
@@ -137,21 +245,46 @@ const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? 
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (x) {} } };
 let toastT;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), 2800); }
-function closeModal() { $('#modal').innerHTML = ''; }
-function openModal(html, onReady) {
-  $('#modal').innerHTML = `<div class="overlay" data-close="1"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
-  $('#modal .overlay').addEventListener('click', ev => { if (ev.target.dataset.close) closeModal(); });
-  if (onReady) onReady($('#modal .sheet'));
+function closeModal() { const w = $('#modal .dw-wrap'); if (!w) { $('#modal').innerHTML = ''; return; } w.classList.remove('open'); setTimeout(() => { if (!w.classList.contains('open')) $('#modal').innerHTML = ''; }, 250); }
+// Side panel that slides in from the right (bottom sheet on phones), like Credit Card Hub
+function openModal(title, onReady) {
+  $('#modal').innerHTML = `<div class="dw-wrap"><div class="dw-back" data-close="1"></div><div class="dw" role="dialog" aria-modal="true" aria-label="${e(title || '')}">
+    <div class="dw-head"><div class="dw-title">${e(title || '')}</div><button class="dw-x" data-close="1" aria-label="បិទ">✕</button></div><div class="dw-body"></div></div></div>`;
+  const w = $('#modal .dw-wrap');
+  w.querySelectorAll('[data-close]').forEach(x => x.onclick = closeModal);
+  if (onReady) onReady(w.querySelector('.dw-body'));
+  requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('open')));
 }
 function confirmBox(title, text, okLabel = 'យល់ព្រម', danger = false) {
   return new Promise(res => {
-    openModal(`<div class="col" style="gap:14px"><h2 style="font-size:18px">${e(title)}</h2><div class="muted">${e(text)}</div>
-      <div class="row" style="justify-content:flex-end"><button class="btn ghost sm" data-a="no">មិនយល់ព្រម</button><button class="btn sm ${danger ? 'red' : ''}" data-a="ok">${e(okLabel)}</button></div></div>`, s => {
-      s.querySelector('[data-a=no]').onclick = () => { closeModal(); res(false); };
-      s.querySelector('[data-a=ok]').onclick = () => { closeModal(); res(true); };
-    });
+    const d = document.createElement('div'); d.className = 'cfm';
+    d.innerHTML = `<div class="card col" role="alertdialog" aria-modal="true" style="gap:12px"><div class="bold" style="font-size:16px">${e(title)}</div><div class="muted">${e(text)}</div>
+      <div class="row" style="justify-content:flex-end"><button class="btn ghost sm" data-a="no">មិនយល់ព្រម</button><button class="btn sm ${danger ? 'red' : ''}" data-a="ok">${e(okLabel)}</button></div></div>`;
+    document.body.appendChild(d);
+    d.querySelector('[data-a=no]').onclick = () => { d.remove(); res(false); };
+    d.querySelector('[data-a=ok]').onclick = () => { d.remove(); res(true); };
   });
 }
+// thin loading bar at the top while talking to the server
+let rbarN = 0, rbarT;
+function rbar(on) {
+  const b = $('#rbar'); if (!b) return; rbarN = Math.max(0, rbarN + (on ? 1 : -1)); clearTimeout(rbarT);
+  if (rbarN) { b.classList.add('on'); b.style.width = '70%'; } else { b.style.width = '100%'; rbarT = setTimeout(() => { b.classList.remove('on'); b.style.width = '0'; }, 300); }
+}
+async function withBar(p) { rbar(true); try { return await p; } finally { rbar(false); } }
+// dark mode (remembered per device; inside Telegram follows the app's theme until changed)
+function applyTheme() {
+  const saved = store.get('nem_theme', null);
+  const dark = saved ? saved === 'dark' : !!(tg && tg.colorScheme === 'dark');
+  document.body.classList.toggle('dark', dark);
+  if (tg) try { tg.setHeaderColor(dark ? '#0f1611' : '#ffffff'); tg.setBackgroundColor && tg.setBackgroundColor(dark ? '#0f1611' : '#ffffff'); } catch (x) {}
+}
+function toggleTheme() { store.set('nem_theme', document.body.classList.contains('dark') ? 'light' : 'dark'); applyTheme(); }
+const themeBtn = () => `<button class="themebtn" data-theme-toggle="1" aria-label="ប្តូរពណ៌ងងឹត/ភ្លឺ">${document.body.classList.contains('dark') ? icon.sun : icon.moon}</button>`;
+document.addEventListener('click', ev => { if (ev.target.closest('[data-theme-toggle]')) { toggleTheme(); const b = ev.target.closest('[data-theme-toggle]'); b.innerHTML = document.body.classList.contains('dark') ? icon.sun : icon.moon; } });
+function hideSplash() { const sp = $('#splash'); if (sp && !sp.classList.contains('hide')) { sp.classList.add('hide'); setTimeout(() => sp.remove(), 600); } }
+// gradient page header with circles, like Credit Card Hub
+const pageHero = (title, sub, ic, acts = '') => `<div class="page-hero"><h2>${ic ? `<span class="pic2">${ic}</span>` : ''}${e(title)}</h2>${sub ? `<div class="sub">${sub}</div>` : ''}${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
 // shrink a photo before sending (keeps uploads small on mobile data)
 function compressImage(file, maxDim = 1600, quality = 0.82) {
   return new Promise((res, rej) => {
@@ -175,7 +308,24 @@ const icon = {
   star: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.8z"/></svg>',
   search: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6B5F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
   back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  dash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+  box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>',
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.7 3 2.5 3.5 5.2"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  money: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  slip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>',
+  truck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h7M3.5 17V7h9v10M12.5 10h4l3 3v4"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>',
+  shop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></svg>',
 };
+// Nem Store logo: a nem wrapped in banana leaf, on the shop's green
+const LOGO = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A8A5A"/><stop offset="1" stop-color="#183020"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lg)"/><path d="M12 44C17 25 33 14 54 15c-3 19-20 32-42 29z" fill="#7DBB6A"/><path d="M15 42c10-4 22-13 33-24" stroke="#2F5D3A" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="33" cy="30" rx="10" ry="6" transform="rotate(-35 33 30)" fill="#E9848C"/><ellipse cx="31" cy="30.5" rx="1.3" ry="1.3" fill="#fff"/><ellipse cx="35.5" cy="27.5" rx="1.1" ry="1.1" fill="#fff"/><ellipse cx="33" cy="33" rx="1" ry="1" fill="#C8402E"/><circle cx="50" cy="48" r="5" fill="#F2B84B"/></svg>';
+const logo = (cls = '') => `<span class="logo ${cls}">${LOGO}</span>`;
 
 /* =====================================================================
    DEMO backend — same answers as the real one, kept in memory.
@@ -242,7 +392,9 @@ const demo = (() => {
    SHOP API — mini app → `tg` Edge Function (or demo)
    ===================================================================== */
 async function shopCall(action, extra = {}) {
-  if (DEMO) return demo.shop(action, extra);
+  if (DEMO) return withBar(demo.shop(action, extra));
+  rbar(true);
+  try {
   const r = await fetch(`${API}/api/tg`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -251,6 +403,7 @@ async function shopCall(action, extra = {}) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) throw new Error(j.error || 'មានបញ្ហា សូមព្យាយាមម្តងទៀត');
   return j;
+  } finally { rbar(false); }
 }
 
 /* =====================================================================
@@ -269,9 +422,10 @@ async function startShop() {
     const [me, cat] = await Promise.all([shopCall('me'), shopCall('catalog')]);
     S.customer = me.customer; S.settings = me.settings; S.products = cat.products; S.dealer = cat.dealer;
     S.cart = store.get(cartKey(), []).filter(l => prodById(l.product_id));
-    renderShop();
+    renderShop(); hideSplash();
   } catch (x) {
-    $('#app').innerHTML = `<div class="shop"><div class="empty"><h2 style="font-size:18px;color:var(--ink)">មិនអាចបើក App បាន</h2><p>${e(x.message)}</p><button class="btn" onclick="location.reload()">ព្យាយាមម្តងទៀត</button></div></div>`;
+    hideSplash();
+    $('#app').innerHTML = `<div class="auth">${logo('lg')}<h1>មិនអាចបើក App បាន</h1><p class="sub">${e(x.message)}</p><button class="btn block" onclick="location.reload()">ព្យាយាមម្តងទៀត</button></div>`;
   }
 }
 async function reloadCatalog() { const cat = await shopCall('catalog'); S.products = cat.products; S.dealer = cat.dealer; }
@@ -280,10 +434,12 @@ function shopGo(v) { S.view = v; renderShop(); window.scrollTo(0, 0); if (v === 
 
 function renderShop() {
   const n = cartCount();
-  const navBtn = (v, ic, label, dot) => `<button class="${S.view === v || (v === 'account' && S.view === 'dealer') ? 'on' : ''}" data-go="${v}" aria-label="${label}">${ic}${dot ? `<span class="dot">${dot}</span>` : ''}<span>${label}</span></button>`;
+  const navBtn = (v, ic, label, dot) => `<a href="#" class="${S.view === v || (v === 'account' && S.view === 'dealer') || (v === 'orders' && S.view === 'pay') ? 'active' : ''}" data-go="${v}"><span class="ic">${ic}</span><span class="lb">${label}</span>${dot ? `<span class="cnt">${dot}</span>` : ''}</a>`;
   const body = { home: shopHome, cart: shopCart, orders: shopOrders, account: shopAccount, dealer: shopDealerForm, pay: shopPay }[S.view]();
-  $('#app').innerHTML = `${demoBar('shop')}<div class="shop"><div class="shop-main">${body}</div>
-    <nav class="nav">${navBtn('home', icon.home, 'ទំព័រដើម')}${navBtn('cart', icon.cart, 'កន្ត្រក', n || '')}${navBtn('orders', icon.orders, 'ការបញ្ជាទិញ')}${navBtn('account', icon.user, 'គណនី')}</nav></div>`;
+  $('#app').innerHTML = `<div class="shop">${demoBar('shop')}<div class="content">
+    <header class="topbar"><div class="tb-brand">${logo()}<span>${e(S.settings.shop_name || 'ហាងណែម')}</span></div><div class="tb-right">${S.dealer ? `<span class="badge b-dealer">${icon.star} Dealer</span>` : ''}${themeBtn()}</div></header>
+    <main class="main">${body}</main></div>
+    <nav class="snav" aria-label="ម៉ឺនុយ">${navBtn('home', icon.home, 'ទំព័រដើម')}${navBtn('cart', icon.cart, 'កន្ត្រក', n || '')}${navBtn('orders', icon.orders, 'ការបញ្ជាទិញ')}${navBtn('account', icon.user, 'គណនី')}</nav></div>`;
   bindShop();
 }
 
@@ -291,21 +447,16 @@ function shopHome() {
   const q = S.q.trim().toLowerCase();
   const list = S.products.filter(p => !q || p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q));
   const min = S.settings.dealer_min_qty;
-  return `<div class="col" style="gap:16px">
-    <div class="row between">
-      <div class="col" style="gap:2px">
-        ${S.dealer ? `<span class="badge b-dealer" style="align-self:flex-start">${icon.star} គណនី Dealer</span>` : `<span class="small muted">សួស្តី ${e(S.customer.name || '')}</span>`}
-        <h1 style="font-size:22px;color:var(--green)">${e(S.settings.shop_name || 'ហាងណែម')}</h1>
-      </div>
-    </div>
-    ${S.dealer ? `<div class="hero"><div class="small" style="color:#CFE3C8">អ្នកកំពុងមើលតម្លៃ Dealer</div><div class="bold" style="font-size:16px">តម្លៃពិសេសសម្រាប់អ្នកយកទៅលក់បន្ត</div>${min ? `<div class="small" style="color:#CFE3C8">ទិញអប្បបរមា ${min} ដុំ ក្នុងមួយការបញ្ជាទិញ</div>` : ''}</div>` : ''}
-    <label class="row card" style="padding:0 14px;height:46px;gap:8px">${icon.search}<input id="q" class="grow" style="border:0;outline:0;background:transparent;height:44px" placeholder="ស្វែងរកណែម..." aria-label="ស្វែងរក" value="${e(S.q)}"></label>
+  return `<div>
+    ${S.dealer ? pageHero('តម្លៃ Dealer', `សួស្តី ${e(S.customer.shop_name || S.customer.name || '')} · តម្លៃពិសេសសម្រាប់អ្នកយកទៅលក់បន្ត${min ? ` · ទិញអប្បបរមា ${min} ដុំ` : ''}`, icon.star)
+      : pageHero(S.settings.shop_name || 'ហាងណែម', `សួស្តី ${e(S.customer.name || '')} · ជ្រើសរើសណែមដែលអ្នកចូលចិត្ត`, icon.shop)}
+    <label class="search">${icon.search}<input id="q" placeholder="ស្វែងរកណែម..." aria-label="ស្វែងរក" value="${e(S.q)}"></label>
     ${list.length ? `<div class="grid2">${list.map(p => `
       <button class="pcard" data-prod="${p.id}" ${p.stock <= 0 ? 'aria-disabled="true"' : ''}>
         <div class="pic">${p.image_url ? `<img src="${e(p.image_url)}" alt="" loading="lazy">` : 'គ្មានរូប'}</div>
         <span class="bold">${e(p.name)}</span>
         <span class="row wrap" style="gap:6px"><span class="price">${money(p.price)}</span>${S.dealer && p.price_retail > p.price ? `<span class="strike">${money(p.price_retail)}</span>` : ''}<span class="small muted">/ដុំ</span></span>
-        ${p.stock <= 0 ? '<span class="badge b-cancelled" style="text-decoration:none">អស់ស្តុក</span>' : p.stock <= 10 ? `<span class="small" style="color:var(--gold-dk)">នៅសល់ ${p.stock} ដុំ</span>` : ''}
+        ${p.stock <= 0 ? '<span class="badge b-cancelled" style="text-decoration:none">អស់ស្តុក</span>' : p.stock <= 10 ? `<span class="small" style="color:var(--warn)">នៅសល់ ${p.stock} ដុំ</span>` : ''}
       </button>`).join('')}</div>` : `<div class="empty">${S.products.length ? 'រកមិនឃើញ' : 'មិនទាន់មានផលិតផល'}</div>`}
   </div>`;
 }
@@ -315,8 +466,8 @@ function openProduct(id) {
   let qty = S.dealer ? Math.min(10, p.stock) : 1, spice = p.has_spice ? 'mild' : null;
   const draw = (s) => {
     s.innerHTML = `<div class="col" style="gap:14px">
-      <div class="pic" style="width:100%;aspect-ratio:16/10;border-radius:14px">${p.image_url ? `<img src="${e(p.image_url)}" alt="">` : 'គ្មានរូប'}</div>
-      <div><h2 style="font-size:20px">${e(p.name)}</h2><div class="muted" style="font-size:14px">${e(p.description || '')}</div></div>
+      <div class="pic" style="width:100%;aspect-ratio:16/10;border-radius:12px">${p.image_url ? `<img src="${e(p.image_url)}" alt="">` : 'គ្មានរូប'}</div>
+      ${p.description ? `<div class="muted">${e(p.description)}</div>` : ''}
       <div class="row" style="gap:8px"><span class="price" style="font-size:20px">${money(p.price)}</span>${S.dealer && p.price_retail > p.price ? `<span class="strike">${money(p.price_retail)}</span><span class="badge b-dealer">តម្លៃ Dealer</span>` : ''}<span class="muted small">/ដុំ</span></div>
       ${p.has_spice ? `<div class="col" style="gap:8px"><span class="bold">កម្រិតហឹរ</span><div class="row wrap" style="gap:8px">${Object.entries(SPICE).map(([k, v]) => `<button class="chip ${spice === k ? 'on' : ''}" data-spice="${k}">${v}</button>`).join('')}</div></div>` : ''}
       <div class="row between"><span class="bold">ចំនួន <span class="muted small">(នៅសល់ ${p.stock})</span></span>
@@ -334,17 +485,16 @@ function openProduct(id) {
       if (tg && tg.HapticFeedback) try { tg.HapticFeedback.notificationOccurred('success'); } catch (x) {}
     };
   };
-  openModal('', draw);
+  openModal(p.name, draw);
 }
 
 function shopCart() {
   const lines = cartLines(); const c = S.customer; const fee = Number(S.settings.delivery_fee || 0);
   if (!S.draft) S.draft = { name: c.name || '', phone: c.phone || '', address: c.address || '', note: '' };
   const dr = S.draft;
-  if (!lines.length) return `<h1 style="font-size:20px;margin-bottom:8px">កន្ត្រក</h1><div class="empty">កន្ត្រករបស់អ្នកទទេ<br><br><button class="btn" data-go="home">ទៅមើលណែម</button></div>`;
+  if (!lines.length) return `${pageHero('កន្ត្រក', 'មិនទាន់មានទំនិញ', icon.cart)}<div class="card empty">កន្ត្រករបស់អ្នកទទេ<br><br><button class="btn" data-go="home">ទៅមើលណែម</button></div>`;
   const sub = cartSubtotal(); const pieces = cartCount(); const min = S.dealer ? Number(S.settings.dealer_min_qty || 0) : 0;
-  return `<div class="col" style="gap:14px">
-    <h1 style="font-size:20px">កន្ត្រក</h1>
+  return `${pageHero('កន្ត្រក & បង់ប្រាក់', `${pieces} ដុំ · ${money(sub + fee)}`, icon.cart)}<div class="col" style="gap:12px">
     ${lines.map((l, i) => `<div class="card row" style="padding:10px">
       <div class="pic" style="width:56px;height:56px;border-radius:10px;flex-shrink:0">${l.p.image_url ? `<img src="${e(l.p.image_url)}" alt="">` : 'រូប'}</div>
       <div class="grow col" style="gap:0"><span class="bold">${e(l.p.name)}</span><span class="small muted">${l.spice ? SPICE[l.spice] + ' · ' : ''}${money(l.p.price)}/ដុំ</span><span class="price">${money(l.p.price * l.qty)}</span></div>
@@ -352,7 +502,7 @@ function shopCart() {
       <button class="small" style="border:0;background:none;color:var(--red-dk);padding:2px" data-crm="${i}">លុប</button></div>
     </div>`).join('')}
     <div class="card col" style="gap:12px">
-      <span class="bold">ព័ត៌មានដឹកជញ្ជូន</span>
+      <div class="dw-sec">① ព័ត៌មានដឹកជញ្ជូន</div>
       <label class="f">ឈ្មោះ<input class="in" id="o_name" data-draft="name" value="${e(dr.name)}" autocomplete="name"></label>
       <label class="f">លេខទូរស័ព្ទ<input class="in" id="o_phone" data-draft="phone" value="${e(dr.phone)}" inputmode="tel" autocomplete="tel"></label>
       <label class="f">អាសយដ្ឋាន<textarea class="in" id="o_addr" data-draft="address" rows="2">${e(dr.address)}</textarea></label>
@@ -365,12 +515,12 @@ function shopCart() {
     </div>
     ${min && pieces < min ? `<div class="err">Dealer ត្រូវទិញយ៉ាងតិច ${min} ដុំ (ខ្វះ ${min - pieces} ដុំទៀត)</div>` : `
     <div class="card col" style="gap:10px;align-items:center">
-      <span class="bold" style="align-self:flex-start">បង់ប្រាក់តាម KHQR</span>
+      <div class="dw-sec" style="align-self:flex-start">② បង់ប្រាក់តាម KHQR</div>
       ${S.settings.khqr_image_url ? `<img src="${e(S.settings.khqr_image_url)}" alt="KHQR របស់ហាង" style="width:100%;max-width:240px;border-radius:12px">` : `<div class="pic" style="width:200px;height:200px;border-radius:12px">KHQR មិនទាន់ដាក់<br>(Admin → ការកំណត់)</div>`}
       ${S.settings.khqr_account_name ? `<div class="bold">${e(S.settings.khqr_account_name)}</div>` : ''}
       <div class="price" style="font-size:22px">${money(sub + fee)}</div>
       <div class="small muted" style="text-align:center">1. ស្កេន KHQR ក្នុង App ធនាគាររបស់អ្នក ហើយបង់ ${money(sub + fee)}<br>2. ភ្ជាប់រូបថតបង្កាន់ដៃបង់ប្រាក់នៅខាងក្រោម</div>
-      <label class="btn ${S.slipImg ? 'ghost' : 'gold'} block" for="o_slip" style="cursor:pointer">${S.slipImg ? 'ប្តូររូបបង្កាន់ដៃ' : 'ភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់'}</label>
+      <label class="btn ${S.slipImg ? 'ghost' : 'gold'} block" for="o_slip" style="cursor:pointer;width:100%">${S.slipImg ? 'ប្តូររូបបង្កាន់ដៃ' : 'ភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់'}</label>
       <input type="file" id="o_slip" accept="image/*" class="hidden">
       ${S.slipImg ? `<img src="${S.slipImg}" alt="បង្កាន់ដៃដែលបានភ្ជាប់" style="max-width:160px;max-height:220px;border-radius:10px;border:1px solid var(--line)">` : ''}
     </div>`}
@@ -399,12 +549,7 @@ async function placeOrder() {
 function shopPay() {
   const o = S.payOrder; if (!o) return '';
   const st = S.settings;
-  return `<div class="col" style="gap:16px;align-items:stretch">
-    <div class="row"><button class="chip" data-go="orders">${icon.back} ការបញ្ជាទិញ</button></div>
-    <div class="col" style="align-items:center;text-align:center;gap:6px">
-      <h1 style="font-size:20px">បង់ប្រាក់ការបញ្ជាទិញ #${e(o.order_no)}</h1>
-      <div class="price" style="font-size:28px">${money(o.total)}</div>
-    </div>
+  return `${pageHero(`បង់ប្រាក់ #${o.order_no}`, `ត្រូវបង់ ${money(o.total)}`, icon.slip, `<button class="btn sm light" data-go="orders">${icon.back} ការបញ្ជាទិញ</button>`)}<div class="col" style="gap:12px;align-items:stretch">
     <div class="card col" style="align-items:center;gap:10px">
       ${st.khqr_image_url ? `<img src="${e(st.khqr_image_url)}" alt="KHQR របស់ហាង" style="width:100%;max-width:280px;border-radius:12px">` : `<div class="pic" style="width:240px;height:240px;border-radius:12px">KHQR មិនទាន់ដាក់<br>(Admin → ការកំណត់)</div>`}
       ${st.khqr_account_name ? `<div class="bold">${e(st.khqr_account_name)}</div>` : ''}
@@ -431,28 +576,28 @@ async function loadOrders() {
   catch (x) { toast(x.message); }
 }
 function shopOrders() {
-  if (!S.orders) return '<h1 style="font-size:20px">ការបញ្ជាទិញរបស់ខ្ញុំ</h1><div class="spin" role="status" aria-label="កំពុងផ្ទុក"></div>';
-  if (!S.orders.length) return `<h1 style="font-size:20px">ការបញ្ជាទិញរបស់ខ្ញុំ</h1><div class="empty">មិនទាន់មានការបញ្ជាទិញ<br><br><button class="btn" data-go="home">ចាប់ផ្តើមទិញ</button></div>`;
-  return `<div class="col" style="gap:12px"><div class="row between"><h1 style="font-size:20px">ការបញ្ជាទិញរបស់ខ្ញុំ</h1><button class="chip" data-reload-orders="1">ធ្វើបច្ចុប្បន្នភាព</button></div>
+  const hero = (sub) => pageHero('ការបញ្ជាទិញរបស់ខ្ញុំ', sub, icon.orders, `<button class="btn sm light" data-reload-orders="1">${icon.refresh.replace('<svg', '<svg width="15" height="15"')} ធ្វើបច្ចុប្បន្នភាព</button>`);
+  if (!S.orders) return hero('កំពុងផ្ទុក...') + '<div class="spin" role="status" aria-label="កំពុងផ្ទុក"></div>';
+  if (!S.orders.length) return `${hero('មិនទាន់មានការបញ្ជាទិញ')}<div class="card empty">មិនទាន់មានការបញ្ជាទិញ<br><br><button class="btn" data-go="home">ចាប់ផ្តើមទិញ</button></div>`;
+  return `${hero(`${S.orders.length} ការបញ្ជាទិញ`)}<div class="col" style="gap:10px">
     ${S.orders.map(o => { const step = STATUS_STEPS.indexOf(o.status); return `<div class="card col" style="gap:8px">
       <div class="row between"><div class="col" style="gap:0"><span class="bold">#${e(o.order_no)}</span><span class="small muted">${fmtDate(o.created_at)}</span></div><span class="badge b-${o.status}">${STATUS[o.status]}</span></div>
       ${o.status !== 'cancelled' ? `<div class="timeline" aria-label="ដំណាក់កាល ${STATUS[o.status]}">${STATUS_STEPS.map((s, i) => `<span class="${i <= step ? 'on' : ''}"></span>`).join('')}</div>` : ''}
       <div class="small">${(o.order_items || []).map(i => `${e(i.name)}${i.spice ? ' (' + SPICE[i.spice] + ')' : ''} × ${i.qty}`).join(' · ')}</div>
       <div class="row between"><span class="badge b-${o.payment_status}">${PAY[o.payment_status]}</span><span class="price">${money(o.total)}</span></div>
-      ${o.payment_status === 'unpaid' && o.status !== 'cancelled' ? `<button class="btn sm gold" data-pay="${e(o.id)}">បង់ប្រាក់ (KHQR)</button>` : ''}
+      ${o.payment_status === 'unpaid' && o.status !== 'cancelled' ? `<button class="btn sm gold" data-pay="${e(o.id)}">ផ្ញើបង្កាន់ដៃបង់ប្រាក់</button>` : ''}
     </div>`; }).join('')}</div>`;
 }
 
 function shopAccount() {
   const c = S.customer; const ds = c.dealer_status;
-  const dealerBox = ds === 'approved' ? `<div class="card col" style="gap:4px;background:var(--gold-lt);border-color:var(--gold-lt)"><span class="badge b-dealer" style="align-self:flex-start">${icon.star} Dealer</span><span class="bold">${e(c.shop_name || '')}</span><span class="small" style="color:var(--gold-dk)">អ្នកទទួលបានតម្លៃ Dealer សម្រាប់គ្រប់ការបញ្ជាទិញ</span></div>`
+  const dealerBox = ds === 'approved' ? `<div class="card col" style="gap:4px"><span class="badge b-dealer" style="align-self:flex-start">${icon.star} Dealer</span><span class="bold">${e(c.shop_name || '')}</span><span class="small muted">អ្នកទទួលបានតម្លៃ Dealer សម្រាប់គ្រប់ការបញ្ជាទិញ</span></div>`
     : ds === 'pending' ? `<div class="card col" style="gap:4px"><span class="badge b-delivering" style="align-self:flex-start">កំពុងរង់ចាំការអនុម័ត</span><span class="small muted">ហាងបានទទួលសំណើ Dealer សម្រាប់ "${e(c.shop_name || '')}"។ យើងនឹងជូនដំណឹងតាម Telegram។</span></div>`
     : `<div class="card col" style="gap:8px"><span class="bold">ចង់ទិញទៅលក់បន្ត?</span><span class="small muted">${ds === 'rejected' ? 'សំណើមុនរបស់អ្នកមិនត្រូវបានអនុម័តទេ។ អ្នកអាចស្នើម្តងទៀតបាន។' : 'ក្លាយជា Dealer ដើម្បីទិញណែមក្នុងតម្លៃពិសេស។'}</span><button class="btn sm gold" data-go="dealer">ក្លាយជា Dealer</button></div>`;
-  return `<div class="col" style="gap:14px">
-    <h1 style="font-size:20px">គណនី</h1>
+  return `${pageHero('គណនី', `${e(c.name || '')}${c.tg_username ? ' · @' + e(c.tg_username) : ''}`, icon.user)}<div class="col" style="gap:12px">
     ${dealerBox}
     <div class="card col" style="gap:12px">
-      <span class="bold">ព័ត៌មានរបស់ខ្ញុំ</span>
+      <div class="dw-sec">ព័ត៌មានរបស់ខ្ញុំ</div>
       <label class="f">ឈ្មោះ<input class="in" id="p_name" value="${e(c.name || '')}"></label>
       <label class="f">លេខទូរស័ព្ទ<input class="in" id="p_phone" value="${e(c.phone || '')}" inputmode="tel"></label>
       <label class="f">អាសយដ្ឋានដឹកជញ្ជូន<textarea class="in" id="p_addr" rows="2">${e(c.address || '')}</textarea></label>
@@ -464,10 +609,7 @@ function shopAccount() {
 
 function shopDealerForm() {
   const c = S.customer;
-  return `<div class="col" style="gap:14px">
-    <div class="row"><button class="chip" data-go="account">${icon.back} គណនី</button></div>
-    <h1 style="font-size:20px">ក្លាយជា Dealer</h1>
-    <div class="card" style="background:var(--gold-lt);border-color:var(--gold-lt);color:#5C3A03"><div class="bold">ទិញណែមក្នុងតម្លៃ Dealer</div><div class="small">សម្រាប់ហាង ឬអ្នកយកណែមទៅលក់បន្ត។ បន្ទាប់ពីហាងអនុម័ត អ្នកនឹងឃើញតម្លៃ Dealer ដោយស្វ័យប្រវត្តិ។</div></div>
+  return `${pageHero('ក្លាយជា Dealer', 'ទិញណែមក្នុងតម្លៃ Dealer សម្រាប់ហាង ឬអ្នកយកទៅលក់បន្ត។ បន្ទាប់ពីហាងអនុម័ត អ្នកនឹងឃើញតម្លៃ Dealer ដោយស្វ័យប្រវត្តិ។', icon.star, `<button class="btn sm light" data-go="account">${icon.back} គណនី</button>`)}<div class="card col" style="gap:12px">
     <label class="f">ឈ្មោះហាង<input class="in" id="d_shop" value="${e(c.shop_name || '')}"></label>
     <label class="f">ឈ្មោះម្ចាស់ហាង<input class="in" id="d_name" value="${e(c.name || '')}"></label>
     <label class="f">លេខទូរស័ព្ទ<input class="in" id="d_phone" value="${e(c.phone || '')}" inputmode="tel"></label>
@@ -479,7 +621,7 @@ function shopDealerForm() {
 
 function bindShop() {
   const app = $('#app');
-  app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => shopGo(b.dataset.go));
+  app.querySelectorAll('[data-go]').forEach(b => b.onclick = (ev) => { ev.preventDefault(); shopGo(b.dataset.go); });
   app.querySelectorAll('[data-prod]').forEach(b => b.onclick = () => openProduct(Number(b.dataset.prod)));
   const q = $('#q'); if (q) q.oninput = () => { S.q = q.value; const pos = q.selectionStart; renderShop(); const nq = $('#q'); nq.focus(); nq.setSelectionRange(pos, pos); };
   app.querySelectorAll('[data-cq]').forEach(b => b.onclick = () => { const [i, d] = b.dataset.cq.split(':').map(Number); const l = S.cart[i]; const p = prodById(l.product_id); l.qty = Math.max(1, Math.min(p ? p.stock : l.qty, l.qty + d)); saveCart(); renderShop(); });
@@ -536,7 +678,8 @@ const adminApi = DEMO ? {
   async notify() { return { ok: true }; },
 } : {
   token: store.get('nem_admin_token', null),
-  async call(path, opts = {}) {
+  async call(path, opts = {}) { rbar(true); try { return await this._call(path, opts); } finally { rbar(false); } },
+  async _call(path, opts = {}) {
     const r = await fetch(`${API}/api/admin/${path}`, { method: opts.body ? 'POST' : 'GET',
       headers: Object.assign({ 'Content-Type': 'application/json' }, this.token ? { Authorization: `Bearer ${this.token}` } : {}),
       body: opts.body ? JSON.stringify(opts.body) : undefined });
@@ -577,17 +720,18 @@ async function startAdmin() {
   clearInterval(A.timer); A.timer = setInterval(() => { if (document.visibilityState === 'visible' && ['dash', 'orders'].includes(A.tab)) loadTab(true); }, 30000);
 }
 function renderSignIn(msg = '') {
-  $('#app').innerHTML = `<div class="signin col" style="gap:14px">
-    <h1 style="font-size:24px;color:var(--green)">Nem Store · Admin</h1>
-    <div class="muted small">ចូលប្រើសម្រាប់ម្ចាស់ហាង។ អតិថិជន និង Dealer ប្រើតាម Telegram${BOT_USERNAME && !BOT_USERNAME.startsWith('YOUR_') ? ` · <a href="https://t.me/${e(BOT_USERNAME)}">@${e(BOT_USERNAME)}</a>` : ''}</div>
+  hideSplash();
+  $('#app').innerHTML = `<div class="auth">${logo('lg')}
+    <h1>Nem Store · Admin</h1>
+    <p class="sub">ចូលប្រើសម្រាប់ម្ចាស់ហាង។ អតិថិជន និង Dealer ប្រើតាម Telegram${BOT_USERNAME && !BOT_USERNAME.startsWith('YOUR_') ? ` · <a href="https://t.me/${e(BOT_USERNAME)}">@${e(BOT_USERNAME)}</a>` : ''}</p>
     <form id="si" class="card col" style="gap:12px">
       <label class="f">អ៊ីមែល<input class="in" type="email" id="si_e" autocomplete="username" required></label>
       <label class="f">ពាក្យសម្ងាត់<input class="in" type="password" id="si_p" autocomplete="current-password" required></label>
       <label class="f hidden" id="si_p2w">បញ្ជាក់ពាក្យសម្ងាត់<input class="in" type="password" id="si_p2" autocomplete="new-password"></label>
       <div class="err" id="si_err">${e(msg)}</div>
-      <button class="btn" type="submit" id="si_btn">ចូល</button>
-      <button class="small" type="button" id="si_mode" style="border:0;background:none;color:var(--green);text-decoration:underline">ចូលលើកដំបូង? កំណត់ពាក្យសម្ងាត់</button>
-    </form></div>`;
+      <button class="btn block" type="submit" id="si_btn">ចូល</button>
+      <button class="small" type="button" id="si_mode" style="border:0;background:none;color:var(--accent);font-weight:700">ចូលលើកដំបូង? កំណត់ពាក្យសម្ងាត់</button>
+    </form><div style="margin-top:14px">${themeBtn()}</div></div>`;
   let setupMode = false;
   $('#si_mode').onclick = () => {
     setupMode = !setupMode; $('#si_p2w').classList.toggle('hidden', !setupMode);
@@ -606,16 +750,25 @@ function renderSignIn(msg = '') {
   };
 }
 
+const ATABS = [['dash', 'Dashboard', 'dash'], ['orders', 'ការបញ្ជាទិញ', 'orders'], ['products', 'ផលិតផល & ស្តុក', 'box'], ['dealers', 'Dealer & អតិថិជន', 'users'], ['settings', 'ការកំណត់', 'gear']];
 function renderAdmin() {
-  const s = A.stats || {};
-  const tab = (id, label, cnt) => `<button class="${A.tab === id ? 'on' : ''}" data-tab="${id}">${label}${cnt ? ` <span class="cnt">${cnt}</span>` : ''}</button>`;
-  $('#app').innerHTML = `${demoBar('admin')}<div class="admin">
-    <div class="atop"><div class="inner"><h1 style="font-size:18px" class="grow">${e((A.settings && A.settings.shop_name) || 'Nem Store')} · Admin</h1><span class="small" style="color:#CFE3C8">${e(A.user.email)}</span><button class="btn sm ghost" id="signout" style="background:transparent;color:#fff;border-color:#4A6B52">ចាកចេញ</button></div></div>
-    <nav class="atabs" aria-label="ម៉ឺនុយ"><div class="inner">${tab('dash', 'Dashboard')}${tab('orders', 'ការបញ្ជាទិញ', s.new_orders)}${tab('products', 'ផលិតផល & ស្តុក')}${tab('dealers', 'Dealer & អតិថិជន', s.pending_dealers)}${tab('settings', 'ការកំណត់')}</div></nav>
-    <main class="amain" id="amain"><div class="spin" role="status" aria-label="កំពុងផ្ទុក"></div></main></div>`;
-  $('#app').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { A.tab = b.dataset.tab; renderAdmin(); loadTab(); });
+  const s = A.stats || {}; const cnt = { orders: s.new_orders, dealers: s.pending_dealers };
+  const shop = (A.settings && A.settings.shop_name) || 'Nem Store';
+  const link = ([id, label, ic]) => `<a href="#" class="${A.tab === id ? 'active' : ''}" data-tab="${id}"><span class="ic">${icon[ic]}</span><span class="lb">${label}</span>${cnt[id] ? `<span class="cnt">${cnt[id]}</span>` : ''}</a>`;
+  $('#app').innerHTML = `${demoBar('admin')}<div class="layout">
+    <aside class="side"><div class="brand">${logo()}<div class="bt">${e(shop)}<small>NEM STORE · ADMIN</small></div></div>
+      <nav class="snav" aria-label="ម៉ឺនុយ">${ATABS.map(link).join('')}</nav></aside>
+    <div class="content">
+      <header class="topbar"><div class="tb-brand">${logo()}<span>${e(shop)}</span></div>
+        <div class="tb-right"><button class="themebtn" id="refreshBtn" aria-label="ធ្វើបច្ចុប្បន្នភាព">${icon.refresh}</button>${themeBtn()}
+          <div class="userchip"><span class="avatar">${e((A.user.email || 'A')[0].toUpperCase())}</span><div class="ubx"><span class="uname">${e(A.user.email)}</span><span class="urole">Admin</span></div></div>
+          <button class="signout" id="signout">ចាកចេញ</button></div></header>
+      <main class="main" id="amain"><div class="spin" role="status" aria-label="កំពុងផ្ទុក"></div></main>
+    </div></div>`;
+  $('#app').querySelectorAll('[data-tab]').forEach(b => b.onclick = (ev) => { ev.preventDefault(); A.tab = b.dataset.tab; renderAdmin(); loadTab(); });
   $('#signout').onclick = async () => { await adminApi.signOut(); clearInterval(A.timer); if (DEMO) bootDemoPicker(); else renderSignIn(); };
-  drawTab();
+  $('#refreshBtn').onclick = () => { A.stats = null; loadTab(); };
+  drawTab(); hideSplash();
 }
 async function loadTab(quiet) {
   try {
@@ -625,40 +778,47 @@ async function loadTab(quiet) {
     if (A.tab === 'products') A.products = await adminApi.products();
     if (A.tab === 'dealers') A.customers = await adminApi.customers();
     if (quiet) { if (!$('#modal').innerHTML) renderAdmin(); } else renderAdmin();
-  } catch (x) { const m = $('#amain'); if (m) m.innerHTML = `<div class="empty">មានបញ្ហា: ${e(x.message || x)}<br><br><button class="btn sm" onclick="loadTab()">ព្យាយាមម្តងទៀត</button></div>`; }
+  } catch (x) { hideSplash(); const m = $('#amain'); if (m) m.innerHTML = `<div class="card empty">មានបញ្ហា: ${e(x.message || x)}<br><br><button class="btn sm" onclick="loadTab()">ព្យាយាមម្តងទៀត</button></div>`; }
 }
 function drawTab() {
   const m = $('#amain'); if (!m) return;
   const ready = { dash: A.stats && A.orders, orders: A.orders, products: A.products, dealers: A.customers, settings: A.settings }[A.tab];
   if (!ready) return;
-  m.innerHTML = { dash: aDash, orders: aOrders, products: aProducts, dealers: aDealers, settings: aSettings }[A.tab]();
+  const heroes = {
+    orders: () => pageHero('ការបញ្ជាទិញ', 'បញ្ជាក់ ដឹក និងពិនិត្យបង្កាន់ដៃបង់ប្រាក់ · ធ្វើបច្ចុប្បន្នភាពរៀងរាល់ ៣០ វិនាទី', icon.orders),
+    products: () => pageHero('ផលិតផល & ស្តុក', 'តម្លៃធម្មតា តម្លៃ Dealer ស្តុក និងរូបភាព', icon.box, `<button class="btn sm light" data-edit="new">+ បន្ថែមផលិតផល</button>`),
+    dealers: () => pageHero('Dealer & អតិថិជន', 'អនុម័តសំណើ Dealer និងមើលអតិថិជន', icon.users),
+    settings: () => pageHero('ការកំណត់', 'ព័ត៌មានហាង KHQR ថ្លៃដឹក និងការជូនដំណឹង Telegram', icon.gear),
+  };
+  m.innerHTML = (heroes[A.tab] ? heroes[A.tab]() : '') + { dash: aDash, orders: aOrders, products: aProducts, dealers: aDealers, settings: aSettings }[A.tab]();
   bindAdmin();
 }
 
 function aDash() {
   const s = A.stats; const max = Math.max(1, ...s.last7.map(d => Number(d.total)));
   const days = ['អា', 'ច', 'អ', 'ព', 'ព្រ', 'សុ', 'ស'];
-  const card = (label, v, color, go) => `<button class="card stat col" style="gap:2px;text-align:left" ${go ? `data-tab="${go}"` : ''}><span class="small muted">${label}</span><span class="v" style="color:${color}">${v}</span></button>`;
+  const now = new Date(); const greet = now.getHours() < 12 ? 'អរុណសួស្តី' : now.getHours() < 17 ? 'ទិវាសួស្តី' : 'សាយណ្ហសួស្តី';
+  const totalOpen = (s.new_orders + s.active_orders) || 1;
+  const kpi = (label, v, color, ic, go, bar) => `<button class="kpi" style="--k:${color}" ${go ? `data-tab="${go}"` : ''}><div class="kh"><span class="ic">${icon[ic]}</span></div><div class="n">${v}</div><div class="l">${label}</div>${bar != null ? `<div class="bar"><i style="width:${Math.min(100, Math.round(bar))}%"></i></div>` : '<div class="bar" style="visibility:hidden"><i></i></div>'}</button>`;
   const recent = A.orders.filter(o => o.status === 'new' || o.payment_status === 'submitted').slice(0, 6);
-  return `<div class="col" style="gap:20px">
-    <div class="stats">
-      ${card('ចំណូលថ្ងៃនេះ', money(s.today_revenue), 'var(--green)')}
-      ${card('ចំណូលខែនេះ', money(s.month_revenue), 'var(--green)')}
-      ${card('ការបញ្ជាទិញថ្មី', s.new_orders, 'var(--red)', 'orders')}
-      ${card('កំពុងដំណើរការ', s.active_orders, 'var(--gold-dk)', 'orders')}
-      ${card('បង្កាន់ដៃរង់ចាំពិនិត្យ', s.slips_to_check, 'var(--gold-dk)', 'orders')}
-      ${card('សំណើ Dealer', s.pending_dealers, 'var(--red)', 'dealers')}
+  return `<div class="dash-hero"><h2><span class="pic2">${icon.chart}</span>${greet}</h2><div class="sub">${e((A.settings && A.settings.shop_name) || 'Nem Store')} · ${fmtDate(now.toISOString()).slice(0, 10)}</div></div>
+    <div class="kpis">
+      ${kpi('ចំណូលថ្ងៃនេះ', money(s.today_revenue), '#2F5D3A', 'money')}
+      ${kpi('ចំណូលខែនេះ', money(s.month_revenue), '#4A8A5A', 'chart')}
+      ${kpi('ការបញ្ជាទិញថ្មី', s.new_orders, '#C8402E', 'orders', 'orders', s.new_orders / totalOpen * 100)}
+      ${kpi('កំពុងដំណើរការ', s.active_orders, '#d97706', 'truck', 'orders', s.active_orders / totalOpen * 100)}
+      ${kpi('បង្កាន់ដៃរង់ចាំពិនិត្យ', s.slips_to_check, '#b7791f', 'slip', 'orders')}
+      ${kpi('សំណើ Dealer', s.pending_dealers, '#7c5cbf', 'users', 'dealers')}
     </div>
-    <div class="row wrap" style="gap:16px;align-items:stretch">
-      <div class="card col grow" style="min-width:280px;gap:10px"><div class="row between"><h2 style="font-size:16px">ចំណូល ៧ ថ្ងៃចុងក្រោយ</h2><span class="small muted">USD</span></div>
+    <div class="dgrid">
+      <div class="card dash-card s4"><div class="row between" style="margin-bottom:10px"><span class="dash-title">ចំណូល ៧ ថ្ងៃចុងក្រោយ</span><span class="small muted">USD</span></div>
         <div class="bars">${s.last7.map((d, i) => `<div class="${i === 6 ? 'today' : ''}" style="height:${Math.round(Number(d.total) / max * 100)}%" title="${e(d.day)}: ${money(d.total)}"></div>`).join('')}</div>
-        <div class="row small muted" style="gap:10px">${s.last7.map(d => `<span class="grow" style="text-align:center">${days[new Date(d.day + 'T12:00:00').getDay()]}<br>${money(d.total).replace('.00', '')}</span>`).join('')}</div></div>
-      <div class="card col" style="min-width:260px;flex:0 1 340px;gap:8px"><h2 style="font-size:16px">ស្តុកជិតអស់</h2>
-        ${s.low_stock.length ? s.low_stock.map(p => `<div class="row between"><span>${e(p.name)}</span><span class="badge ${p.stock <= 0 ? 'b-new' : 'b-delivering'}">នៅសល់ ${p.stock}</span></div>`).join('') : '<span class="muted small">ស្តុកគ្រប់គ្រាន់</span>'}
-        <button class="btn sm ghost" data-tab="products" style="align-self:flex-start;margin-top:6px">គ្រប់គ្រងស្តុក</button></div>
+        <div class="row small muted" style="gap:10px;margin-top:6px">${s.last7.map(d => `<span class="grow" style="text-align:center">${days[new Date(d.day + 'T12:00:00').getDay()]}<br>${money(d.total).replace('.00', '')}</span>`).join('')}</div></div>
+      <div class="card dash-card s2"><div class="row between" style="margin-bottom:6px"><span class="dash-title">ស្តុកជិតអស់</span><button class="btn sm ghost" data-tab="products">គ្រប់គ្រង</button></div>
+        ${s.low_stock.length ? s.low_stock.map(p => `<div class="lrow"><span class="grow">${e(p.name)}</span><span class="badge ${p.stock <= 0 ? 'b-new' : 'b-delivering'}">នៅសល់ ${p.stock}</span></div>`).join('') : '<div class="muted small" style="padding:8px 0">ស្តុកគ្រប់គ្រាន់</div>'}</div>
     </div>
-    <div class="col" style="gap:10px"><h2 style="font-size:16px">ត្រូវធ្វើ</h2>${recent.length ? ordersTable(recent) : '<div class="card muted">គ្មានការបញ្ជាទិញថ្មីទេ</div>'}</div>
-  </div>`;
+    <div class="dash-sec"><span class="si">${icon.alert}</span><b>ត្រូវធ្វើ</b><span class="small muted">ការបញ្ជាទិញថ្មី និងបង្កាន់ដៃរង់ចាំពិនិត្យ</span></div>
+    ${recent.length ? ordersTable(recent) : '<div class="card empty">គ្មានការបញ្ជាទិញថ្មីទេ</div>'}`;
 }
 
 function ordersTable(list) {
@@ -675,22 +835,23 @@ function aOrders() {
   const filters = [['new', 'ថ្មី'], ['confirmed', 'បានបញ្ជាក់'], ['delivering', 'កំពុងដឹក'], ['slip', 'បង្កាន់ដៃរង់ចាំ'], ['done', 'រួចរាល់'], ['cancelled', 'បោះបង់'], ['all', 'ទាំងអស់']];
   const match = (o, f) => f === 'all' ? true : f === 'slip' ? (o.payment_status === 'submitted' && o.status !== 'cancelled') : o.status === f;
   const list = all.filter(o => match(o, A.oFilter)).filter(o => !q || String(o.order_no).includes(q) || (o.name || '').toLowerCase().includes(q) || (o.phone || '').includes(q));
-  return `<div class="col" style="gap:14px">
+  return `<div class="col" style="gap:12px">
     <div class="row wrap" style="gap:6px">${filters.map(([k, l]) => `<button class="chip ${A.oFilter === k ? 'on' : ''}" data-of="${k}">${l} (${all.filter(o => match(o, k)).length})</button>`).join('')}</div>
-    <input class="in" id="osearch" placeholder="ស្វែងរកតាមលេខ ឈ្មោះ ឬលេខទូរស័ព្ទ" value="${e(A.oSearch)}" style="max-width:420px" aria-label="ស្វែងរកការបញ្ជាទិញ">
+    <label class="search" style="max-width:420px;margin:0">${icon.search}<input id="osearch" placeholder="ស្វែងរកតាមលេខ ឈ្មោះ ឬលេខទូរស័ព្ទ" value="${e(A.oSearch)}" aria-label="ស្វែងរកការបញ្ជាទិញ"></label>
     ${list.length ? ordersTable(list) : '<div class="card empty">គ្មានការបញ្ជាទិញ</div>'}
-    <div class="small muted">បង្ហាញការបញ្ជាទិញ ៩០ ថ្ងៃចុងក្រោយ · ធ្វើបច្ចុប្បន្នភាពរៀងរាល់ ៣០ វិនាទី</div>
+    <div class="small muted">បង្ហាញការបញ្ជាទិញ ៩០ ថ្ងៃចុងក្រោយ</div>
   </div>`;
 }
 
 function openOrder(id) {
   const o = A.orders.find(x => x.id === id); if (!o) return;
   const nx = NEXT[o.status]; const user = o.customers && o.customers.tg_username;
-  openModal(`<div class="col" style="gap:14px">
-    <div class="row between"><h2 style="font-size:20px">ការបញ្ជាទិញ #${e(o.order_no)}</h2><button class="chip" data-x="1" aria-label="បិទ">✕</button></div>
+  openModal(`ការបញ្ជាទិញ #${o.order_no}`, s => { s.innerHTML = `<div class="col" style="gap:12px">
     <div class="row wrap" style="gap:6px"><span class="badge b-${o.status}">${STATUS[o.status]}</span><span class="badge b-${o.payment_status}">${PAY[o.payment_status]}</span>${o.price_type === 'dealer' ? '<span class="badge b-dealer">តម្លៃ Dealer</span>' : ''}<span class="small muted">${fmtDate(o.created_at)}</span></div>
+    <div class="dw-sec">ទំនិញ</div>
     <div class="card col" style="gap:6px">${(o.order_items || []).map(i => `<div class="row between"><span>${e(i.name)}${i.spice ? ` <span class="muted small">(${SPICE[i.spice]})</span>` : ''} × ${i.qty} <span class="muted small">@ ${money(i.unit_price)}</span></span><span>${money(i.line_total)}</span></div>`).join('')}
       <div class="row between muted small"><span>ថ្លៃដឹក</span><span>${money(o.delivery_fee)}</span></div><div class="row between bold"><span>សរុប</span><span class="price">${money(o.total)}</span></div></div>
+    <div class="dw-sec">អតិថិជន</div>
     <div class="card col" style="gap:4px"><span class="bold">${e(o.name)}</span><a href="tel:${e((o.phone || '').replace(/\s/g, ''))}">${e(o.phone)}</a>${user ? `<a href="https://t.me/${e(user)}" target="_blank" rel="noopener">@${e(user)}</a>` : ''}<span class="small">${e(o.address)}</span>${o.note ? `<span class="small" style="color:var(--gold-dk)">ចំណាំ: ${e(o.note)}</span>` : ''}</div>
     ${o.slip_path ? `<button class="btn ghost sm" data-slip="1">មើលរូបបង្កាន់ដៃបង់ប្រាក់</button><div id="slipBox"></div>` : '<div class="small muted">អតិថិជនមិនទាន់ផ្ញើបង្កាន់ដៃ</div>'}
     <div class="row wrap" style="gap:8px">
@@ -699,8 +860,7 @@ function openOrder(id) {
       ${!['done', 'cancelled'].includes(o.status) ? `<button class="btn sm ghost danger" data-cancel="1">បោះបង់</button>` : ''}
     </div>
     <div class="small muted">អតិថិជននឹងទទួលសារតាម Telegram ពេលអ្នកប្តូរស្ថានភាព</div>
-  </div>`, s => {
-    s.querySelector('[data-x]').onclick = closeModal;
+  </div>`;
     const sl = s.querySelector('[data-slip]'); if (sl) sl.onclick = async () => { try { const u = await adminApi.slipUrl(o); $('#slipBox').innerHTML = u ? `<a href="${e(u)}" target="_blank" rel="noopener"><img src="${e(u)}" alt="បង្កាន់ដៃបង់ប្រាក់" style="width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#fff"></a>` : '<div class="small muted">(Demo: គ្មានរូប)</div>'; } catch (x) { toast(x.message); } };
     const doit = async (fn, kind, okMsg) => { try { await fn(); toast(okMsg); adminApi.notify({ kind, order_id: o.id }); closeModal(); A.stats = null; await loadTab(); } catch (x) { toast(x.message || String(x)); } };
     const nb = s.querySelector('[data-next]'); if (nb) nb.onclick = () => doit(() => adminApi.setStatus(o.id, nb.dataset.next), 'order_status', 'បានប្តូរស្ថានភាព');
@@ -710,11 +870,10 @@ function openOrder(id) {
 }
 
 function aProducts() {
-  return `<div class="col" style="gap:14px">
-    <div class="row between wrap"><h2 style="font-size:18px">ផលិតផល & ស្តុក</h2><button class="btn sm red" data-edit="new">+ បន្ថែមផលិតផល</button></div>
+  return `<div class="col" style="gap:12px">
     ${A.products.length ? `<div class="tblwrap"><table class="tbl"><thead><tr><th></th><th>ឈ្មោះ</th><th>តម្លៃធម្មតា</th><th>តម្លៃ Dealer</th><th>ស្តុក</th><th>ស្ថានភាព</th><th></th></tr></thead><tbody>
       ${A.products.map(p => `<tr><td><div class="pic" style="width:44px;height:44px;border-radius:8px">${p.image_url ? `<img src="${e(p.image_url)}" alt="">` : 'រូប'}</div></td>
-        <td class="bold">${e(p.name)}</td><td>${money(p.price_retail)}</td><td style="color:var(--gold-dk);font-weight:600">${money(p.price_dealer)}</td>
+        <td class="bold">${e(p.name)}</td><td>${money(p.price_retail)}</td><td style="color:#8a5a06;font-weight:700">${money(p.price_dealer)}</td>
         <td><div class="stepper"><button data-stock="${p.id}:-1" aria-label="បន្ថយស្តុក ${e(p.name)}">−</button><span>${p.stock}</span><button data-stock="${p.id}:1" aria-label="បន្ថែមស្តុក ${e(p.name)}">+</button></div>${p.stock <= p.low_stock_at ? ' <span class="badge b-new">ជិតអស់</span>' : ''}</td>
         <td>${p.active ? '<span class="badge b-confirmed">កំពុងលក់</span>' : '<span class="badge b-done">បិទ</span>'}</td>
         <td><button class="btn sm ghost" data-edit="${p.id}">កែ</button></td></tr>`).join('')}
@@ -726,8 +885,7 @@ function aProducts() {
 function openProductEditor(id) {
   const p = id === 'new' ? { name: '', description: '', image_url: '', price_retail: '', price_dealer: '', stock: 0, low_stock_at: 10, has_spice: true, active: true, sort: (A.products.length + 1) } : { ...A.products.find(x => x.id === Number(id)) };
   let img = p.image_url;
-  openModal(`<form id="pf" class="col" style="gap:12px">
-    <div class="row between"><h2 style="font-size:20px">${id === 'new' ? 'បន្ថែមផលិតផល' : 'កែផលិតផល'}</h2><button type="button" class="chip" data-x="1" aria-label="បិទ">✕</button></div>
+  openModal(id === 'new' ? 'បន្ថែមផលិតផល' : 'កែផលិតផល', s => { s.innerHTML = `<form id="pf" class="col" style="gap:12px">
     <div class="row"><div class="pic" id="pf_pic" style="width:96px;height:96px;border-radius:12px">${img ? `<img src="${e(img)}" alt="">` : 'គ្មានរូប'}</div>
       <label class="btn sm ghost" for="pf_file" style="cursor:pointer">ជ្រើសរូបភាព</label><input type="file" id="pf_file" accept="image/*" class="hidden"></div>
     <label class="f">ឈ្មោះ<input class="in" id="pf_name" value="${e(p.name)}" required></label>
@@ -740,8 +898,7 @@ function openProductEditor(id) {
     <label class="row" style="gap:8px"><input type="checkbox" id="pf_spice" ${p.has_spice ? 'checked' : ''} style="width:20px;height:20px"> អោយជ្រើសកម្រិតហឹរ</label>
     <label class="row" style="gap:8px"><input type="checkbox" id="pf_active" ${p.active ? 'checked' : ''} style="width:20px;height:20px"> បង្ហាញក្នុងហាង (កំពុងលក់)</label>
     <div class="err" id="pf_err"></div>
-    <button class="btn" type="submit">រក្សាទុក</button></form>`, s => {
-    s.querySelector('[data-x]').onclick = closeModal;
+    <button class="btn block" type="submit">រក្សាទុក</button></form>`;
     $('#pf_file').onchange = async (ev) => { const f = ev.target.files[0]; if (!f) return; try { img = await compressImage(f, 1000, 0.85); $('#pf_pic').innerHTML = `<img src="${img}" alt="">`; } catch (x) { $('#pf_err').textContent = x.message; } };
     $('#pf').onsubmit = async (ev) => {
       ev.preventDefault(); const err = $('#pf_err'); err.textContent = '';
@@ -791,24 +948,23 @@ function aSettings() {
       } catch (x) { toast(x.message || String(x)); b.disabled = false; }
     };
   });
-  return `<form id="stf" class="col" style="gap:14px;max-width:640px">
-    <h2 style="font-size:18px">ការកំណត់ហាង</h2>
-    <div class="card col" style="gap:12px">
+  return `<form id="stf" class="col" style="gap:12px;max-width:720px">
+    <div class="card col" style="gap:12px"><div class="dw-sec">ព័ត៌មានហាង</div>
       <label class="f">ឈ្មោះហាង<input class="in" id="st_name" value="${e(s.shop_name || '')}"></label>
       <label class="f">លេខទូរស័ព្ទហាង<input class="in" id="st_phone" value="${e(s.shop_phone || '')}"></label>
       <div class="row wrap" style="gap:10px"><label class="f grow">ថ្លៃដឹកជញ្ជូន ($)<input class="in" id="st_fee" type="number" step="0.01" min="0" value="${e(s.delivery_fee)}"></label>
         <label class="f grow">Dealer ទិញអប្បបរមា (ដុំ, 0 = គ្មាន)<input class="in" id="st_min" type="number" step="1" min="0" value="${e(s.dealer_min_qty)}"></label></div>
     </div>
-    <div class="card col" style="gap:12px"><span class="bold">KHQR សម្រាប់ទទួលប្រាក់</span>
+    <div class="card col" style="gap:12px"><div class="dw-sec">KHQR សម្រាប់ទទួលប្រាក់</div>
       <div class="row wrap"><div class="pic" id="st_qr" style="width:140px;height:140px;border-radius:12px;background:#fff">${khqr ? `<img src="${e(khqr)}" alt="KHQR" style="object-fit:contain">` : 'គ្មាន KHQR'}</div>
         <div class="col"><label class="btn sm ghost" for="st_file" style="cursor:pointer">ដាក់រូប KHQR</label><input type="file" id="st_file" accept="image/*" class="hidden"><span class="small muted">រូប KHQR ពី App ធនាគាររបស់អ្នក</span></div></div>
       <label class="f">ឈ្មោះគណនី (បង្ហាញក្រោម QR)<input class="in" id="st_acc" value="${e(s.khqr_account_name || '')}"></label>
     </div>
-    <div class="card col" style="gap:12px"><span class="bold">ការជូនដំណឹង Telegram</span>
+    <div class="card col" style="gap:12px"><div class="dw-sec">ការជូនដំណឹង Telegram</div>
       <label class="f">Telegram chat id របស់ Admin / ក្រុម<input class="in" id="st_chat" value="${e(s.admin_chat_id || '')}" placeholder="ឧ. -1001234567890"></label>
       <span class="small muted">Bot នឹងផ្ញើការបញ្ជាទិញថ្មី បង្កាន់ដៃបង់ប្រាក់ និងសំណើ Dealer ទៅកាន់ chat នេះ។ ត្រូវបញ្ចូល Bot ទៅក្នុងក្រុមសិន។</span>
     </div>
-    <button class="btn" type="submit" style="align-self:flex-start">រក្សាទុក</button>
+    <button class="btn" type="submit" style="align-self:flex-start;padding:11px 28px">រក្សាទុក</button>
   </form>`;
 }
 
@@ -838,7 +994,7 @@ function bindAdmin() {
    ===================================================================== */
 function demoBar(side) {
   if (!DEMO) return '';
-  return `<div class="demo-bar">Demo mode — ទិន្នន័យគំរូ មិនរក្សាទុក · <button data-demo-switch="${side === 'shop' ? 'admin' : 'shop'}">${side === 'shop' ? 'មើលជា Admin' : 'មើលជាហាង (Mini app)'}</button>${side === 'shop' ? ` · <button data-demo-dealer="1">${demo.data.customers[0].dealer_status === 'approved' ? 'ធ្វើជាអតិថិជន' : 'ធ្វើជា Dealer'}</button>` : ''}</div>`;
+  return `<div class="banner">Demo mode — ទិន្នន័យគំរូ មិនរក្សាទុក · <button data-demo-switch="${side === 'shop' ? 'admin' : 'shop'}">${side === 'shop' ? 'មើលជា Admin' : 'មើលជាហាង (Mini app)'}</button>${side === 'shop' ? ` · <button data-demo-dealer="1">${demo.data.customers[0].dealer_status === 'approved' ? 'ធ្វើជាអតិថិជន' : 'ធ្វើជា Dealer'}</button>` : ''}</div>`;
 }
 document.addEventListener('click', async (ev) => {
   const sw = ev.target.closest('[data-demo-switch]');
@@ -847,24 +1003,30 @@ document.addEventListener('click', async (ev) => {
   if (dl) { const c = demo.data.customers[0]; c.dealer_status = c.dealer_status === 'approved' ? 'none' : 'approved'; if (c.dealer_status === 'approved' && !c.shop_name) c.shop_name = 'ហាងរបស់ខ្ញុំ'; S.cart = []; saveCart(); startShop(); }
 });
 function bootDemoPicker() {
-  $('#app').innerHTML = `<div class="signin col" style="gap:14px;text-align:center">
-    <h1 style="font-size:24px;color:var(--green)">Nem Store · Demo</h1>
-    <p class="muted">មិនទាន់ដាក់ Supabase keys ទេ ដូច្នេះ App ដំណើរការជាមួយទិន្នន័យគំរូ។ ជ្រើសផ្នែកដើម្បីសាកល្បង៖</p>
-    <button class="btn" id="dShop">ហាង (Mini app សម្រាប់អតិថិជន / Dealer)</button>
-    <button class="btn ghost" id="dAdmin">គេហទំព័រ Admin</button>
+  hideSplash();
+  $('#app').innerHTML = `<div class="auth col" style="gap:12px">${logo('lg')}
+    <h1>Nem Store · Demo</h1>
+    <p class="sub">មិនទាន់ភ្ជាប់ Worker ទេ ដូច្នេះ App ដំណើរការជាមួយទិន្នន័យគំរូ។ ជ្រើសផ្នែកដើម្បីសាកល្បង៖</p>
+    <button class="btn block" id="dShop">ហាង (Mini app សម្រាប់អតិថិជន / Dealer)</button>
+    <button class="btn ghost block" id="dAdmin">គេហទំព័រ Admin</button>
   </div>`;
   $('#dShop').onclick = () => startShop();
   $('#dAdmin').onclick = () => startAdmin();
 }
 function bootOpenInTelegram() {
   const link = BOT_USERNAME && !BOT_USERNAME.startsWith('YOUR_') ? `https://t.me/${BOT_USERNAME}` : '';
-  $('#app').innerHTML = `<div class="signin col" style="gap:14px;text-align:center"><h1 style="font-size:22px;color:var(--green)">ហាងណែម</h1>
-    <p class="muted">សូមបើកហាងនៅក្នុង Telegram ដើម្បីបញ្ជាទិញ។</p>${link ? `<a class="btn" href="${e(link)}">បើកក្នុង Telegram</a>` : ''}
-    <button class="btn ghost" id="toAdmin">ចូលជា Admin</button></div>`;
+  hideSplash();
+  $('#app').innerHTML = `<div class="auth col" style="gap:12px">${logo('lg')}<h1>ហាងណែម</h1>
+    <p class="sub">សូមបើកហាងនៅក្នុង Telegram ដើម្បីបញ្ជាទិញ។</p>${link ? `<a class="btn block" href="${e(link)}">បើកក្នុង Telegram</a>` : ''}
+    <button class="btn ghost block" id="toAdmin">ចូលជា Admin</button></div>`;
   $('#toAdmin').onclick = () => { history.replaceState(null, '', location.pathname); startAdmin(); };
 }
 
 (function boot() {
+  applyTheme();
+  $('#splashLogo').innerHTML = LOGO;
+  document.head.insertAdjacentHTML('beforeend', `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(LOGO)}">`);
+  setTimeout(hideSplash, 4000); // never let the splash hang
   const params = new URLSearchParams(location.search);
   if (IN_TG) return startShop();                 // inside Telegram → shop
   if (DEMO) return params.has('shop') ? startShop() : params.has('admin') ? startAdmin() : bootDemoPicker();
