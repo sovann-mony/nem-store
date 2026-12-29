@@ -622,6 +622,13 @@ async function admin(req, env, url) {
     const { results } = await DB.prepare('SELECT * FROM products ORDER BY sort, id').all();
     return json({ products: results.map((p) => ({ ...p, images: photoList(p.images), has_spice: !!p.has_spice, has_flavor: !!p.has_flavor, active: !!p.active })) });
   }
+  // row order from the admin list: ids top to bottom
+  if (path === 'products/reorder' && req.method === 'POST') {
+    const ids = Array.isArray(body.ids) ? body.ids.map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
+    if (!ids.length || ids.length > 1000 || new Set(ids).size !== ids.length) return fail('លំដាប់មិនត្រឹមត្រូវ');
+    await DB.batch(ids.map((id, i) => DB.prepare('UPDATE products SET sort = ? WHERE id = ?').bind(i + 1, id)));
+    return json({ ok: true });
+  }
   // bulk add / update from the Excel or CSV template. Blank cells on an existing product keep what it has.
   if (path === 'products/import' && req.method === 'POST') {
     const rows = Array.isArray(body.rows) ? body.rows : [];
@@ -662,16 +669,19 @@ async function admin(req, env, url) {
     if (!(pr >= 0) || !(pd >= 0)) return fail('សូមបញ្ចូលតម្លៃទាំងពីរ');
     const v = [name, str(body.description, 500) || null, str(body.image_url, 500) || null, r2(pr), r2(pd),
       Math.max(0, Math.floor(Number(body.stock) || 0)), Math.max(0, Math.floor(Number(body.low_stock_at) || 0)),
-      body.has_spice ? 1 : 0, body.active ? 1 : 0, Math.floor(Number(body.sort) || 0), Math.max(0, r2(Number(body.price_cost) || 0)),
+      body.has_spice ? 1 : 0, body.active ? 1 : 0, 'sort' in body && body.sort !== null && body.sort !== '' ? Math.floor(Number(body.sort) || 0) : null, Math.max(0, r2(Number(body.price_cost) || 0)),
       str(body.category, 60), str(body.size, 60), str(body.unit, 30)];
     const photos = cleanPhotos(body.images); // null = leave the gallery as it is
     if (body.id) {
       const old = await DB.prepare('SELECT image_url, images FROM products WHERE id = ?').bind(Number(body.id)).first();
       if (!old) return fail('Not found', 404);
-      await DB.prepare('UPDATE products SET name=?, description=?, image_url=?, price_retail=?, price_dealer=?, stock=?, low_stock_at=?, has_spice=?, active=?, sort=?, price_cost=?, category=?, size=?, unit=?, images=COALESCE(?, images), has_flavor=COALESCE(?, has_flavor) WHERE id = ?').bind(...v, photos ? JSON.stringify(photos) : null, 'has_flavor' in body ? (body.has_flavor ? 1 : 0) : null, Number(body.id)).run();
+      await DB.prepare('UPDATE products SET name=?, description=?, image_url=?, price_retail=?, price_dealer=?, stock=?, low_stock_at=?, has_spice=?, active=?, sort=COALESCE(?, sort), price_cost=?, category=?, size=?, unit=?, images=COALESCE(?, images), has_flavor=COALESCE(?, has_flavor) WHERE id = ?').bind(...v, photos ? JSON.stringify(photos) : null, 'has_flavor' in body ? (body.has_flavor ? 1 : 0) : null, Number(body.id)).run();
       await dropUnusedImages(DB, [old.image_url, ...photoList(old.images)]);
-    } else await DB.prepare('INSERT INTO products (name, description, image_url, price_retail, price_dealer, stock, low_stock_at, has_spice, active, sort, price_cost, category, size, unit, images, has_flavor) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...v, JSON.stringify(photos || []), body.has_flavor ? 1 : 0).run();
-    return json({ ok: true });
+      return json({ ok: true, id: Number(body.id) });
+    }
+    if (v[9] === null) v[9] = (await DB.prepare('SELECT COALESCE(MAX(sort),0) + 1 m FROM products').first()).m; // new products go to the bottom
+    const ins = await DB.prepare('INSERT INTO products (name, description, image_url, price_retail, price_dealer, stock, low_stock_at, has_spice, active, sort, price_cost, category, size, unit, images, has_flavor) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...v, JSON.stringify(photos || []), body.has_flavor ? 1 : 0).run();
+    return json({ ok: true, id: ins.meta && ins.meta.last_row_id });
   }
 
   if (path === 'upload' && req.method === 'POST') {

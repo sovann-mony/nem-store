@@ -306,6 +306,15 @@ body.dark .dw{background:var(--card)}
 .flt .small{font-weight:600;color:var(--hint)}.flt .sw{width:30px;height:18px;border-radius:999px;background:var(--line);position:relative;transition:background .15s}.flt .sw::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
 .flt.on .sw{background:var(--accent)}.flt.on .sw::after{left:14px}.flt.on .small{color:var(--accent)}
 .sztag{display:inline-block;font-size:12px;font-weight:800;padding:1px 9px;border-radius:999px;background:var(--accent);color:#fff;vertical-align:1px;white-space:nowrap}
+.ptbl tr.prodrow{cursor:pointer;transition:background .12s}.ptbl tr.prodrow:hover td{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+.ptbl tr.prodrow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ptbl th:first-child,.ptbl td.ord{width:104px;min-width:104px;white-space:nowrap}.ptbl td.ord{padding-right:4px}.ptbl th:nth-child(2){width:64px}.ptbl td.ord b{display:inline-block;min-width:18px;text-align:center;font-variant-numeric:tabular-nums;color:var(--hint);font-size:13px}
+.ptbl .grip{color:var(--line);cursor:grab;margin-right:4px;letter-spacing:-2px;font-size:13px;user-select:none}.ptbl tr.prodrow:hover .grip{color:var(--hint)}
+.ptbl .mv{display:inline-flex;flex-direction:column;gap:2px;margin-left:6px;vertical-align:middle}
+.ptbl .mv button{width:24px;height:17px;border:1px solid var(--line);background:var(--bg);color:var(--hint);border-radius:5px;font-size:9px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
+.ptbl .mv button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}.ptbl .mv button:disabled{opacity:.3;cursor:default}
+.ptbl tr.dragging td{opacity:.4}.ptbl tr.drop-above td{box-shadow:inset 0 3px 0 var(--accent)}.ptbl tr.drop-below td{box-shadow:inset 0 -3px 0 var(--accent)}
+@keyframes movedflash{from{background:color-mix(in srgb,var(--gold) 35%,transparent)}to{background:transparent}}.ptbl tr.moved td{animation:movedflash 1.2s ease}
 .pcard:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(16,24,40,.1)}
 body.dark .pcard{background:var(--card);box-shadow:none}
 .pcard .pic{width:100%;aspect-ratio:4/3;border-radius:9px}
@@ -605,7 +614,7 @@ const WORDS = {
   'ទំហំ': 'Size', 'ឯកតាលក់': 'Selling unit', 'ឯកតា': 'unit', 'ចង្កោម': 'bunch', 'ប្រអប់': 'box', 'គីឡូ': 'kg', 'កញ្ចប់': 'pack', 'ក្រាម': 'g',
   'ផ្សេងៗ': 'Other', 'មុខ': 'items', 'តូច': 'Small', 'ធំ': 'Large', 'គ្រាប់': 'pcs', 'ណែមគ្រាប់': 'Nem rolls', 'ណែមប្រអប់': 'Boxed nem',
   'ណែមអាំង': 'Grilled nem', 'ណែមអន្សម': 'Nem ansom', 'សង្វាក់': 'Sausage', 'បាយក្តាំង': 'Crispy rice', 'ណែម': 'Nem', 'ពី': 'from', 'ដើម': 'pcs',
-  'បន្ថែមទំហំ': 'Add size', 'ទាញយក': 'Download', 'ប្រភេទណែម': 'Nem types', 'មានលក់': 'Available', 'អោយជ្រើសប្រភេទ': 'Let customers choose the type', 'ផលិតផលអោយជ្រើសប្រភេទ': 'products with a type choice', 'បន្ថែមប្រភេទ': 'Add type', 'សាច់លាត': 'Sach lat', 'ស្លឹកកន្តួត': 'Kantuot leaf', 'អស់ថ្ងៃនេះ': 'sold out today', 'សូមលុប ហើយរើសម្តងទៀត': 'remove it and choose again', 'រូបភាពពេលចាប់ផ្តើម Bot': 'Photo when the bot starts', 'ផ្ញើជាមួយសារស្វាគមន៍ /start': 'sent with the /start welcome', 'ប្រើ Logo វិញ': 'Use the logo', 'រូបដើម': 'Main', 'បន្ថែមរូប': 'Add photo', 'ជ្រើសរូបភាព': 'Choose photo', 'ដាក់ជារូបដើម': 'Make main photo', 'ដករូបចេញ': 'Remove photo', 'រូបមុន': 'Previous photo', 'រូបបន្ទាប់': 'Next photo', 'រូបទី១': 'Photo 1', 'យ៉ាងច្រើន': 'max', 'ដដែល': 'Unchanged', 'គ្មានអ្វីប្តូរ': 'Nothing changed', 'ឯកសារ': 'file', 'នាំចូល': 'Import', 'បាននាំចូល': 'Imported', 'កំពុងនាំចូល': 'Importing', 'ជួរ': 'Row', 'មានបញ្ហា': 'Problems', 'បញ្ហា': 'Problem',
+  'បន្ថែមទំហំ': 'Add size', 'ទាញយក': 'Download', 'ផ្លាស់ឡើង': 'Move up', 'ផ្លាស់ចុះ': 'Move down', 'ចុចលើជួរ ដើម្បីកែ · ▲▼ ឬអូសជួរ ដើម្បីប្តូរលំដាប់ក្នុងហាង': 'Click a row to edit · ▲▼ or drag a row to change the shop order', 'ប្រភេទណែម': 'Nem types', 'មានលក់': 'Available', 'អោយជ្រើសប្រភេទ': 'Let customers choose the type', 'ផលិតផលអោយជ្រើសប្រភេទ': 'products with a type choice', 'បន្ថែមប្រភេទ': 'Add type', 'សាច់លាត': 'Sach lat', 'ស្លឹកកន្តួត': 'Kantuot leaf', 'អស់ថ្ងៃនេះ': 'sold out today', 'សូមលុប ហើយរើសម្តងទៀត': 'remove it and choose again', 'រូបភាពពេលចាប់ផ្តើម Bot': 'Photo when the bot starts', 'ផ្ញើជាមួយសារស្វាគមន៍ /start': 'sent with the /start welcome', 'ប្រើ Logo វិញ': 'Use the logo', 'រូបដើម': 'Main', 'បន្ថែមរូប': 'Add photo', 'ជ្រើសរូបភាព': 'Choose photo', 'ដាក់ជារូបដើម': 'Make main photo', 'ដករូបចេញ': 'Remove photo', 'រូបមុន': 'Previous photo', 'រូបបន្ទាប់': 'Next photo', 'រូបទី១': 'Photo 1', 'យ៉ាងច្រើន': 'max', 'ដដែល': 'Unchanged', 'គ្មានអ្វីប្តូរ': 'Nothing changed', 'ឯកសារ': 'file', 'នាំចូល': 'Import', 'បាននាំចូល': 'Imported', 'កំពុងនាំចូល': 'Importing', 'ជួរ': 'Row', 'មានបញ្ហា': 'Problems', 'បញ្ហា': 'Problem',
   'ខ្វះតម្លៃលក់ ឬតម្លៃ Dealer': 'Missing price or dealer price', 'គ្មានឈ្មោះ': 'No name', 'លេខមិនត្រឹមត្រូវ': 'Invalid number', 'ទិញចូល': 'Cost',
   'សូមកែជួរដែលមានបញ្ហាក្នុងឯកសារ រួច Upload ម្តងទៀត': 'Fix the rows with problems in the file, then upload again',
   'រកមិនឃើញជួរចំណងជើង (ឈ្មោះ, តម្លៃលក់ ...) ក្នុងឯកសារ': 'No header row (name, price ...) found in the file', 'ឯកសារគ្មានផលិតផល': 'The file has no products',
@@ -1148,7 +1157,8 @@ const adminApi = DEMO ? {
     }
     return { ok: true, created, updated };
   },
-  async saveProduct(p) { const d = demo.data; if (p.id) Object.assign(d.products.find(x => x.id === p.id), p); else d.products.push({ ...p, id: Math.max(0, ...d.products.map(x => x.id)) + 1 }); },
+  async saveProduct(p) { const d = demo.data; if (p.id) { const o = d.products.find(x => x.id === p.id); const keep = o.sort; Object.assign(o, p); if (p.sort == null) o.sort = keep; return { ok: true, id: p.id }; } const id = Math.max(0, ...d.products.map(x => x.id)) + 1; d.products.push({ images: [], ...p, id, sort: p.sort != null ? p.sort : Math.max(0, ...d.products.map(x => x.sort)) + 1 }); return { ok: true, id }; },
+  async reorderProducts(ids) { ids.forEach((id, i) => { const p = demo.data.products.find(x => x.id === id); if (p) p.sort = i + 1; }); return { ok: true }; },
   async uploadImage(dataUrl) { return dataUrl; },
   async customers() { return JSON.parse(JSON.stringify(demo.data.customers)); },
   async setDealer(id, status) { const c = demo.data.customers.find(x => x.tg_user_id === id); c.dealer_status = status; c.dealer_decided_at = new Date().toISOString(); },
@@ -1185,9 +1195,10 @@ const adminApi = DEMO ? {
   async deleteProduct(id) { return this.call(`products/${id}/delete`, { body: {} }); },
   async importProducts(rows) { return this.call('products/import', { body: { rows } }); },
   async saveFlavors(flavors) { return this.call('settings/flavors', { body: { flavors } }); },
+  async reorderProducts(ids) { return this.call('products/reorder', { body: { ids } }); },
   async slipUrl(o) { if (!o.slip_path) return ''; const r = await this.call(`orders/${o.id}/slip`, { raw: true }); return URL.createObjectURL(await r.blob()); },
   async products() { return (await this.call('products')).products; },
-  async saveProduct(p) { await this.call('products', { body: p }); },
+  async saveProduct(p) { return this.call('products', { body: p }); },
   async uploadImage(dataUrl) { return (await this.call('upload', { body: { image: dataUrl } })).url; },
   async customers() { return (await this.call('customers')).customers; },
   async setDealer(id, status) { await this.call(`customers/${id}/dealer`, { body: { status } }); },
@@ -1601,24 +1612,40 @@ function openFlavorEditor() {
   });
 }
 
+// rows as the admin sees them: categories in order of first appearance, then by sort. The shop uses the same order.
+function adminOrder() {
+  const order = [...catsOf(A.products), ''];
+  return order.flatMap(c => A.products.filter(p => (p.category || '') === c));
+}
+async function moveProduct(id, to) {
+  const rows = adminOrder(), from = rows.findIndex(p => p.id === id);
+  if (from < 0 || to < 0 || to >= rows.length || to === from || (rows[to].category || '') !== (rows[from].category || '')) return;
+  const [x] = rows.splice(from, 1); rows.splice(to, 0, x);
+  rows.forEach((p, i) => { p.sort = i + 1; });
+  A.products = rows; drawTab();
+  const tr = document.querySelector(`tr[data-row="${id}"]`); if (tr) { tr.classList.add('moved'); tr.scrollIntoView({ block: 'nearest' }); }
+  try { await adminApi.reorderProducts(rows.map(p => p.id)); } catch (err) { toast(err.message || String(err)); await loadTab(); }
+}
 function aProducts() {
-  const cats = catsOf(A.products), order = [...cats, ''];
-  const fams = families(A.products);
-  const row = (p, first, n) => `<tr><td><div class="pic" style="width:44px;height:44px;border-radius:8px">${p.image_url ? `<img src="${e(p.image_url)}" alt="">` : 'រូប'}</div></td>
-        <td><span class="bold">${e(p.name)}</span>${p.size ? ` <span class="badge b-size">${e(p.size)}</span>` : ''}<div class="small muted">/${e(unitOf(p))}${p.has_flavor ? ' · <span class="badge b-size" style="padding:0 6px">ជ្រើសប្រភេទ</span>' : ''}${first ? ` · <a href="#" data-addsize="${p.id}">+ ទំហំ</a>` : ''}</div></td>
+  const rows = adminOrder(), cats = catsOf(A.products);
+  const sameCat = (a, b) => a && b && (a.category || '') === (b.category || '');
+  const row = (p, i) => `<tr class="prodrow" data-row="${p.id}" draggable="true" tabindex="0" aria-label="${e(fullName(p))}">
+        <td class="ord"><span class="grip" aria-hidden="true">⋮⋮</span><b>${i + 1}</b><span class="mv"><button data-move="${p.id}:-1" ${sameCat(rows[i - 1], p) ? '' : 'disabled'} aria-label="ផ្លាស់ឡើង ${e(fullName(p))}">▲</button><button data-move="${p.id}:1" ${sameCat(rows[i + 1], p) ? '' : 'disabled'} aria-label="ផ្លាស់ចុះ ${e(fullName(p))}">▼</button></span></td>
+        <td><div class="pic" style="width:44px;height:44px;border-radius:8px">${p.image_url ? `<img src="${e(p.image_url)}" alt="">` : 'រូប'}</div></td>
+        <td><span class="bold">${e(p.name)}</span>${p.size ? ` <span class="badge b-size">${e(p.size)}</span>` : ''}<div class="small muted">/${e(unitOf(p))}${p.has_flavor ? ' · <span class="badge b-size" style="padding:0 6px">ជ្រើសប្រភេទ</span>' : ''} · <a href="#" data-addsize="${p.id}">+ ទំហំ</a></div></td>
         <td>${p.price_cost > 0 ? money(p.price_cost) : '<span class="badge b-delivering">មិនទាន់ដាក់</span>'}</td><td>${money(p.price_retail)}</td><td style="color:#8a5a06;font-weight:700">${money(p.price_dealer)}</td>
         <td>${p.price_cost > 0 ? `<span class="${p.price_retail - p.price_cost >= 0 ? 'pos' : 'neg'}">${money(p.price_retail - p.price_cost)}</span><div class="small muted">Dealer ${money(p.price_dealer - p.price_cost)}</div>` : '<span class="muted">—</span>'}</td>
         <td><div class="stepper"><button data-stock="${p.id}:-1" aria-label="បន្ថយស្តុក ${e(fullName(p))}">−</button><span>${p.stock}</span><button data-stock="${p.id}:1" aria-label="បន្ថែមស្តុក ${e(fullName(p))}">+</button></div>${p.stock <= p.low_stock_at ? ' <span class="badge b-new">ជិតអស់</span>' : ''}</td>
-        <td>${p.active ? '<span class="badge b-confirmed">កំពុងលក់</span>' : '<span class="badge b-done">បិទ</span>'}</td>
-        <td><button class="btn sm ghost" data-edit="${p.id}">កែ</button></td></tr>`;
-  const body = order.map(c => {
-    const fs = fams.filter(f => f.category === c); if (!fs.length) return '';
-    const head = cats.length ? `<tr class="grp"><td colspan="9">${e(c || 'ផ្សេងៗ')} <span class="muted small">· ${fs.length} មុខ</span></td></tr>` : '';
-    return head + fs.map(f => f.items.map((p, k) => row(p, k === 0, f.items.length)).join('')).join('');
-  }).join('');
+        <td>${p.active ? '<span class="badge b-confirmed">កំពុងលក់</span>' : '<span class="badge b-done">បិទ</span>'}</td></tr>`;
+  let body = '', last = null;
+  rows.forEach((p, i) => {
+    const c = p.category || '';
+    if (cats.length && c !== last) { const n = rows.filter(x => (x.category || '') === c).length; body += `<tr class="grp"><td colspan="9">${e(c || 'ផ្សេងៗ')} <span class="muted small">· ${n} មុខ</span></td></tr>`; last = c; }
+    body += row(p, i);
+  });
   return `<div class="col" style="gap:12px">
     ${flavorBar()}
-    ${A.products.length ? `<div class="tblwrap"><table class="tbl"><thead><tr><th></th><th>ឈ្មោះ / ទំហំ</th><th>តម្លៃទិញ</th><th>តម្លៃធម្មតា</th><th>តម្លៃ Dealer</th><th>ចំណេញ/ឯកតា</th><th>ស្តុក</th><th>ស្ថានភាព</th><th></th></tr></thead><tbody>
+    ${A.products.length ? `<div class="small muted">ចុចលើជួរ ដើម្បីកែ · ▲▼ ឬអូសជួរ ដើម្បីប្តូរលំដាប់ក្នុងហាង</div><div class="tblwrap"><table class="tbl ptbl"><thead><tr><th>#</th><th></th><th>ឈ្មោះ / ទំហំ</th><th>តម្លៃទិញ</th><th>តម្លៃធម្មតា</th><th>តម្លៃ Dealer</th><th>ចំណេញ/ឯកតា</th><th>ស្តុក</th><th>ស្ថានភាព</th></tr></thead><tbody>
       ${body}
     </tbody></table></div>` : '<div class="card empty">មិនទាន់មានផលិតផល</div>'}
   </div>`;
@@ -1764,8 +1791,7 @@ function openProductEditor(id, fromId) {
     <div class="row" style="gap:10px"><label class="f grow"><span>តម្លៃធម្មតា (៛/<span class="pf_u"></span>)</span><input class="in" id="pf_pr" type="number" step="100" min="0" value="${e(p.price_retail)}" required></label>
       <label class="f grow"><span>តម្លៃ Dealer (៛/<span class="pf_u"></span>)</span><input class="in" id="pf_pd" type="number" step="100" min="0" value="${e(p.price_dealer)}" required></label></div>
     <div class="row" style="gap:10px"><label class="f grow"><span>ស្តុក (<span class="pf_u"></span>)</span><input class="in" id="pf_st" type="number" step="1" min="0" value="${e(p.stock)}" required></label>
-      <label class="f grow">ជូនដំណឹងពេលនៅសល់<input class="in" id="pf_low" type="number" step="1" min="0" value="${e(p.low_stock_at)}"></label>
-      <label class="f" style="width:90px">លំដាប់<input class="in" id="pf_sort" type="number" step="1" value="${e(p.sort)}"></label></div>
+      <label class="f grow">ជូនដំណឹងពេលនៅសល់<input class="in" id="pf_low" type="number" step="1" min="0" value="${e(p.low_stock_at)}"></label></div>
     <label class="row" style="gap:8px"><input type="checkbox" id="pf_spice" ${p.has_spice ? 'checked' : ''} style="width:20px;height:20px"> អោយជ្រើសកម្រិតហឹរ</label>
     <label class="row" style="gap:8px"><input type="checkbox" id="pf_flavor" ${p.has_flavor ? 'checked' : ''} style="width:20px;height:20px"> អោយជ្រើសប្រភេទ (${e(flavorsOf(A.settings).map(f => f.name).join(' / ') || '—')})</label>
     <label class="row" style="gap:8px"><input type="checkbox" id="pf_active" ${p.active ? 'checked' : ''} style="width:20px;height:20px"> បង្ហាញក្នុងហាង (កំពុងលក់)</label>
@@ -1796,12 +1822,12 @@ function openProductEditor(id, fromId) {
     };
     $('#pf').onsubmit = async (ev) => {
       ev.preventDefault(); const err = $('#pf_err'); err.textContent = '';
-      const v = { id: p.id, name: $('#pf_name').value.trim(), category: $('#pf_cat').value.trim(), size: $('#pf_size').value.trim(), unit: $('#pf_unit').value.trim(), description: $('#pf_desc').value.trim(), price_cost: Math.max(0, Number($('#pf_cost').value) || 0), price_retail: Number($('#pf_pr').value), price_dealer: Number($('#pf_pd').value), stock: Math.max(0, Math.floor(Number($('#pf_st').value))), low_stock_at: Math.max(0, Math.floor(Number($('#pf_low').value) || 0)), sort: Math.floor(Number($('#pf_sort').value) || 0), has_spice: $('#pf_spice').checked, has_flavor: $('#pf_flavor').checked, active: $('#pf_active').checked };
+      const v = { id: p.id, name: $('#pf_name').value.trim(), category: $('#pf_cat').value.trim(), size: $('#pf_size').value.trim(), unit: $('#pf_unit').value.trim(), description: $('#pf_desc').value.trim(), price_cost: Math.max(0, Number($('#pf_cost').value) || 0), price_retail: Number($('#pf_pr').value), price_dealer: Number($('#pf_pd').value), stock: Math.max(0, Math.floor(Number($('#pf_st').value))), low_stock_at: Math.max(0, Math.floor(Number($('#pf_low').value) || 0)), has_spice: $('#pf_spice').checked, has_flavor: $('#pf_flavor').checked, active: $('#pf_active').checked };
       if (!v.name) { err.textContent = 'សូមបញ្ចូលឈ្មោះ'; return; }
       if (!(v.price_retail >= 0) || !(v.price_dealer >= 0) || $('#pf_pr').value === '' || $('#pf_pd').value === '') { err.textContent = 'សូមបញ្ចូលតម្លៃទាំងពីរ'; return; }
       if (v.price_dealer > v.price_retail && !(await new Promise(r => r(window.confirm(tr('តម្លៃ Dealer ខ្ពស់ជាងតម្លៃធម្មតា។ រក្សាទុកដដែល?')))))) return;
       const b = ev.target.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'កំពុងរក្សាទុក...';
-      try { const up = []; for (const u of pics) up.push(u.startsWith('data:') ? await adminApi.uploadImage(u, 'products') : u); v.image_url = up[0] || ''; v.images = up.slice(1); await adminApi.saveProduct(v); closeModal(); toast('បានរក្សាទុក'); await loadTab(); }
+      try { const up = []; for (const u of pics) up.push(u.startsWith('data:') ? await adminApi.uploadImage(u, 'products') : u); v.image_url = up[0] || ''; v.images = up.slice(1); const r = await adminApi.saveProduct(v); if (src && r && r.id) { const ids = adminOrder().map(x => x.id).filter(x => x !== r.id); ids.splice(ids.indexOf(src.id) + 1, 0, r.id); await adminApi.reorderProducts(ids); } closeModal(); toast('បានរក្សាទុក'); await loadTab(); }
       catch (x) { err.textContent = x.message || String(x); b.disabled = false; b.textContent = 'រក្សាទុក'; }
     };
   });
@@ -1894,7 +1920,29 @@ function bindAdmin() {
   m.querySelectorAll('[data-of]').forEach(b => b.onclick = () => { A.oFilter = b.dataset.of; drawTab(); });
   const os = $('#osearch'); if (os) os.oninput = () => { A.oSearch = os.value; const p = os.selectionStart; drawTab(); const n = $('#osearch'); n.focus(); n.setSelectionRange(p, p); };
   m.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openProductEditor(b.dataset.edit));
-  m.querySelectorAll('[data-addsize]').forEach(b => b.onclick = (ev) => { ev.preventDefault(); openProductEditor('new', b.dataset.addsize); });
+  m.querySelectorAll('[data-addsize]').forEach(b => b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); openProductEditor('new', b.dataset.addsize); });
+  m.querySelectorAll('tr[data-row]').forEach(tr => {
+    const id = Number(tr.dataset.row);
+    tr.onclick = (ev) => { if (ev.target.closest('button,a,input,label,.stepper')) return; openProductEditor(String(id)); };
+    tr.onkeydown = (ev) => { if (ev.key === 'Enter' && ev.target === tr) openProductEditor(String(id)); };
+    tr.ondragstart = (ev) => { A.drag = id; tr.classList.add('dragging'); ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', String(id)); } catch (x) {} };
+    tr.ondragend = () => { A.drag = null; tr.classList.remove('dragging'); m.querySelectorAll('.drop-above,.drop-below').forEach(x => x.classList.remove('drop-above', 'drop-below')); };
+    tr.ondragover = (ev) => {
+      if (A.drag == null || A.drag === id) return;
+      const a = A.products.find(p => p.id === A.drag), b = A.products.find(p => p.id === id);
+      if (!a || !b || (a.category || '') !== (b.category || '')) return;
+      ev.preventDefault(); const below = ev.offsetY > tr.offsetHeight / 2 || (ev.clientY - tr.getBoundingClientRect().top) > tr.offsetHeight / 2;
+      tr.classList.toggle('drop-below', below); tr.classList.toggle('drop-above', !below);
+    };
+    tr.ondragleave = () => tr.classList.remove('drop-above', 'drop-below');
+    tr.ondrop = (ev) => {
+      ev.preventDefault(); const from = A.drag; if (from == null || from === id) return;
+      const rows = adminOrder(), fi = rows.findIndex(p => p.id === from); let ti = rows.findIndex(p => p.id === id);
+      const below = tr.classList.contains('drop-below'); if (below) ti += 1; if (fi < ti) ti -= 1;
+      moveProduct(from, ti);
+    };
+  });
+  m.querySelectorAll('[data-move]').forEach(b => b.onclick = (ev) => { ev.stopPropagation(); const [id, d] = b.dataset.move.split(':').map(Number); const rows = adminOrder(); moveProduct(id, rows.findIndex(p => p.id === id) + d); });
   m.querySelectorAll('[data-fl]').forEach(b => b.onclick = async () => {
     const list = flavorsOf(A.settings).map(f => ({ ...f })); const f = list[Number(b.dataset.fl)]; f.on = !f.on;
     b.disabled = true;
@@ -1903,7 +1951,7 @@ function bindAdmin() {
   const fe = document.getElementById('flEdit'); if (fe) fe.onclick = openFlavorEditor;
   const pt = document.getElementById('pTpl'); if (pt) pt.onclick = () => downloadProductTemplate().catch(x => toast(x.message || String(x)));
   const pi = document.getElementById('pImp'); if (pi) pi.onchange = () => { const f = pi.files[0]; pi.value = ''; if (f) readProductFile(f).catch(x => toast(x.message || String(x))); };
-  m.querySelectorAll('[data-stock]').forEach(b => b.onclick = async () => {
+  m.querySelectorAll('[data-stock]').forEach(b => b.onclick = async (ev) => { ev.stopPropagation();
     const [id, d] = b.dataset.stock.split(':').map(Number); const p = A.products.find(x => x.id === id); const ns = Math.max(0, p.stock + d);
     p.stock = ns; drawTab();
     try { await adminApi.saveProduct({ ...p, stock: ns }); } catch (x) { toast(x.message); await loadTab(); }
