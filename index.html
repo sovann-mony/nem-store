@@ -315,6 +315,11 @@ body.dark .dw{background:var(--card)}
 .ptbl .mv button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}.ptbl .mv button:disabled{opacity:.3;cursor:default}
 .ptbl tr.dragging td{opacity:.4}.ptbl tr.drop-above td{box-shadow:inset 0 3px 0 var(--accent)}.ptbl tr.drop-below td{box-shadow:inset 0 -3px 0 var(--accent)}
 @keyframes movedflash{from{background:color-mix(in srgb,var(--gold) 35%,transparent)}to{background:transparent}}.ptbl tr.moved td{animation:movedflash 1.2s ease}
+.dw-clone+.dw-del{margin-left:0}.dw-del.dw-clone{background:color-mix(in srgb,var(--accent) 12%,var(--bg));color:var(--accent)}.dw-del.dw-clone:hover{background:color-mix(in srgb,var(--accent) 22%,var(--bg))}
+.pcat{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--accent) 6%,var(--bg))}
+.pcat-n{font-weight:800;font-size:14px}.pcat .mv{display:inline-flex;gap:4px;margin-left:auto}
+.pcat .mv button{width:30px;height:26px;border:1px solid var(--line);background:var(--bg);color:var(--hint);border-radius:7px;font-size:10px;padding:0}
+.pcat .mv button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}.pcat .mv button:disabled{opacity:.3;cursor:default}
 .ptiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .ptile{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;text-align:left;color:var(--text);transition:border-color .15s,box-shadow .15s}
 button.ptile:hover{border-color:var(--accent)}.ptile.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
@@ -665,7 +670,7 @@ const WORDS = {
   'ទំហំ': 'Size', 'ឯកតាលក់': 'Selling unit', 'ឯកតា': 'unit', 'ចង្កោម': 'bunch', 'ប្រអប់': 'box', 'គីឡូ': 'kg', 'កញ្ចប់': 'pack', 'ក្រាម': 'g',
   'ផ្សេងៗ': 'Other', 'មុខ': 'items', 'តូច': 'Small', 'ធំ': 'Large', 'គ្រាប់': 'pcs', 'ណែមគ្រាប់': 'Nem rolls', 'ណែមប្រអប់': 'Boxed nem',
   'ណែមអាំង': 'Grilled nem', 'ណែមអន្សម': 'Nem ansom', 'សង្វាក់': 'Sausage', 'បាយក្តាំង': 'Crispy rice', 'ណែម': 'Nem', 'ពី': 'from', 'ដើម': 'pcs',
-  'បន្ថែមទំហំ': 'Add size', 'ទាញយក': 'Download', 'ផ្លាស់ឡើង': 'Move up', 'ផ្លាស់ចុះ': 'Move down', 'ចុចលើជួរ ដើម្បីកែ · ▲▼ ឬអូសជួរ ដើម្បីប្តូរលំដាប់ក្នុងហាង': 'Click a row to edit · ▲▼ or drag a row to change the shop order', 'ប្រភេទណែម': 'Nem types', 'មានលក់': 'Available', 'អោយជ្រើសប្រភេទ': 'Let customers choose the type', 'ផលិតផលអោយជ្រើសប្រភេទ': 'products with a type choice', 'បន្ថែមប្រភេទ': 'Add type', 'សាច់លាត': 'Sach lat', 'ស្លឹកកន្តួត': 'Kantuot leaf', 'អស់ថ្ងៃនេះ': 'sold out today', 'សូមលុប ហើយរើសម្តងទៀត': 'remove it and choose again', 'រូបភាពពេលចាប់ផ្តើម Bot': 'Photo when the bot starts', 'ផ្ញើជាមួយសារស្វាគមន៍ /start': 'sent with the /start welcome', 'ប្រើ Logo វិញ': 'Use the logo', 'រូបដើម': 'Main', 'បន្ថែមរូប': 'Add photo', 'ជ្រើសរូបភាព': 'Choose photo', 'ដាក់ជារូបដើម': 'Make main photo', 'ដករូបចេញ': 'Remove photo', 'រូបមុន': 'Previous photo', 'រូបបន្ទាប់': 'Next photo', 'រូបទី១': 'Photo 1', 'យ៉ាងច្រើន': 'max', 'ដដែល': 'Unchanged', 'គ្មានអ្វីប្តូរ': 'Nothing changed', 'ឯកសារ': 'file', 'នាំចូល': 'Import', 'បាននាំចូល': 'Imported', 'កំពុងនាំចូល': 'Importing', 'ជួរ': 'Row', 'មានបញ្ហា': 'Problems', 'បញ្ហា': 'Problem',
+  'បន្ថែមទំហំ': 'Add size', 'ទាញយក': 'Download', 'ចម្លង': 'Copy', 'ចម្លងផលិតផល': 'Duplicate product', 'ផ្លាស់ឡើង': 'Move up', 'ផ្លាស់ចុះ': 'Move down', 'ចុចលើជួរ ដើម្បីកែ · ▲▼ ឬអូសជួរ ដើម្បីប្តូរលំដាប់ក្នុងហាង': 'Click a row to edit · ▲▼ or drag a row to change the shop order', 'ប្រភេទណែម': 'Nem types', 'មានលក់': 'Available', 'អោយជ្រើសប្រភេទ': 'Let customers choose the type', 'ផលិតផលអោយជ្រើសប្រភេទ': 'products with a type choice', 'បន្ថែមប្រភេទ': 'Add type', 'សាច់លាត': 'Sach lat', 'ស្លឹកកន្តួត': 'Kantuot leaf', 'អស់ថ្ងៃនេះ': 'sold out today', 'សូមលុប ហើយរើសម្តងទៀត': 'remove it and choose again', 'រូបភាពពេលចាប់ផ្តើម Bot': 'Photo when the bot starts', 'ផ្ញើជាមួយសារស្វាគមន៍ /start': 'sent with the /start welcome', 'ប្រើ Logo វិញ': 'Use the logo', 'រូបដើម': 'Main', 'បន្ថែមរូប': 'Add photo', 'ជ្រើសរូបភាព': 'Choose photo', 'ដាក់ជារូបដើម': 'Make main photo', 'ដករូបចេញ': 'Remove photo', 'រូបមុន': 'Previous photo', 'រូបបន្ទាប់': 'Next photo', 'រូបទី១': 'Photo 1', 'យ៉ាងច្រើន': 'max', 'ដដែល': 'Unchanged', 'គ្មានអ្វីប្តូរ': 'Nothing changed', 'ឯកសារ': 'file', 'នាំចូល': 'Import', 'បាននាំចូល': 'Imported', 'កំពុងនាំចូល': 'Importing', 'ជួរ': 'Row', 'មានបញ្ហា': 'Problems', 'បញ្ហា': 'Problem',
   'ខ្វះតម្លៃលក់ ឬតម្លៃ Dealer': 'Missing price or dealer price', 'គ្មានឈ្មោះ': 'No name', 'លេខមិនត្រឹមត្រូវ': 'Invalid number', 'ទិញចូល': 'Cost',
   'សូមកែជួរដែលមានបញ្ហាក្នុងឯកសារ រួច Upload ម្តងទៀត': 'Fix the rows with problems in the file, then upload again',
   'រកមិនឃើញជួរចំណងជើង (ឈ្មោះ, តម្លៃលក់ ...) ក្នុងឯកសារ': 'No header row (name, price ...) found in the file', 'ឯកសារគ្មានផលិតផល': 'The file has no products',
@@ -767,6 +772,7 @@ function compressImage(file, maxDim = 1600, quality = 0.82) {
 }
 const dataUrlToBlob = (d) => { const [h, b] = d.split(','); const bin = atob(b); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: h.match(/data:(.*?);/)[1] }); };
 const icon = {
+  copy: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
   bell: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
   download: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
   qr: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v7M14 20h3"/></svg>',
@@ -1766,6 +1772,15 @@ async function moveProduct(id, to) {
   const tr = document.querySelector(`.prod[data-row="${id}"]`); if (tr) { tr.classList.add('moved'); tr.scrollIntoView({ block: 'nearest' }); }
   try { await adminApi.reorderProducts(rows.map(p => p.id)); } catch (err) { toast(err.message || String(err)); await loadTab(); }
 }
+async function moveCategory(cat, d) {
+  const order = [...catsOf(adminOrder()), ''].filter(c => A.products.some(p => (p.category || '') === c));
+  const i = order.indexOf(cat), j = i + d;
+  if (i < 0 || j < 0 || j >= order.length || order[j] === '' || cat === '') return;
+  [order[i], order[j]] = [order[j], order[i]];
+  const rows = order.flatMap(c => adminOrder().filter(p => (p.category || '') === c));
+  rows.forEach((p, k) => { p.sort = k + 1; }); A.products = rows; drawTab();
+  try { await adminApi.reorderProducts(rows.map(p => p.id)); } catch (x) { toast(x.message || String(x)); await loadTab(); }
+}
 function aProducts() {
   const rows = adminOrder(), cats = catsOf(A.products);
   const isLow = (p) => p.active && p.stock > 0 && p.stock <= p.low_stock_at;
@@ -1778,6 +1793,11 @@ function aProducts() {
   const stockValue = active.reduce((a, p) => a + (p.price_cost || 0) * p.stock, 0);
   const tile = (label, v, cls, f) => `<button class="ptile ${F === f ? 'on' : ''} ${cls}" data-pf="${f}"><span class="pt-l">${label}</span><span class="pt-v">${v}</span></button>`;
   const chips = [['all', 'ទាំងអស់', A.products.length], ...cats.map(c => [c, c, A.products.filter(p => p.category === c).length]), ['low', 'ជិតអស់', A.products.filter(isLow).length], ['out', 'អស់ស្តុក', active.filter(p => p.stock <= 0).length], ['off', 'បិទ', A.products.filter(p => !p.active).length]];
+  // category headers (with ▲▼ to move the whole category) when the full list is shown
+  const catList = [...cats, ''].filter(c => rows.some(p => (p.category || '') === c));
+  const head = (c) => { const k = catList.indexOf(c), movable = F === 'all' && !q && c !== '' && cats.length > 1;
+    return `<div class="pcat"><span class="pcat-n">${e(c || 'ផ្សេងៗ')}</span><span class="small muted">${rows.filter(p => (p.category || '') === c).length} មុខ</span>${movable ? `<span class="mv"><button data-mcat="${e(c)}" data-d="-1" ${k > 0 ? '' : 'disabled'} aria-label="ផ្លាស់ឡើង ${e(c)}">▲</button><button data-mcat="${e(c)}" data-d="1" ${k < catList.length - 1 && catList[k + 1] !== '' ? '' : 'disabled'} aria-label="ផ្លាស់ចុះ ${e(c)}">▼</button></span>` : ''}</div>`; };
+  const withHeads = (list) => { if (cats.length < 1 || F !== 'all' || q) return list.map(row).join(''); let out = '', last = null; for (const p of list) { const c = p.category || ''; if (c !== last) { out += head(c); last = c; } out += row(p); } return out; };
   const row = (p) => { const i = rows.indexOf(p);
     return `<div class="prod ${p.active ? '' : 'off'}" data-row="${p.id}" ${canMove ? 'draggable="true"' : ''} tabindex="0" role="button" aria-label="${e(fullName(p))}">
       <div class="p-ord">${canMove ? '<span class="grip" aria-hidden="true">⋮⋮</span>' : ''}<b>${i + 1}</b>${canMove ? `<span class="mv"><button data-move="${p.id}:-1" ${sameCat(rows[i - 1], p) ? '' : 'disabled'} aria-label="ផ្លាស់ឡើង ${e(fullName(p))}">▲</button><button data-move="${p.id}:1" ${sameCat(rows[i + 1], p) ? '' : 'disabled'} aria-label="ផ្លាស់ចុះ ${e(fullName(p))}">▼</button></span>` : ''}</div>
@@ -1795,7 +1815,7 @@ function aProducts() {
     <div class="card plist">
       <div class="ptools"><label class="search" style="margin:0;flex:1 1 260px">${icon.search}<input id="psearch" placeholder="ស្វែងរកឈ្មោះ ទំហំ ប្រភេទ..." value="${e(A.pQ || '')}" aria-label="ស្វែងរកផលិតផល"></label>
         <div class="row wrap" style="gap:6px">${chips.map(([k, l, n]) => `<button class="chip ${F === k ? 'on' : ''}" data-pf="${e(k)}">${e(l)} ${n}</button>`).join('')}</div></div>
-      ${shown.length ? `<div class="phead"><span>#</span><span></span><span>ផលិតផល</span><span>តម្លៃលក់ / Dealer</span><span>ចំណេញ</span><span>ស្តុក</span><span>លក់</span></div>${shown.map(row).join('')}` : `<div class="empty">${A.products.length ? 'រកមិនឃើញ' : 'មិនទាន់មានផលិតផល'}</div>`}
+      ${shown.length ? `<div class="phead"><span>#</span><span></span><span>ផលិតផល</span><span>តម្លៃលក់ / Dealer</span><span>ចំណេញ</span><span>ស្តុក</span><span>លក់</span></div>${withHeads(shown)}` : `<div class="empty">${A.products.length ? 'រកមិនឃើញ' : 'មិនទាន់មានផលិតផល'}</div>`}
     </div>
   </div>`;
 }
@@ -1919,14 +1939,15 @@ function showImportPreview(all, fname) {
   });
 }
 
-function openProductEditor(id, fromId) {
+function openProductEditor(id, fromId, mode) {
   const src = fromId ? A.products.find(x => x.id === Number(fromId)) : null;
-  const p = src ? { category: src.category || '', name: src.name, size: '', unit: src.unit || '', description: src.description || '', image_url: src.image_url || '', images: [...(src.images || [])], has_flavor: src.has_flavor, price_cost: '', price_retail: '', price_dealer: '', stock: 0, low_stock_at: src.low_stock_at, has_spice: src.has_spice, active: true, sort: src.sort }
+  const clone = !!src && mode === 'clone';
+  const p = clone ? { ...src, id: undefined, images: [...(src.images || [])], stock: 0 } : src ? { category: src.category || '', name: src.name, size: '', unit: src.unit || '', description: src.description || '', image_url: src.image_url || '', images: [...(src.images || [])], has_flavor: src.has_flavor, price_cost: '', price_retail: '', price_dealer: '', stock: 0, low_stock_at: src.low_stock_at, has_spice: src.has_spice, active: true, sort: src.sort }
     : id === 'new' ? { category: '', name: '', size: '', unit: '', description: '', image_url: '', price_cost: '', price_retail: '', price_dealer: '', stock: 0, low_stock_at: 10, has_spice: true, active: true, sort: (A.products.length + 1) } : { ...A.products.find(x => x.id === Number(id)) };
   const uniq = (k, base) => [...new Set([...base, ...A.products.map(x => x[k]).filter(Boolean)])];
   const dl = (idd, arr) => `<datalist id="${idd}">${arr.map(v => `<option value="${e(v)}">`).join('')}</datalist>`;
   let pics = [p.image_url, ...(p.images || [])].filter(Boolean); // first = main photo
-  openModal(src ? 'បន្ថែមទំហំ · ' + src.name : id === 'new' ? 'បន្ថែមផលិតផល' : 'កែផលិតផល', s => { s.innerHTML = `<form id="pf" class="col" style="gap:12px">
+  openModal(clone ? 'ចម្លង · ' + fullName(src) : src ? 'បន្ថែមទំហំ · ' + src.name : id === 'new' ? 'បន្ថែមផលិតផល' : 'កែផលិតផល', s => { s.innerHTML = `<form id="pf" class="col" style="gap:12px">
     <div class="col" style="gap:6px"><span class="bold">រូបភាព</span><div class="pgrid" id="pf_pics"></div>
       <input type="file" id="pf_file" accept="image/*" multiple class="hidden"></div>
     <div class="row" style="gap:10px"><label class="f grow">ប្រភេទ<input class="in" id="pf_cat" list="dl_cat" value="${e(p.category || '')}" placeholder="ណែម"></label>
@@ -1952,6 +1973,7 @@ function openProductEditor(id, fromId) {
     const showMargin = () => { const c = Number($('#pf_cost').value) || 0, pr = Number($('#pf_pr').value) || 0, pd = Number($('#pf_pd').value) || 0, el = $('#pf_margin');
       el.innerHTML = c > 0 && pr > 0 ? `<span>ចំណេញ/ឯកតា</span><b class="${pr - c >= 0 ? 'pos' : 'neg'}">${money(pr - c)}</b><span class="muted">(${Math.round((pr - c) / pr * 100)}%)</span>${pd > 0 ? `<span>· Dealer</span><b class="${pd - c >= 0 ? 'pos' : 'neg'}">${money(pd - c)}</b>` : ''}` : ''; };
     ['#pf_cost', '#pf_pr', '#pf_pd'].forEach(q => $(q).addEventListener('input', showMargin)); showMargin();
+    if (p.id) { const cl = headDelete('pf_clone', 'ចម្លងផលិតផល'); cl.className = 'dw-del dw-clone'; cl.innerHTML = icon.copy; cl.onclick = () => { closeModal(); setTimeout(() => openProductEditor('new', p.id, 'clone'), 260); }; }
     const del = p.id ? headDelete('pf_del', 'លុបផលិតផល') : null; if (del) del.onclick = async () => {
       if (!(await confirmBox('លុប ' + fullName(p) + '?', 'ស្តុក ' + p.stock + ' ' + unitOf(p) + ' ក៏នឹងត្រូវលុបដែរ។ ការបញ្ជាទិញចាស់ៗនៅដដែល។', 'លុប', true))) return;
       try { await adminApi.deleteProduct(p.id); closeModal(); toast('បានលុប'); A.stats = null; await loadTab(); } catch (x) { toast(x.message || String(x)); }
@@ -2106,6 +2128,7 @@ function bindAdmin() {
   m.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openProductEditor(b.dataset.edit));
   m.querySelectorAll('[data-addsize]').forEach(b => b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); openProductEditor('new', b.dataset.addsize); });
   m.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { A.pF = b.dataset.pf; drawTab(); });
+  m.querySelectorAll('[data-mcat]').forEach(b => b.onclick = (ev) => { ev.stopPropagation(); moveCategory(b.dataset.mcat, Number(b.dataset.d)); });
   const ps = document.getElementById('psearch'); if (ps) ps.oninput = () => { A.pQ = ps.value; const p = ps.selectionStart; drawTab(); const n = document.getElementById('psearch'); n.focus(); n.setSelectionRange(p, p); };
   m.querySelectorAll('[data-active]').forEach(b => { b.onclick = (ev) => ev.stopPropagation(); b.onchange = async () => {
     const p = A.products.find(x => x.id === Number(b.dataset.active)); p.active = b.checked; drawTab();
