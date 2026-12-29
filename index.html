@@ -409,11 +409,11 @@ label.f{font-size:12.5px;font-weight:600;color:var(--hint)}
 .tbl tbody tr:nth-child(even) td{background:none}
 .tbl tbody tr:hover td{background:color-mix(in srgb,var(--accent) 5%,var(--bg))}
 .paynow{font-size:14px;color:var(--hint)}.paynow b{color:var(--text);font-size:20px;margin-left:4px}
-#stf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:1100px;align-items:start}
-#stf>button[type=submit]{grid-column:1/-1;justify-self:start}
+#stf{display:block;column-count:2;column-gap:14px;max-width:1100px}#stf>.card{break-inside:avoid;margin:0 0 14px;display:flex}
+#stf>.savebar{column-span:all;position:sticky;bottom:0;z-index:5;padding:10px 0 4px;background:linear-gradient(to top,var(--canvas,var(--bg)) 70%,transparent)}
 #st_qr{border:1.5px dashed var(--line);background:var(--card)!important}
 .shop .content{background:var(--canvas);min-height:100vh}
-@media(max-width:900px){#stf{grid-template-columns:1fr}}
+@media(max-width:900px){#stf{column-count:1}}@media(max-width:767px){#stf>.savebar{bottom:calc(64px + env(safe-area-inset-bottom))}#stf>.savebar .btn{width:100%}}
 @media(max-width:767px){.page-hero h2,.dash-hero h2{font-size:19px}.page-hero h2 .pic2,.dash-hero h2 .pic2{width:34px;height:34px;border-radius:10px}.page-hero .sub,.dash-hero .sub{margin-left:46px}}
 </style>
 </head>
@@ -2076,21 +2076,21 @@ function aSettings() {
       <label class="swrow"><span><b>COD សម្រាប់ Dealer ផងដែរ</b></span><input type="checkbox" class="sw" id="st_pcd" ${on(s.cod_dealer, false) ? 'checked' : ''}></label>
     </div>
     <div class="card col" style="gap:12px"><div class="dw-sec">KHQR សម្រាប់ទទួលប្រាក់</div>
-      <div class="row wrap"><div class="pic" id="st_qr" style="width:140px;height:140px;border-radius:12px;background:#fff">${khqr ? `<img src="${e(khqr)}" alt="KHQR" style="object-fit:contain">` : 'គ្មាន KHQR'}</div>
+      <div class="row wrap"><div class="pic" id="st_qr" style="width:110px;height:110px;border-radius:12px;background:#fff">${khqr ? `<img src="${e(khqr)}" alt="KHQR" style="object-fit:contain">` : 'គ្មាន KHQR'}</div>
         <div class="col"><label class="btn sm ghost" for="st_file" style="cursor:pointer">ដាក់រូប KHQR</label><input type="file" id="st_file" accept="image/*" class="hidden"></div></div>
       <label class="f">ឈ្មោះគណនី<input class="in" id="st_acc" value="${e(s.khqr_account_name || '')}"></label>
     </div>
     <div class="card col" style="gap:12px"><div class="dw-sec">Telegram Bot</div>
       <div class="lrow" style="border:0;padding:0"><span class="grow">ប៊ូតុងបើកហាង ពេលអតិថិជនចុច /start</span><span class="badge b-cancelled" id="botState" style="text-decoration:none">កំពុងពិនិត្យ...</span></div>
       <div class="col" style="gap:6px"><span class="bold">រូបភាពពេលចាប់ផ្តើម Bot</span>
-        <div class="row wrap" style="gap:10px;align-items:flex-end"><div class="pthumb" id="st_wel" style="width:150px;aspect-ratio:auto;height:150px"></div>
+        <div class="row wrap" style="gap:10px;align-items:flex-end"><div class="pthumb" id="st_wel" style="width:96px;aspect-ratio:auto;height:96px"></div>
           <div class="col" style="gap:6px"><label class="btn sm ghost" for="st_wfile" style="cursor:pointer">ជ្រើសរូបភាព</label><input type="file" id="st_wfile" accept="image/*" class="hidden"><button type="button" class="btn sm ghost hidden" id="st_wel_reset">ប្រើ Logo វិញ</button></div></div></div>
       <button type="button" class="btn sm" id="connectBot" style="align-self:flex-start">${icon.refresh.replace('<svg', '<svg width="15" height="15"')} ភ្ជាប់ Bot</button>
       <div class="dw-sec" style="margin-top:6px">ការជូនដំណឹង</div>
       <label class="f">Telegram chat id របស់ Admin / ក្រុម<input class="in" id="st_chat" value="${e(s.admin_chat_id || '')}" placeholder="ឧ. -1001234567890"></label>
       <button type="button" class="btn sm gold" id="testAlert" style="align-self:flex-start">🔔 ផ្ញើការជូនដំណឹងសាកល្បង</button>
     </div>
-    <button class="btn" type="submit" style="align-self:flex-start;padding:11px 28px">រក្សាទុក</button>
+    <div class="savebar"><button class="btn" type="submit" style="padding:11px 28px">រក្សាទុក</button></div>
   </form>`;
 }
 
