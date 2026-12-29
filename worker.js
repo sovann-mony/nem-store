@@ -61,6 +61,8 @@ const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 // prices are whole riel
 const money = (n) => Math.round(Number(n || 0)).toLocaleString('en-US') + '៛';
 const r2 = (n) => Math.round(Number(n));
+const DEFAULT_FLAVORS = [{ name: 'សាច់លាត', on: true }, { name: 'ស្លឹកកន្តួត', on: true }];
+const flavorList = (v) => { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a.filter((f) => f && typeof f.name === 'string' && f.name.trim()).map((f) => ({ name: f.name.trim().slice(0, 40), on: !!f.on })) : []; } catch (e) { return []; } };
 const MAX_PHOTOS = 8;
 const photoList = (v) => { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a.filter((x) => typeof x === 'string') : []; } catch (e) { return []; } };
 const cleanPhotos = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && /^https?:\/\//.test(x) && x.length <= 500).slice(0, MAX_PHOTOS) : null);
@@ -195,6 +197,8 @@ async function upgrade(env) {
   if (!cols.includes('shop_url')) await add('ALTER TABLE settings ADD COLUMN shop_url TEXT');
   // photo sent with the /start welcome (empty = the shop logo)
   if (!cols.includes('welcome_image_url')) await add('ALTER TABLE settings ADD COLUMN welcome_image_url TEXT');
+  // nem types customers choose from (same price, shared stock); the admin turns each on or off
+  if (!cols.includes('flavors')) await add(`ALTER TABLE settings ADD COLUMN flavors TEXT NOT NULL DEFAULT '${JSON.stringify(DEFAULT_FLAVORS)}'`);
   if (!cols.includes('currency')) await add("ALTER TABLE settings ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD'");
   const ccols = (await DB.prepare('PRAGMA table_info(customers)').all()).results.map((c) => c.name);
   if (!ccols.includes('is_admin')) await add('ALTER TABLE customers ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0');
@@ -206,7 +210,9 @@ async function upgrade(env) {
   if (!pcols.includes('unit')) await add("ALTER TABLE products ADD COLUMN unit TEXT NOT NULL DEFAULT ''");
   // extra photos for the product gallery, a JSON list of picture links (the main photo stays in image_url)
   if (!pcols.includes('images')) await add("ALTER TABLE products ADD COLUMN images TEXT NOT NULL DEFAULT '[]'");
+  if (!pcols.includes('has_flavor')) await add('ALTER TABLE products ADD COLUMN has_flavor INTEGER NOT NULL DEFAULT 0');
   const icols = (await DB.prepare('PRAGMA table_info(order_items)').all()).results.map((c) => c.name);
+  if (!icols.includes('flavor')) await add('ALTER TABLE order_items ADD COLUMN flavor TEXT');
   if (!icols.includes('unit_cost')) await add('ALTER TABLE order_items ADD COLUMN unit_cost REAL');
   const s = await DB.prepare('SELECT currency FROM settings WHERE id = 1').first();
   if (!s || s.currency !== 'USD') return;
@@ -282,10 +288,11 @@ async function shop(req, env, url) {
   if (action === 'catalog') {
     const c = await ensureCustomer();
     const dealer = c.dealer_status === 'approved';
-    const { results } = await DB.prepare('SELECT id, name, category, size, unit, description, image_url, images, price_retail, price_dealer, stock, has_spice FROM products WHERE active = 1 ORDER BY sort, id').all();
+    const { results } = await DB.prepare('SELECT id, name, category, size, unit, description, image_url, images, price_retail, price_dealer, stock, has_spice, has_flavor FROM products WHERE active = 1 ORDER BY sort, id').all();
+    const fl = await DB.prepare('SELECT flavors FROM settings WHERE id = 1').first();
     return json({
-      dealer,
-      products: results.map((p) => ({ id: p.id, name: p.name, category: p.category || '', size: p.size || '', unit: p.unit || '', description: p.description, image_url: p.image_url, images: photoList(p.images), has_spice: !!p.has_spice, stock: p.stock, price: Number(dealer ? p.price_dealer : p.price_retail), price_retail: Number(p.price_retail) })),
+      dealer, flavors: flavorList(fl && fl.flavors).filter((f) => f.on).map((f) => f.name),
+      products: results.map((p) => ({ id: p.id, name: p.name, category: p.category || '', size: p.size || '', unit: p.unit || '', description: p.description, image_url: p.image_url, images: photoList(p.images), has_spice: !!p.has_spice, has_flavor: !!p.has_flavor, stock: p.stock, price: Number(dealer ? p.price_dealer : p.price_retail), price_retail: Number(p.price_retail) })),
     });
   }
 
@@ -324,9 +331,11 @@ async function shop(req, env, url) {
     for (const i of raw) {
       const pid = Number(i.product_id), qty = Math.floor(Number(i.qty));
       const spice = ['none', 'mild', 'hot'].includes(i.spice) ? i.spice : null;
+      const flavor = typeof i.flavor === 'string' ? i.flavor.trim().slice(0, 40) : null;
       if (!Number.isInteger(pid) || !(qty >= 1 && qty <= 10000)) return fail('ចំនួនមិនត្រឹមត្រូវ');
-      lines.push({ pid, qty, spice });
+      lines.push({ pid, qty, spice, flavor });
     }
+    const flavorsOn = flavorList(s.flavors).filter((f) => f.on).map((f) => f.name);
     const ids = [...new Set(lines.map((l) => l.pid))];
     const { results: prods } = await DB.prepare(`SELECT * FROM products WHERE active = 1 AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
     const byId = Object.fromEntries(prods.map((p) => [p.id, p]));
@@ -334,6 +343,10 @@ async function shop(req, env, url) {
     for (const l of lines) {
       const p = byId[l.pid];
       if (!p) return fail('មានផលិតផលខ្លះលែងលក់ហើយ សូមពិនិត្យកន្ត្រកម្តងទៀត');
+      if (p.has_flavor && flavorsOn.length) {
+        if (!l.flavor) l.flavor = flavorsOn[0];
+        else if (!flavorsOn.includes(l.flavor)) return fail(`${fullName(p)}: ប្រភេទ «${l.flavor}» អស់ហើយថ្ងៃនេះ សូមប្តូរនៅក្នុងកន្ត្រក`);
+      } else l.flavor = null;
       need[l.pid] = (need[l.pid] || 0) + l.qty;
     }
     for (const [pid, q] of Object.entries(need)) {
@@ -358,7 +371,7 @@ async function shop(req, env, url) {
       DB.prepare("INSERT INTO orders (id, tg_user_id, price_type, payment_status, slip_image_id, name, phone, address, note, subtotal, delivery_fee, total, created_at, updated_at) VALUES (?, ?, ?, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(orderId, uid, dealer ? 'dealer' : 'retail', slipId, name, phone, address, note || null, subtotal, fee, total, now, now),
       ...Object.entries(need).map(([pid, q]) => DB.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').bind(q, Number(pid))),
-      ...priced.map((l) => DB.prepare('INSERT INTO order_items (order_id, product_id, name, spice, qty, unit_price, line_total, unit_cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(orderId, l.pid, l.name, l.spice, l.qty, l.unit, l.total, l.cost)),
+      ...priced.map((l) => DB.prepare('INSERT INTO order_items (order_id, product_id, name, spice, flavor, qty, unit_price, line_total, unit_cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(orderId, l.pid, l.name, l.spice, l.flavor, l.qty, l.unit, l.total, l.cost)),
       DB.prepare('UPDATE customers SET name = ?, phone = ?, address = ?, updated_at = ? WHERE tg_user_id = ?').bind(name, phone, address, now, uid),
     ];
     try { await DB.batch(stmts); }
@@ -369,7 +382,7 @@ async function shop(req, env, url) {
     const o = await DB.prepare('SELECT order_no FROM orders WHERE id = ?').bind(orderId).first();
     const msg = [
       `🛒 <b>ការបញ្ជាទិញថ្មី #${o.order_no}</b>${dealer ? ' · 🤝 Dealer' : ''}`, ``,
-      ...priced.map((l) => `• ${esc(l.name)}${l.spice ? ` (${SPICE[l.spice]})` : ''} × ${l.qty} = ${money(l.total)}`), ``,
+      ...priced.map((l) => `• ${esc(l.name)}${l.flavor || l.spice ? ` (${[l.flavor && esc(l.flavor), l.spice && SPICE[l.spice]].filter(Boolean).join(', ')})` : ''} × ${l.qty} = ${money(l.total)}`), ``,
       `💵 សរុប: <b>${money(total)}</b> · 🧾 បានផ្ញើបង្កាន់ដៃ សូមពិនិត្យ`,
       `👤 ${esc(name)}${who}`, `📞 ${esc(phone)}`, `📍 ${esc(address)}`, ...(note ? [`📝 ${esc(note)}`] : []),
     ].join('\n');
@@ -412,7 +425,7 @@ async function attachItems(DB, orders) {
   const items = [];
   for (let i = 0; i < ids.length; i += 90) { // stay under D1's bound-parameter limit
     const chunk = ids.slice(i, i + 90);
-    const { results } = await DB.prepare(`SELECT order_id, product_id, name, spice, qty, unit_price, line_total FROM order_items WHERE order_id IN (${chunk.map(() => '?').join(',')}) ORDER BY id`).bind(...chunk).all();
+    const { results } = await DB.prepare(`SELECT order_id, product_id, name, spice, flavor, qty, unit_price, line_total, unit_cost FROM order_items WHERE order_id IN (${chunk.map(() => '?').join(',')}) ORDER BY id`).bind(...chunk).all();
     items.push(...results);
   }
   const by = {};
@@ -607,7 +620,7 @@ async function admin(req, env, url) {
 
   if (path === 'products' && req.method === 'GET') {
     const { results } = await DB.prepare('SELECT * FROM products ORDER BY sort, id').all();
-    return json({ products: results.map((p) => ({ ...p, images: photoList(p.images), has_spice: !!p.has_spice, active: !!p.active })) });
+    return json({ products: results.map((p) => ({ ...p, images: photoList(p.images), has_spice: !!p.has_spice, has_flavor: !!p.has_flavor, active: !!p.active })) });
   }
   // bulk add / update from the Excel or CSV template. Blank cells on an existing product keep what it has.
   if (path === 'products/import' && req.method === 'POST') {
@@ -630,12 +643,12 @@ async function admin(req, env, url) {
       if (id && !ids.has(id)) return fail(at + `រកមិនឃើញផលិតផល id ${id}`);
       const desc = str(r.description, 500) || null;
       if (id) {
-        stmts.push(DB.prepare('UPDATE products SET name=?, category=?, size=?, unit=?, description=COALESCE(?, description), price_retail=?, price_dealer=?, price_cost=COALESCE(?, price_cost), stock=COALESCE(?, stock), low_stock_at=COALESCE(?, low_stock_at), has_spice=COALESCE(?, has_spice), active=COALESCE(?, active) WHERE id = ?')
-          .bind(name, str(r.category, 60), str(r.size, 60), str(r.unit, 30), desc, r2(pr), r2(pd), pc === null ? null : r2(pc), st === null ? null : Math.floor(st), lo === null ? null : Math.floor(lo), yes(r.has_spice), yes(r.active), id));
+        stmts.push(DB.prepare('UPDATE products SET name=?, category=?, size=?, unit=?, description=COALESCE(?, description), price_retail=?, price_dealer=?, price_cost=COALESCE(?, price_cost), stock=COALESCE(?, stock), low_stock_at=COALESCE(?, low_stock_at), has_spice=COALESCE(?, has_spice), active=COALESCE(?, active), has_flavor=COALESCE(?, has_flavor) WHERE id = ?')
+          .bind(name, str(r.category, 60), str(r.size, 60), str(r.unit, 30), desc, r2(pr), r2(pd), pc === null ? null : r2(pc), st === null ? null : Math.floor(st), lo === null ? null : Math.floor(lo), yes(r.has_spice), yes(r.active), yes(r.has_flavor), id));
         updated++;
       } else {
-        stmts.push(DB.prepare('INSERT INTO products (name, category, size, unit, description, price_retail, price_dealer, price_cost, stock, low_stock_at, has_spice, active, sort) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-          .bind(name, str(r.category, 60), str(r.size, 60), str(r.unit, 30), desc, r2(pr), r2(pd), r2(pc || 0), Math.floor(st || 0), lo === null ? 10 : Math.floor(lo), yes(r.has_spice) ?? 1, yes(r.active) ?? 1, ++sort));
+        stmts.push(DB.prepare('INSERT INTO products (name, category, size, unit, description, price_retail, price_dealer, price_cost, stock, low_stock_at, has_spice, active, sort, has_flavor) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+          .bind(name, str(r.category, 60), str(r.size, 60), str(r.unit, 30), desc, r2(pr), r2(pd), r2(pc || 0), Math.floor(st || 0), lo === null ? 10 : Math.floor(lo), yes(r.has_spice) ?? 1, yes(r.active) ?? 1, ++sort, yes(r.has_flavor) ?? 0));
         created++;
       }
     }
@@ -655,9 +668,9 @@ async function admin(req, env, url) {
     if (body.id) {
       const old = await DB.prepare('SELECT image_url, images FROM products WHERE id = ?').bind(Number(body.id)).first();
       if (!old) return fail('Not found', 404);
-      await DB.prepare('UPDATE products SET name=?, description=?, image_url=?, price_retail=?, price_dealer=?, stock=?, low_stock_at=?, has_spice=?, active=?, sort=?, price_cost=?, category=?, size=?, unit=?, images=COALESCE(?, images) WHERE id = ?').bind(...v, photos ? JSON.stringify(photos) : null, Number(body.id)).run();
+      await DB.prepare('UPDATE products SET name=?, description=?, image_url=?, price_retail=?, price_dealer=?, stock=?, low_stock_at=?, has_spice=?, active=?, sort=?, price_cost=?, category=?, size=?, unit=?, images=COALESCE(?, images), has_flavor=COALESCE(?, has_flavor) WHERE id = ?').bind(...v, photos ? JSON.stringify(photos) : null, 'has_flavor' in body ? (body.has_flavor ? 1 : 0) : null, Number(body.id)).run();
       await dropUnusedImages(DB, [old.image_url, ...photoList(old.images)]);
-    } else await DB.prepare('INSERT INTO products (name, description, image_url, price_retail, price_dealer, stock, low_stock_at, has_spice, active, sort, price_cost, category, size, unit, images) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...v, JSON.stringify(photos || [])).run();
+    } else await DB.prepare('INSERT INTO products (name, description, image_url, price_retail, price_dealer, stock, low_stock_at, has_spice, active, sort, price_cost, category, size, unit, images, has_flavor) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...v, JSON.stringify(photos || []), body.has_flavor ? 1 : 0).run();
     return json({ ok: true });
   }
 
@@ -721,6 +734,13 @@ async function admin(req, env, url) {
     return json({ ok: true });
   }
 
+  if (path === 'settings/flavors' && req.method === 'POST') {
+    const list = Array.isArray(body.flavors) ? body.flavors : [];
+    const clean = [], seen = new Set();
+    for (const f of list.slice(0, 10)) { const n = str(f && f.name, 40); if (n && !seen.has(n)) { seen.add(n); clean.push({ name: n, on: !!f.on }); } }
+    await DB.prepare('UPDATE settings SET flavors = ?, updated_at = ? WHERE id = 1').bind(JSON.stringify(clean), nowIso()).run();
+    return json({ ok: true, flavors: clean });
+  }
   if (path === 'settings' && req.method === 'GET') return json({ settings: await DB.prepare('SELECT * FROM settings WHERE id = 1').first() });
   if (path === 'settings' && req.method === 'POST') {
     const before = await DB.prepare('SELECT khqr_image_url, welcome_image_url FROM settings WHERE id = 1').first() || {};
