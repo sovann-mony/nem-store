@@ -593,6 +593,39 @@ async function admin(req, env, url) {
     const { results } = await DB.prepare('SELECT * FROM products ORDER BY sort, id').all();
     return json({ products: results.map((p) => ({ ...p, has_spice: !!p.has_spice, active: !!p.active })) });
   }
+  // bulk add / update from the Excel or CSV template. Blank cells on an existing product keep what it has.
+  if (path === 'products/import' && req.method === 'POST') {
+    const rows = Array.isArray(body.rows) ? body.rows : [];
+    if (!rows.length) return fail('ឯកសារគ្មានផលិតផល');
+    if (rows.length > 500) return fail('យ៉ាងច្រើន ៥០០ ជួរក្នុងមួយដង');
+    const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+    const yes = (v) => (v === null || v === undefined || v === '' ? null : v ? 1 : 0);
+    const { results: have } = await DB.prepare('SELECT id FROM products').all();
+    const ids = new Set(have.map((x) => x.id));
+    let sort = (await DB.prepare('SELECT COALESCE(MAX(sort),0) m FROM products').first()).m;
+    const stmts = []; let created = 0, updated = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i] || {}, at = `ជួរ ${r.line || i + 2}: `;
+      const name = str(r.name, 100), pr = num(r.price_retail), pd = num(r.price_dealer), pc = num(r.price_cost), st = num(r.stock), lo = num(r.low_stock_at);
+      if (!name) return fail(at + 'គ្មានឈ្មោះ');
+      if (pr === null || pd === null || !(pr >= 0) || !(pd >= 0)) return fail(at + 'សូមបញ្ចូលតម្លៃលក់ និងតម្លៃ Dealer');
+      if ((pc !== null && !(pc >= 0)) || (st !== null && !(st >= 0)) || (lo !== null && !(lo >= 0))) return fail(at + 'លេខមិនត្រឹមត្រូវ');
+      const id = r.id ? Number(r.id) : null;
+      if (id && !ids.has(id)) return fail(at + `រកមិនឃើញផលិតផល id ${id}`);
+      const desc = str(r.description, 500) || null;
+      if (id) {
+        stmts.push(DB.prepare('UPDATE products SET name=?, category=?, size=?, unit=?, description=COALESCE(?, description), price_retail=?, price_dealer=?, price_cost=COALESCE(?, price_cost), stock=COALESCE(?, stock), low_stock_at=COALESCE(?, low_stock_at), has_spice=COALESCE(?, has_spice), active=COALESCE(?, active) WHERE id = ?')
+          .bind(name, str(r.category, 60), str(r.size, 60), str(r.unit, 30), desc, r2(pr), r2(pd), pc === null ? null : r2(pc), st === null ? null : Math.floor(st), lo === null ? null : Math.floor(lo), yes(r.has_spice), yes(r.active), id));
+        updated++;
+      } else {
+        stmts.push(DB.prepare('INSERT INTO products (name, category, size, unit, description, price_retail, price_dealer, price_cost, stock, low_stock_at, has_spice, active, sort) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+          .bind(name, str(r.category, 60), str(r.size, 60), str(r.unit, 30), desc, r2(pr), r2(pd), r2(pc || 0), Math.floor(st || 0), lo === null ? 10 : Math.floor(lo), yes(r.has_spice) ?? 1, yes(r.active) ?? 1, ++sort));
+        created++;
+      }
+    }
+    await DB.batch(stmts);
+    return json({ ok: true, created, updated });
+  }
   if (path === 'products' && req.method === 'POST') {
     const name = str(body.name, 100);
     const pr = Number(body.price_retail), pd = Number(body.price_dealer);

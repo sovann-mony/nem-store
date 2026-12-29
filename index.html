@@ -285,6 +285,7 @@ body.dark .dw{background:var(--card)}
 .szb:disabled{opacity:.45;text-decoration:line-through}
 .tbl tr.grp td{background:var(--card);font-weight:800;font-size:13px;padding:8px 12px}
 .badge.b-size{background:var(--sand);color:var(--sand-dk)}
+.tbl.imp td,.tbl.imp th{padding:7px 8px;font-size:12.5px}.tbl.imp tr.bad td{background:color-mix(in srgb,var(--danger) 8%,transparent)}.tbl.imp .chg{font-weight:800;color:var(--accent)}
 .pcard:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(16,24,40,.1)}
 body.dark .pcard{background:var(--card);box-shadow:none}
 .pcard .pic{width:100%;aspect-ratio:4/3;border-radius:9px}
@@ -575,7 +576,11 @@ const WORDS = {
   'ទំហំ': 'Size', 'ឯកតាលក់': 'Selling unit', 'ឯកតា': 'unit', 'ចង្កោម': 'bunch', 'ប្រអប់': 'box', 'គីឡូ': 'kg', 'កញ្ចប់': 'pack', 'ក្រាម': 'g',
   'ផ្សេងៗ': 'Other', 'មុខ': 'items', 'តូច': 'Small', 'ធំ': 'Large', 'គ្រាប់': 'pcs', 'ណែមគ្រាប់': 'Nem rolls', 'ណែមប្រអប់': 'Boxed nem',
   'ណែមអាំង': 'Grilled nem', 'ណែមអន្សម': 'Nem ansom', 'សង្វាក់': 'Sausage', 'បាយក្តាំង': 'Crispy rice', 'ណែម': 'Nem', 'ពី': 'from', 'ដើម': 'pcs',
-  'បន្ថែមទំហំ': 'Add size', 'តាម': 'by', 'ពី': 'from', 'ម្តងទៀត': 'again',
+  'បន្ថែមទំហំ': 'Add size', 'ទាញយក': 'Download', 'ដដែល': 'Unchanged', 'គ្មានអ្វីប្តូរ': 'Nothing changed', 'ឯកសារ': 'file', 'នាំចូល': 'Import', 'បាននាំចូល': 'Imported', 'កំពុងនាំចូល': 'Importing', 'ជួរ': 'Row', 'មានបញ្ហា': 'Problems', 'បញ្ហា': 'Problem',
+  'ខ្វះតម្លៃលក់ ឬតម្លៃ Dealer': 'Missing price or dealer price', 'គ្មានឈ្មោះ': 'No name', 'លេខមិនត្រឹមត្រូវ': 'Invalid number', 'ទិញចូល': 'Cost',
+  'សូមកែជួរដែលមានបញ្ហាក្នុងឯកសារ រួច Upload ម្តងទៀត': 'Fix the rows with problems in the file, then upload again',
+  'រកមិនឃើញជួរចំណងជើង (ឈ្មោះ, តម្លៃលក់ ...) ក្នុងឯកសារ': 'No header row (name, price ...) found in the file', 'ឯកសារគ្មានផលិតផល': 'The file has no products',
+  'ឯកសារធំពេក (យ៉ាងច្រើន 5MB)': 'File too large (max 5MB)', 'បើកកម្មវិធី Excel មិនបាន សូមព្យាយាមម្តងទៀត': 'Could not load the Excel reader, please try again', 'តាម': 'by', 'ពី': 'from', 'ម្តងទៀត': 'again',
   'រង់ចាំ': 'waiting', 'សូមប្តូរពាក្យសម្ងាត់ពីគេហទំព័រ': 'Please change the password on the website', 'ត្រឡប់ទៅហាង': 'Back to shop',
   'ប្រាក់ចំណេញខែនេះ': 'Profit this month', 'អត្រាចំណេញ': 'margin', 'ថ្ងៃនេះ': 'today', 'ផលិតផលមិនទាន់មានតម្លៃទិញ': 'products without a purchase price',
   'ប្រាក់ចំណេញ': 'Profit', 'ចំណូលពីទំនិញ': 'Item sales', 'ចំណេញ': 'Profit', 'តម្លៃទិញ': 'Cost', 'តម្លៃទិញពីអ្នកផ្គត់ផ្គង់': 'Purchase price from supplier',
@@ -1092,6 +1097,17 @@ const adminApi = DEMO ? {
   async deleteProduct(id) { const d = demo.data, p = d.products.find(x => x.id === id); d.orders.forEach(o => o.order_items.forEach(i => { if (i.product_id === id) { if (i.unit_cost == null) i.unit_cost = p.price_cost || 0; i.product_id = null; } })); d.products = d.products.filter(x => x.id !== id); },
   async slipUrl(o) { const r = demo.data.orders.find(x => x.id === o.id); return r.slip_data || ''; },
   async products() { return JSON.parse(JSON.stringify([...demo.data.products].sort((a, b) => a.sort - b.sort || a.id - b.id))); },
+  async importProducts(rows) {
+    const d = demo.data; let created = 0, updated = 0, sort = Math.max(0, ...d.products.map(x => x.sort));
+    const keep = (v, old) => (v === null || v === undefined || v === '' ? old : v);
+    for (const r of rows) {
+      const base = { name: r.name, category: r.category || '', size: r.size || '', unit: r.unit || '', price_retail: Number(r.price_retail), price_dealer: Number(r.price_dealer) };
+      const p = r.id && d.products.find(x => x.id === Number(r.id));
+      if (p) { Object.assign(p, base, { description: keep(r.description, p.description), price_cost: keep(r.price_cost, p.price_cost), stock: keep(r.stock, p.stock), low_stock_at: keep(r.low_stock_at, p.low_stock_at), has_spice: keep(r.has_spice, p.has_spice), active: keep(r.active, p.active) }); updated++; }
+      else { d.products.push({ ...base, id: Math.max(0, ...d.products.map(x => x.id)) + 1, description: r.description || '', image_url: '', price_cost: r.price_cost || 0, stock: r.stock || 0, low_stock_at: r.low_stock_at == null ? 10 : r.low_stock_at, has_spice: r.has_spice == null ? true : r.has_spice, active: r.active == null ? true : r.active, sort: ++sort }); created++; }
+    }
+    return { ok: true, created, updated };
+  },
   async saveProduct(p) { const d = demo.data; if (p.id) Object.assign(d.products.find(x => x.id === p.id), p); else d.products.push({ ...p, id: Math.max(0, ...d.products.map(x => x.id)) + 1 }); },
   async uploadImage(dataUrl) { return dataUrl; },
   async customers() { return JSON.parse(JSON.stringify(demo.data.customers)); },
@@ -1126,6 +1142,7 @@ const adminApi = DEMO ? {
   async markPaid(id) { await this.call(`orders/${id}/paid`, { body: {} }); },
   async deleteOrder(id) { return this.call(`orders/${id}/delete`, { body: {} }); },
   async deleteProduct(id) { return this.call(`products/${id}/delete`, { body: {} }); },
+  async importProducts(rows) { return this.call('products/import', { body: { rows } }); },
   async slipUrl(o) { if (!o.slip_path) return ''; const r = await this.call(`orders/${o.id}/slip`, { raw: true }); return URL.createObjectURL(await r.blob()); },
   async products() { return (await this.call('products')).products; },
   async saveProduct(p) { await this.call('products', { body: p }); },
@@ -1219,7 +1236,7 @@ function drawTab() {
   if (!ready) return;
   const heroes = {
     orders: () => pageHero('ការបញ្ជាទិញ', '', icon.orders),
-    products: () => pageHero('ផលិតផល & ស្តុក', '', icon.box, `<button class="btn sm" data-edit="new">+ បន្ថែមផលិតផល</button>`),
+    products: () => pageHero('ផលិតផល & ស្តុក', '', icon.box, `<button class="btn sm ghost" id="pTpl">⬇ ទាញយក Template</button><label class="btn sm ghost" for="pImp" style="cursor:pointer">⬆ Upload ឯកសារ</label><input type="file" id="pImp" accept=".xlsx,.xls,.csv" class="hidden"><button class="btn sm" data-edit="new">+ បន្ថែមផលិតផល</button>`),
     dealers: () => pageHero('Dealer & អតិថិជន', '', icon.users),
     settings: () => pageHero('ការកំណត់', '', icon.gear),
   };
@@ -1530,6 +1547,125 @@ function aProducts() {
   </div>`;
 }
 
+/* ---------- products: Excel / CSV template and upload ---------- */
+const PCOLS = [
+  ['id', 'id', ['id']],
+  ['category', 'ប្រភេទ', ['ប្រភេទ', 'category']],
+  ['name', 'ឈ្មោះ', ['ឈ្មោះ', 'name', 'product']],
+  ['size', 'ទំហំ', ['ទំហំ', 'size']],
+  ['unit', 'ឯកតាលក់', ['ឯកតា', 'unit']],
+  ['price_dealer', 'តម្លៃ Dealer (៛)', ['តម្លៃdealer', 'dealer']],
+  ['price_cost', 'តម្លៃទិញចូល (៛)', ['តម្លៃទិញ', 'cost', 'purchase']],
+  ['price_retail', 'តម្លៃលក់ (៛)', ['តម្លៃលក់', 'តម្លៃធម្មតា', 'price', 'retail']],
+  ['stock', 'ស្តុក', ['ស្តុក', 'stock']],
+  ['low_stock_at', 'ជូនដំណឹងពេលនៅសល់', ['ជូនដំណឹង', 'low', 'alert']],
+  ['has_spice', 'ជ្រើសកម្រិតហឹរ', ['ជ្រើសកម្រិតហឹរ', 'ហឹរ', 'spice']],
+  ['active', 'កំពុងលក់', ['កំពុងលក់', 'បង្ហាញ', 'active', 'onsale']],
+  ['description', 'ពិពណ៌នា', ['ពិពណ៌នា', 'description', 'note']],
+];
+// columns in the order people see them in the file
+const PORDER = ['id', 'category', 'name', 'size', 'unit', 'price_retail', 'price_dealer', 'price_cost', 'stock', 'low_stock_at', 'has_spice', 'active', 'description'];
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  if (!loadXlsx.p) loadXlsx.p = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = () => res(window.XLSX); sc.onerror = () => { loadXlsx.p = null; rej(new Error(tr('បើកកម្មវិធី Excel មិនបាន សូមព្យាយាមម្តងទៀត'))); }; document.head.appendChild(sc); });
+  return loadXlsx.p;
+}
+function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+async function downloadProductTemplate() {
+  const head = PORDER.map(k => PCOLS.find(c => c[0] === k)[1]);
+  const yn = (v) => (v ? 'Yes' : 'No');
+  const list = A.products.length ? A.products : [];
+  const rows = list.map(p => [p.id, p.category || '', p.name, p.size || '', p.unit || '', p.price_retail, p.price_dealer, p.price_cost || '', p.stock, p.low_stock_at, yn(p.has_spice), yn(p.active), p.description || '']);
+  rows.push(['', 'ណែម', 'ឧទាហរណ៍: ណែមប្រអប់', '250 ក្រាម', 'ប្រអប់', '', '', '', '', 10, 'Yes', 'No', 'ជួរថ្មី: ទុក id ទទេ']);
+  const XLSX = await loadXlsx();
+  const ws = XLSX.utils.aoa_to_sheet([head, ...rows]);
+  ws['!cols'] = [6, 12, 22, 12, 10, 14, 14, 14, 8, 10, 10, 9, 30].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Products');
+  const how = [['របៀបប្រើ'], ['១. កែ ឬបន្ថែមជួរនៅសន្លឹក Products រួច Upload វិញនៅ Admin → ផលិតផល & ស្តុក'], ['២. ជួរដែលមាន id = កែផលិតផលនោះ · ជួរដែល id ទទេ = ផលិតផលថ្មី'], ['៣. ទំហំផ្សេងគ្នា (តូច/ធំ, 250/450 ក្រាម) = ជួរផ្សេងគ្នា ដែលមានឈ្មោះដូចគ្នា'], ['៤. ក្រឡាទទេលើផលិតផលដែលមានស្រាប់ = រក្សាតម្លៃចាស់ (លើកលែងតែតម្លៃលក់ និង Dealer)'], ['៥. ជ្រើសកម្រិតហឹរ / កំពុងលក់: Yes ឬ No'], ['៦. ការលុបជួរចេញពីឯកសារ មិនលុបផលិតផលនៅក្នុងហាងទេ'], ['៧. ជួរឧទាហរណ៍ចុងក្រោយ មានតម្លៃទទេ សូមលុបវាចោល ឬបំពេញតម្លៃ']];
+  const ws2 = XLSX.utils.aoa_to_sheet(how); ws2['!cols'] = [{ wch: 90 }]; XLSX.utils.book_append_sheet(wb, ws2, 'How to use');
+  XLSX.writeFile(wb, 'Nem Store products.xlsx');
+}
+const hnorm = (h) => String(h == null ? '' : h).toLowerCase().replace(/\(.*?\)/g, '').replace(/[\s_\-/.:៖]/g, '');
+const cellNum = (v) => { if (v === null || v === undefined || v === '') return null; if (typeof v === 'number') return v; const t = String(v).replace(/[^0-9.\-]/g, ''); return t === '' ? NaN : Number(t); };
+const cellYes = (v) => { if (v === null || v === undefined || v === '') return null; if (typeof v === 'boolean') return v; const t = String(v).trim().toLowerCase(); if (['yes', 'y', 'true', '1', '✓', '✔', 'បាទ', 'ចាស', 'មាន', 'លក់', 'x'].includes(t)) return true; if (['no', 'n', 'false', '0', 'ទេ', 'គ្មាន', 'បិទ'].includes(t)) return false; return null; };
+async function readProductFile(file) {
+  if (file.size > 5e6) throw new Error(tr('ឯកសារធំពេក (យ៉ាងច្រើន 5MB)'));
+  const XLSX = await loadXlsx();
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  // the sheet that has a name column; the template's own sheet first
+  let grid = null, hi = -1, map = null;
+  for (const sn of wb.SheetNames) {
+    const g = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false });
+    for (let r = 0; r < Math.min(g.length, 10); r++) {
+      const m = {}; const used = new Set();
+      for (const [k, , al] of PCOLS) { const ci = (g[r] || []).findIndex((h, i) => !used.has(i) && h != null && al.some(a => hnorm(h).startsWith(hnorm(a)))); if (ci >= 0) { m[k] = ci; used.add(ci); } }
+      if (m.name != null && m.price_retail != null) { grid = g; hi = r; map = m; break; }
+    }
+    if (grid) break;
+  }
+  if (!grid) throw new Error(tr('រកមិនឃើញជួរចំណងជើង (ឈ្មោះ, តម្លៃលក់ ...) ក្នុងឯកសារ'));
+  const byId = new Map(A.products.map(p => [p.id, p]));
+  const fk = (c, n, z) => [c, n, z].map(x => String(x || '').trim().toLowerCase()).join('\u0001');
+  const byKey = new Map(A.products.map(p => [fk(p.category, p.name, p.size), p]));
+  const byKeyNoCat = new Map(A.products.filter(p => !p.category).map(p => [fk('', p.name, p.size), p]));
+  const out = [];
+  for (let r = hi + 1; r < grid.length; r++) {
+    const row = grid[r] || [], get = (k) => (map[k] == null ? null : row[map[k]]);
+    const txt = (k) => { const v = get(k); return v == null ? '' : String(v).trim(); };
+    if (!PCOLS.some(([k]) => k !== 'has_spice' && k !== 'active' && k !== 'low_stock_at' && txt(k) !== '')) continue;
+    const it = { line: r + 1, category: txt('category'), name: txt('name'), size: txt('size'), unit: txt('unit'), description: txt('description') || null,
+      price_retail: cellNum(get('price_retail')), price_dealer: cellNum(get('price_dealer')), price_cost: cellNum(get('price_cost')), stock: cellNum(get('stock')), low_stock_at: cellNum(get('low_stock_at')),
+      has_spice: cellYes(get('has_spice')), active: cellYes(get('active')) };
+    if (/^ឧទាហរណ៍/.test(it.name)) continue; // the template's example row
+    const idv = cellNum(get('id'));
+    let old = idv ? byId.get(idv) : (byKey.get(fk(it.category, it.name, it.size)) || byKeyNoCat.get(fk('', it.name, it.size)));
+    const errs = [];
+    if (idv && !old) errs.push(`id ${idv} មិនមាន`);
+    if (old) { it.id = old.id; if (it.price_retail === null) it.price_retail = old.price_retail; if (it.price_dealer === null) it.price_dealer = old.price_dealer; }
+    if (!it.name) errs.push('គ្មានឈ្មោះ');
+    if (it.price_retail === null || it.price_dealer === null) errs.push('ខ្វះតម្លៃលក់ ឬតម្លៃ Dealer');
+    for (const k of ['price_retail', 'price_dealer', 'price_cost', 'stock', 'low_stock_at']) if (it[k] !== null && !(it[k] >= 0)) errs.push('លេខមិនត្រឹមត្រូវ');
+    const same = (k) => it[k] === null || it[k] === undefined || (typeof old[k] === 'number' || typeof old[k] === 'boolean' ? Number(it[k]) === Number(old[k]) : String(it[k]) === String(old[k] || ''));
+    const changed = !old || !['category', 'name', 'size', 'unit', 'description', 'price_retail', 'price_dealer', 'price_cost', 'stock', 'low_stock_at', 'has_spice', 'active'].every(same);
+    out.push({ it, old, changed, errs: [...new Set(errs)] });
+  }
+  if (!out.length) throw new Error(tr('ឯកសារគ្មានផលិតផល'));
+  showImportPreview(out, file.name);
+}
+function showImportPreview(all, fname) {
+  const bad = all.filter(x => x.errs.length), ok = all.filter(x => !x.errs.length && x.changed);
+  const same = all.filter(x => !x.errs.length && !x.changed).length;
+  const nNew = ok.filter(x => !x.old).length, nUpd = ok.length - nNew;
+  const list = all.filter(x => x.errs.length || x.changed);
+  const diff = (x, k) => x.old && x.it[k] !== null && x.it[k] !== undefined && Number(x.it[k]) !== Number(x.old[k]);
+  const fmt = (k, v) => (k === 'stock' ? v : money(v));
+  const cell = (x, k) => (x.it[k] === null || x.it[k] === undefined || Number.isNaN(x.it[k]))
+    ? (x.old && x.old[k] != null ? `<span class="muted">${fmt(k, x.old[k])}</span>` : '<span class="muted">—</span>')
+    : diff(x, k) ? `<span class="muted small" style="text-decoration:line-through">${fmt(k, x.old[k])}</span><br><span class="chg">${fmt(k, x.it[k])}</span>` : fmt(k, x.it[k]);
+  const tag = (x) => x.errs.length ? '<span class="badge b-cancelled" style="text-decoration:none">បញ្ហា</span>' : x.old ? '<span class="badge b-delivering">កែ</span>' : '<span class="badge b-confirmed">ថ្មី</span>';
+  openModal('Upload ផលិតផល', s => {
+    s.innerHTML = `<div class="col" style="gap:12px">
+      <div class="small muted">${e(fname)}</div>
+      <div class="row wrap" style="gap:6px"><span class="badge b-confirmed">ថ្មី ${nNew}</span><span class="badge b-delivering">កែ ${nUpd}</span>${same ? `<span class="badge b-done">ដដែល ${same}</span>` : ''}${bad.length ? `<span class="badge b-cancelled" style="text-decoration:none">មានបញ្ហា ${bad.length}</span>` : ''}</div>
+      ${bad.length ? `<div class="err">${bad.slice(0, 8).map(x => `ជួរ ${x.it.line}: ${e(x.errs.join(', '))}`).join('<br>')}${bad.length > 8 ? '<br>…' : ''}</div>` : ''}
+      ${list.length ? `<div class="tblwrap" style="max-height:46vh;overflow:auto"><table class="tbl imp"><thead><tr><th>ជួរ</th><th>ឈ្មោះ / ទំហំ</th><th>តម្លៃលក់</th><th>Dealer</th><th>ទិញចូល</th><th>ស្តុក</th></tr></thead><tbody>
+        ${list.map(x => `<tr class="${x.errs.length ? 'bad' : ''}"><td class="muted">${x.it.line}</td><td><b>${e(x.it.name || '—')}</b>${x.it.size ? ` <span class="muted">· ${e(x.it.size)}</span>` : ''}<div>${tag(x)}</div></td>
+          <td>${cell(x, 'price_retail')}</td><td>${cell(x, 'price_dealer')}</td><td>${cell(x, 'price_cost')}</td><td>${cell(x, 'stock')}</td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="card empty">គ្មានអ្វីប្តូរ</div>'}
+      ${bad.length ? '<div class="small muted">សូមកែជួរដែលមានបញ្ហាក្នុងឯកសារ រួច Upload ម្តងទៀត</div>' : ''}
+      <div class="err" id="imp_err"></div>
+      <button class="btn block" id="impGo" ${bad.length || !ok.length ? 'disabled' : ''}>នាំចូល ${ok.length} ផលិតផល</button>
+    </div>`;
+    s.querySelector('#impGo').onclick = async (ev) => {
+      const b = ev.currentTarget; b.disabled = true; b.textContent = tr('កំពុងនាំចូល...');
+      try {
+        const r = await adminApi.importProducts(ok.map(x => ({ ...x.it, price_retail: Number(x.it.price_retail), price_dealer: Number(x.it.price_dealer) })));
+        closeModal(); toast(`${tr('បាននាំចូល')}: ${tr('ថ្មី')} ${r.created} · ${tr('កែ')} ${r.updated}`); A.stats = null; await loadTab();
+      } catch (x) { s.querySelector('#imp_err').textContent = x.message || String(x); b.disabled = false; b.textContent = tr('ព្យាយាមម្តងទៀត'); }
+    };
+  });
+}
+
 function openProductEditor(id, fromId) {
   const src = fromId ? A.products.find(x => x.id === Number(fromId)) : null;
   const p = src ? { category: src.category || '', name: src.name, size: '', unit: src.unit || '', description: src.description || '', image_url: src.image_url || '', price_cost: '', price_retail: '', price_dealer: '', stock: 0, low_stock_at: src.low_stock_at, has_spice: src.has_spice, active: true, sort: src.sort }
@@ -1661,6 +1797,8 @@ function bindAdmin() {
   const os = $('#osearch'); if (os) os.oninput = () => { A.oSearch = os.value; const p = os.selectionStart; drawTab(); const n = $('#osearch'); n.focus(); n.setSelectionRange(p, p); };
   m.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openProductEditor(b.dataset.edit));
   m.querySelectorAll('[data-addsize]').forEach(b => b.onclick = (ev) => { ev.preventDefault(); openProductEditor('new', b.dataset.addsize); });
+  const pt = document.getElementById('pTpl'); if (pt) pt.onclick = () => downloadProductTemplate().catch(x => toast(x.message || String(x)));
+  const pi = document.getElementById('pImp'); if (pi) pi.onchange = () => { const f = pi.files[0]; pi.value = ''; if (f) readProductFile(f).catch(x => toast(x.message || String(x))); };
   m.querySelectorAll('[data-stock]').forEach(b => b.onclick = async () => {
     const [id, d] = b.dataset.stock.split(':').map(Number); const p = A.products.find(x => x.id === id); const ns = Math.max(0, p.stock + d);
     p.stock = ns; drawTab();
