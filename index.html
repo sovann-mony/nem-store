@@ -305,6 +305,7 @@ body.dark .dw{background:var(--card)}
 .flbar{padding:10px 13px}.flt{display:inline-flex;align-items:center;gap:7px;padding:6px 11px 6px 7px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--text);font-weight:700;font-size:13px}
 .flt .small{font-weight:600;color:var(--hint)}.flt .sw{width:30px;height:18px;border-radius:999px;background:var(--line);position:relative;transition:background .15s}.flt .sw::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
 .flt.on .sw{background:var(--accent)}.flt.on .sw::after{left:14px}.flt.on .small{color:var(--accent)}
+.sztag{display:inline-block;font-size:12px;font-weight:800;padding:1px 9px;border-radius:999px;background:var(--accent);color:#fff;vertical-align:1px;white-space:nowrap}
 .pcard:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(16,24,40,.1)}
 body.dark .pcard{background:var(--card);box-shadow:none}
 .pcard .pic{width:100%;aspect-ratio:4/3;border-radius:9px}
@@ -401,6 +402,11 @@ function families(list) {
   const m = new Map();
   for (const p of list) { const k = famKey(p); if (!m.has(k)) m.set(k, { key: k, category: p.category || '', name: p.name, items: [] }); m.get(k).items.push(p); }
   return [...m.values()].map(f => { const withPic = f.items.find(x => x.image_url); return { ...f, img: (withPic || {}).image_url || '', photos: withPic ? photosOf(withPic) : [], desc: (f.items.find(x => x.description) || {}).description || '' }; });
+}
+// the shop shows every size as its own card; a size with no photo or description borrows them from another size
+function shopCards(list) {
+  const fam = new Map(families(S.products).map(f => [f.key, f]));
+  return list.map(p => { const f = fam.get(famKey(p)) || {}; return { key: String(p.id), category: p.category || '', name: p.name, items: [p], img: p.image_url || f.img || '', photos: p.image_url ? photosOf(p) : (f.photos || []), desc: p.description || f.desc || '' }; });
 }
 const catsOf = (list) => [...new Set(list.map(p => p.category || '').filter(Boolean))];
 const SPICE = { none: 'មិនហឹរ', mild: 'ហឹរតិច', hot: 'ហឹរខ្លាំង' };
@@ -856,7 +862,7 @@ function shopHome() {
   const cats = catsOf(S.products);
   if (S.cat && !cats.includes(S.cat)) S.cat = '';
   const hit = (p) => !q || [p.name, p.size, p.category, p.description].some(t => (t || '').toLowerCase().includes(q));
-  const fams = families(S.products.filter(p => (!S.cat || p.category === S.cat))).filter(f => f.items.some(hit));
+  const fams = shopCards(S.products.filter(p => (!S.cat || p.category === S.cat))).filter(f => f.items.some(hit));
   const min = S.settings.dealer_min_qty;
   const card = (f) => {
     const its = f.items, live = its.filter(p => p.stock > 0), prices = its.map(p => p.price);
@@ -865,8 +871,8 @@ function shopHome() {
     const one = its.length === 1 ? its[0] : null;
     return `<button class="pcard" data-fam="${e(f.key)}" ${live.length ? '' : 'aria-disabled="true"'}>
         <div class="pic">${f.img ? `<img src="${e(f.img)}" alt="" loading="lazy">` : 'គ្មានរូប'}${f.photos.length > 1 ? `<span class="pcount">${icon.camera || '📷'} ${f.photos.length}</span>` : ''}</div>
-        <span class="bold">${e(f.name)}</span>
-        ${sizes.length ? `<span class="sizes">${sizes.map(z => `<span>${e(z)}</span>`).join('')}</span>` : ''}
+        <span class="bold">${e(f.name)}${one && one.size ? ` <span class="sztag">${e(one.size)}</span>` : ''}</span>
+        ${!one && sizes.length ? `<span class="sizes">${sizes.map(z => `<span>${e(z)}</span>`).join('')}</span>` : ''}
         <span class="row wrap" style="gap:6px">${many ? '<span class="small muted">ពី</span>' : ''}<span class="price">${money(lo)}</span>${!many && S.dealer && one && one.price_retail > one.price ? `<span class="strike">${money(one.price_retail)}</span>` : ''}${units.size === 1 ? `<span class="small muted">/${e(unitOf(its[0]))}</span>` : ''}</span>
         ${!live.length ? '<span class="badge b-cancelled" style="text-decoration:none">អស់ស្តុក</span>' : one && one.stock <= 10 ? `<span class="small" style="color:var(--warn)">នៅសល់ ${one.stock} ${e(unitOf(one))}</span>` : ''}
       </button>`;
@@ -888,7 +894,7 @@ function shopHome() {
 }
 
 function openProduct(key) {
-  const f = families(S.products).find(x => x.key === key); if (!f) return;
+  const f = shopCards(S.products).find(x => x.key === key); if (!f) return;
   const its = f.items; let p = its.find(x => x.stock > 0); if (!p) return;
   let qty = S.dealer ? Math.min(10, p.stock) : 1, spice = p.has_spice ? 'mild' : null, flavor = S.flavors[0] || null;
   const draw = (s) => {
@@ -926,7 +932,7 @@ function openProduct(key) {
       if (tg && tg.HapticFeedback) try { tg.HapticFeedback.notificationOccurred('success'); } catch (x) {}
     };
   };
-  openModal(f.name, draw);
+  openModal(its.length === 1 ? fullName(its[0]) : f.name, draw);
 }
 
 function shopCart() {
