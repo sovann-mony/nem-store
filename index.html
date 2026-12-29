@@ -403,10 +403,10 @@ function families(list) {
   for (const p of list) { const k = famKey(p); if (!m.has(k)) m.set(k, { key: k, category: p.category || '', name: p.name, items: [] }); m.get(k).items.push(p); }
   return [...m.values()].map(f => { const withPic = f.items.find(x => x.image_url); return { ...f, img: (withPic || {}).image_url || '', photos: withPic ? photosOf(withPic) : [], desc: (f.items.find(x => x.description) || {}).description || '' }; });
 }
-// the shop shows every size as its own card; a size with no photo or description borrows them from another size
+// the shop shows every size as its own card, with only that size's own photos (a size with no description borrows one from another size)
 function shopCards(list) {
   const fam = new Map(families(S.products).map(f => [f.key, f]));
-  return list.map(p => { const f = fam.get(famKey(p)) || {}; return { key: String(p.id), category: p.category || '', name: p.name, items: [p], img: p.image_url || f.img || '', photos: p.image_url ? photosOf(p) : (f.photos || []), desc: p.description || f.desc || '' }; });
+  return list.map(p => { const f = fam.get(famKey(p)) || {}; return { key: String(p.id), category: p.category || '', name: p.name, items: [p], img: p.image_url || '', photos: photosOf(p), desc: p.description || f.desc || '' }; });
 }
 const catsOf = (list) => [...new Set(list.map(p => p.category || '').filter(Boolean))];
 const SPICE = { none: 'មិនហឹរ', mild: 'ហឹរតិច', hot: 'ហឹរខ្លាំង' };
@@ -899,7 +899,7 @@ function openProduct(key) {
   let qty = S.dealer ? Math.min(10, p.stock) : 1, spice = p.has_spice ? 'mild' : null, flavor = S.flavors[0] || null;
   const draw = (s) => {
     const fl = p.has_flavor && S.flavors.length ? S.flavors : [];
-    const ph = p.image_url ? photosOf(p) : f.photos, desc = p.description || f.desc, u = e(unitOf(p));
+    const ph = f.photos, desc = p.description || f.desc, u = e(unitOf(p));
     s.innerHTML = `<div class="col" style="gap:14px">
       ${ph.length ? `<div class="gal"><div class="gal-track" tabindex="0" aria-label="រូបភាព">${ph.map((x, i) => `<img src="${e(x)}" alt="${e(f.name)} ${i + 1}" ${i ? 'loading="lazy"' : ''}>`).join('')}</div>${ph.length > 1 ? `<button class="gal-nav prev" data-gal="-1" aria-label="រូបមុន">‹</button><button class="gal-nav next" data-gal="1" aria-label="រូបបន្ទាប់">›</button><div class="gal-dots">${ph.map((x, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><span class="gal-n">1/${ph.length}</span>` : ''}</div>`
         : `<div class="pic" style="width:100%;aspect-ratio:16/10;border-radius:12px">គ្មានរូប</div>`}
