@@ -1727,10 +1727,9 @@ function openOrder(id) {
 
 function flavorBar() {
   const fl = flavorsOf(A.settings);
-  return `<div class="card flbar"><div class="row wrap" style="gap:10px;align-items:center"><span class="bold">ប្រភេទណែម</span>
+  return `<div class="row wrap" style="gap:10px;align-items:center"><span class="bold">ប្រភេទណែម</span>
     ${fl.map((f, i) => `<button class="flt ${f.on ? 'on' : ''}" data-fl="${i}" role="switch" aria-checked="${f.on}"><span class="sw"></span>${e(f.name)}<span class="small">${f.on ? 'មានលក់' : 'បិទ'}</span></button>`).join('')}
-    <button class="btn sm ghost" id="flEdit">កែ</button>
-    <span class="small muted grow" style="text-align:right">${A.products.filter(p => p.has_flavor).length} ផលិតផលអោយជ្រើសប្រភេទ</span></div></div>`;
+    <button class="btn sm ghost" id="flEdit">កែ</button></div>`;
 }
 async function saveFlavors(list) {
   const r = await adminApi.saveFlavors(list); A.settings = { ...A.settings, flavors: r.flavors };
@@ -1792,7 +1791,7 @@ function aProducts() {
   const active = A.products.filter(p => p.active);
   const stockValue = active.reduce((a, p) => a + (p.price_cost || 0) * p.stock, 0);
   const tile = (label, v, cls, f) => `<button class="ptile ${F === f ? 'on' : ''} ${cls}" data-pf="${f}"><span class="pt-l">${label}</span><span class="pt-v">${v}</span></button>`;
-  const chips = [['all', 'ទាំងអស់', A.products.length], ...cats.map(c => [c, c, A.products.filter(p => p.category === c).length]), ['low', 'ជិតអស់', A.products.filter(isLow).length], ['out', 'អស់ស្តុក', active.filter(p => p.stock <= 0).length], ['off', 'បិទ', A.products.filter(p => !p.active).length]];
+  const chips = [['all', 'ទាំងអស់', A.products.length], ...cats.map(c => [c, c, A.products.filter(p => p.category === c).length]), ['off', 'បិទ', A.products.filter(p => !p.active).length]];
   // category headers (with ▲▼ to move the whole category) when the full list is shown
   const catList = [...cats, ''].filter(c => rows.some(p => (p.category || '') === c));
   const head = (c) => { const k = catList.indexOf(c), movable = F === 'all' && !q && c !== '' && cats.length > 1;
@@ -1811,10 +1810,10 @@ function aProducts() {
     </div>`; };
   return `<div class="col" style="gap:14px">
     <div class="ptiles">${tile('កំពុងលក់', active.length, '', 'all')}${tile('ជិតអស់ស្តុក', A.products.filter(isLow).length, 'warn', 'low')}${tile('អស់ស្តុក', active.filter(p => p.stock <= 0).length, 'bad', 'out')}<div class="ptile static"><span class="pt-l">តម្លៃស្តុក (តម្លៃទិញ)</span><span class="pt-v">${money(stockValue)}</span></div></div>
-    ${flavorBar()}
+    <div class="card flbar"><div class="row wrap" style="gap:6px">${chips.map(([k, l, n]) => `<button class="chip ${F === k ? 'on' : ''}" data-pf="${e(k)}">${e(l)} ${n}</button>`).join('')}</div></div>
     <div class="card plist">
       <div class="ptools"><label class="search" style="margin:0;flex:1 1 260px">${icon.search}<input id="psearch" placeholder="ស្វែងរកឈ្មោះ ទំហំ ប្រភេទ..." value="${e(A.pQ || '')}" aria-label="ស្វែងរកផលិតផល"></label>
-        <div class="row wrap" style="gap:6px">${chips.map(([k, l, n]) => `<button class="chip ${F === k ? 'on' : ''}" data-pf="${e(k)}">${e(l)} ${n}</button>`).join('')}</div></div>
+        ${flavorBar()}</div>
       ${shown.length ? `<div class="phead"><span>#</span><span></span><span>ផលិតផល</span><span>តម្លៃលក់ / Dealer</span><span>ចំណេញ</span><span>ស្តុក</span><span>លក់</span></div>${withHeads(shown)}` : `<div class="empty">${A.products.length ? 'រកមិនឃើញ' : 'មិនទាន់មានផលិតផល'}</div>`}
     </div>
   </div>`;
