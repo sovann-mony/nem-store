@@ -286,6 +286,22 @@ body.dark .dw{background:var(--card)}
 .tbl tr.grp td{background:var(--card);font-weight:800;font-size:13px;padding:8px 12px}
 .badge.b-size{background:var(--sand);color:var(--sand-dk)}
 .tbl.imp td,.tbl.imp th{padding:7px 8px;font-size:12.5px}.tbl.imp tr.bad td{background:color-mix(in srgb,var(--danger) 8%,transparent)}.tbl.imp .chg{font-weight:800;color:var(--accent)}
+.pic{position:relative}.pcount{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;display:inline-flex;align-items:center;gap:3px}.pcount svg{width:12px;height:12px}
+.gal{position:relative;border-radius:12px;overflow:hidden;background:var(--sand)}
+.gal-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:16/10}.gal-track::-webkit-scrollbar{display:none}
+.gal-track img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center}
+.gal-nav{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.85);color:#1a1a1a;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.gal-nav.prev{left:8px}.gal-nav.next{right:8px}
+.gal-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:5px}.gal-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55)}.gal-dots i.on{background:#fff;width:16px;border-radius:3px}
+.gal-n{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.5);color:#fff;font-size:11px;padding:2px 7px;border-radius:999px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.pthumb{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--sand);border:1px solid var(--line)}.pthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.pthumb.main{outline:2px solid var(--accent);outline-offset:1px}
+.pthumb .ptag{position:absolute;left:4px;bottom:4px;background:var(--accent);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px}
+.pthumb button{position:absolute;top:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;padding:0}
+.pthumb .pdel{right:4px}.pthumb .pmain{left:4px;color:#F2B84B}
+.padd{aspect-ratio:1;border:1.5px dashed var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;color:var(--hint);cursor:pointer;text-align:center}.padd span{font-size:22px;line-height:1;color:var(--accent)}
+.padd:hover{border-color:var(--accent);color:var(--accent)}
 .pcard:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(16,24,40,.1)}
 body.dark .pcard{background:var(--card);box-shadow:none}
 .pcard .pic{width:100%;aspect-ratio:4/3;border-radius:9px}
@@ -371,13 +387,15 @@ const shortRiel = (n) => { n = Math.round(Number(n || 0)); return n >= 1e6 ? (n 
 const KM_DIGITS = '០១២៣៤៥៦៧៨៩';
 const fmtDate = (s) => { if (!s) return ''; const d = new Date(s); const p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 // product family helpers: rows with the same category + name are one product with several sizes
+const PHOTO_MAX = 9; // main photo + 8 more
+const photosOf = (p) => [p.image_url, ...(p.images || [])].filter(Boolean);
 const fullName = (p) => (p.size ? `${p.name} · ${p.size}` : p.name);
 const unitOf = (p) => p.unit || 'ដុំ';
 const famKey = (p) => (p.category || '') + '\u0001' + p.name;
 function families(list) {
   const m = new Map();
   for (const p of list) { const k = famKey(p); if (!m.has(k)) m.set(k, { key: k, category: p.category || '', name: p.name, items: [] }); m.get(k).items.push(p); }
-  return [...m.values()].map(f => ({ ...f, img: (f.items.find(x => x.image_url) || {}).image_url || '', desc: (f.items.find(x => x.description) || {}).description || '' }));
+  return [...m.values()].map(f => { const withPic = f.items.find(x => x.image_url); return { ...f, img: (withPic || {}).image_url || '', photos: withPic ? photosOf(withPic) : [], desc: (f.items.find(x => x.description) || {}).description || '' }; });
 }
 const catsOf = (list) => [...new Set(list.map(p => p.category || '').filter(Boolean))];
 const SPICE = { none: 'មិនហឹរ', mild: 'ហឹរតិច', hot: 'ហឹរខ្លាំង' };
@@ -576,7 +594,7 @@ const WORDS = {
   'ទំហំ': 'Size', 'ឯកតាលក់': 'Selling unit', 'ឯកតា': 'unit', 'ចង្កោម': 'bunch', 'ប្រអប់': 'box', 'គីឡូ': 'kg', 'កញ្ចប់': 'pack', 'ក្រាម': 'g',
   'ផ្សេងៗ': 'Other', 'មុខ': 'items', 'តូច': 'Small', 'ធំ': 'Large', 'គ្រាប់': 'pcs', 'ណែមគ្រាប់': 'Nem rolls', 'ណែមប្រអប់': 'Boxed nem',
   'ណែមអាំង': 'Grilled nem', 'ណែមអន្សម': 'Nem ansom', 'សង្វាក់': 'Sausage', 'បាយក្តាំង': 'Crispy rice', 'ណែម': 'Nem', 'ពី': 'from', 'ដើម': 'pcs',
-  'បន្ថែមទំហំ': 'Add size', 'ទាញយក': 'Download', 'ដដែល': 'Unchanged', 'គ្មានអ្វីប្តូរ': 'Nothing changed', 'ឯកសារ': 'file', 'នាំចូល': 'Import', 'បាននាំចូល': 'Imported', 'កំពុងនាំចូល': 'Importing', 'ជួរ': 'Row', 'មានបញ្ហា': 'Problems', 'បញ្ហា': 'Problem',
+  'បន្ថែមទំហំ': 'Add size', 'ទាញយក': 'Download', 'រូបភាពពេលចាប់ផ្តើម Bot': 'Photo when the bot starts', 'ផ្ញើជាមួយសារស្វាគមន៍ /start': 'sent with the /start welcome', 'ប្រើ Logo វិញ': 'Use the logo', 'រូបដើម': 'Main', 'បន្ថែមរូប': 'Add photo', 'ជ្រើសរូបភាព': 'Choose photo', 'ដាក់ជារូបដើម': 'Make main photo', 'ដករូបចេញ': 'Remove photo', 'រូបមុន': 'Previous photo', 'រូបបន្ទាប់': 'Next photo', 'រូបទី១': 'Photo 1', 'យ៉ាងច្រើន': 'max', 'ដដែល': 'Unchanged', 'គ្មានអ្វីប្តូរ': 'Nothing changed', 'ឯកសារ': 'file', 'នាំចូល': 'Import', 'បាននាំចូល': 'Imported', 'កំពុងនាំចូល': 'Importing', 'ជួរ': 'Row', 'មានបញ្ហា': 'Problems', 'បញ្ហា': 'Problem',
   'ខ្វះតម្លៃលក់ ឬតម្លៃ Dealer': 'Missing price or dealer price', 'គ្មានឈ្មោះ': 'No name', 'លេខមិនត្រឹមត្រូវ': 'Invalid number', 'ទិញចូល': 'Cost',
   'សូមកែជួរដែលមានបញ្ហាក្នុងឯកសារ រួច Upload ម្តងទៀត': 'Fix the rows with problems in the file, then upload again',
   'រកមិនឃើញជួរចំណងជើង (ឈ្មោះ, តម្លៃលក់ ...) ក្នុងឯកសារ': 'No header row (name, price ...) found in the file', 'ឯកសារគ្មានផលិតផល': 'The file has no products',
@@ -714,15 +732,15 @@ const demo = (() => {
   const d = {
     settings: { shop_name: 'ហាងណែម (Demo)', shop_phone: '012 000 000', khqr_image_url: '', khqr_account_name: 'NEM STORE', delivery_fee: 4000, dealer_min_qty: 20, admin_chat_id: '' },
     products: [
-      { id: 1, category: 'ណែម', name: 'ណែមគ្រាប់', size: 'តូច', unit: 'ចង្កោម', description: '១ ចង្កោម = ១០ គ្រាប់', image_url: '', price_retail: 5000, price_dealer: 4000, price_cost: 3000, stock: 60, low_stock_at: 10, has_spice: true, active: true, sort: 1 },
-      { id: 2, category: 'ណែម', name: 'ណែមគ្រាប់', size: 'ធំ', unit: 'ចង្កោម', description: '១ ចង្កោម = ១០ គ្រាប់', image_url: '', price_retail: 8000, price_dealer: 6500, price_cost: 5000, stock: 40, low_stock_at: 10, has_spice: true, active: true, sort: 2 },
-      { id: 3, category: 'ណែម', name: 'ណែមប្រអប់', size: '250 ក្រាម', unit: 'ប្រអប់', description: '', image_url: '', price_retail: 9000, price_dealer: 7500, price_cost: 6000, stock: 30, low_stock_at: 10, has_spice: true, active: true, sort: 3 },
-      { id: 4, category: 'ណែម', name: 'ណែមប្រអប់', size: '450 ក្រាម', unit: 'ប្រអប់', description: '', image_url: '', price_retail: 15000, price_dealer: 12500, price_cost: 10000, stock: 8, low_stock_at: 10, has_spice: true, active: true, sort: 4 },
-      { id: 5, category: 'ណែម', name: 'ណែមអន្សម', size: '', unit: 'ចង្កោម', description: '១ គីឡូ = ៦ ចង្កោម', image_url: '', price_retail: 6000, price_dealer: 5000, price_cost: 4000, stock: 36, low_stock_at: 10, has_spice: true, active: true, sort: 5 },
-      { id: 6, category: 'ណែម', name: 'ណែមអាំង', size: '', unit: 'គីឡូ', description: '១ គីឡូ មាន ១៦ ដើម', image_url: '', price_retail: 40000, price_dealer: 34000, price_cost: 28000, stock: 10, low_stock_at: 10, has_spice: false, active: true, sort: 6 },
-      { id: 7, category: 'សង្វាក់', name: 'សង្វាក់', size: 'តូច', unit: 'ចង្កោម', description: '១ ចង្កោម = ១០ គ្រាប់', image_url: '', price_retail: 6000, price_dealer: 5000, price_cost: 3800, stock: 25, low_stock_at: 10, has_spice: false, active: true, sort: 7 },
-      { id: 8, category: 'សង្វាក់', name: 'សង្វាក់', size: 'ធំ', unit: 'ចង្កោម', description: '១ ចង្កោម = ១០ គ្រាប់', image_url: '', price_retail: 10000, price_dealer: 8500, price_cost: 6500, stock: 20, low_stock_at: 10, has_spice: false, active: true, sort: 8 },
-      { id: 9, category: 'បាយក្តាំង', name: 'បាយក្តាំង', size: '', unit: 'កញ្ចប់', description: '', image_url: '', price_retail: 5000, price_dealer: 4000, price_cost: 2800, stock: 50, low_stock_at: 10, has_spice: false, active: true, sort: 9 },
+      { id: 1, category: 'ណែម', name: 'ណែមគ្រាប់', size: 'តូច', unit: 'ចង្កោម', description: '១ ចង្កោម = ១០ គ្រាប់', image_url: '', images: [], price_retail: 5000, price_dealer: 4000, price_cost: 3000, stock: 60, low_stock_at: 10, has_spice: true, active: true, sort: 1 },
+      { id: 2, category: 'ណែម', name: 'ណែមគ្រាប់', size: 'ធំ', unit: 'ចង្កោម', description: '១ ចង្កោម = ១០ គ្រាប់', image_url: '', images: [], price_retail: 8000, price_dealer: 6500, price_cost: 5000, stock: 40, low_stock_at: 10, has_spice: true, active: true, sort: 2 },
+      { id: 3, category: 'ណែម', name: 'ណែមប្រអប់', size: '250 ក្រាម', unit: 'ប្រអប់', description: '', image_url: '', images: [], price_retail: 9000, price_dealer: 7500, price_cost: 6000, stock: 30, low_stock_at: 10, has_spice: true, active: true, sort: 3 },
+      { id: 4, category: 'ណែម', name: 'ណែមប្រអប់', size: '450 ក្រាម', unit: 'ប្រអប់', description: '', image_url: '', images: [], price_retail: 15000, price_dealer: 12500, price_cost: 10000, stock: 8, low_stock_at: 10, has_spice: true, active: true, sort: 4 },
+      { id: 5, category: 'ណែម', name: 'ណែមអន្សម', size: '', unit: 'ចង្កោម', description: '១ គីឡូ = ៦ ចង្កោម', image_url: '', images: [], price_retail: 6000, price_dealer: 5000, price_cost: 4000, stock: 36, low_stock_at: 10, has_spice: true, active: true, sort: 5 },
+      { id: 6, category: 'ណែម', name: 'ណែមអាំង', size: '', unit: 'គីឡូ', description: '១ គីឡូ មាន ១៦ ដើម', image_url: '', images: [], price_retail: 40000, price_dealer: 34000, price_cost: 28000, stock: 10, low_stock_at: 10, has_spice: false, active: true, sort: 6 },
+      { id: 7, category: 'សង្វាក់', name: 'សង្វាក់', size: 'តូច', unit: 'ចង្កោម', description: '១ ចង្កោម = ១០ គ្រាប់', image_url: '', images: [], price_retail: 6000, price_dealer: 5000, price_cost: 3800, stock: 25, low_stock_at: 10, has_spice: false, active: true, sort: 7 },
+      { id: 8, category: 'សង្វាក់', name: 'សង្វាក់', size: 'ធំ', unit: 'ចង្កោម', description: '១ ចង្កោម = ១០ គ្រាប់', image_url: '', images: [], price_retail: 10000, price_dealer: 8500, price_cost: 6500, stock: 20, low_stock_at: 10, has_spice: false, active: true, sort: 8 },
+      { id: 9, category: 'បាយក្តាំង', name: 'បាយក្តាំង', size: '', unit: 'កញ្ចប់', description: '', image_url: '', images: [], price_retail: 5000, price_dealer: 4000, price_cost: 2800, stock: 50, low_stock_at: 10, has_spice: false, active: true, sort: 9 },
     ],
     customers: [
       { tg_user_id: 1, tg_username: 'demo_you', name: 'អ្នក (Demo)', phone: '', address: '', dealer_status: 'none', is_admin: 1, shop_name: '', shop_location: '', created_at: new Date(now).toISOString() },
@@ -749,7 +767,7 @@ const demo = (() => {
     async shop(action, p) {
       const c = me();
       if (action === 'me') return wait({ customer: pubC(c), settings: d.settings });
-      if (action === 'catalog') { const dealer = c.dealer_status === 'approved'; return wait({ dealer, products: d.products.filter(x => x.active).sort((a, b) => a.sort - b.sort).map(x => ({ id: x.id, name: x.name, category: x.category || '', size: x.size || '', unit: x.unit || '', description: x.description, image_url: x.image_url, has_spice: x.has_spice, stock: x.stock, price: dealer ? x.price_dealer : x.price_retail, price_retail: x.price_retail })) }); }
+      if (action === 'catalog') { const dealer = c.dealer_status === 'approved'; return wait({ dealer, products: d.products.filter(x => x.active).sort((a, b) => a.sort - b.sort).map(x => ({ id: x.id, name: x.name, category: x.category || '', size: x.size || '', unit: x.unit || '', description: x.description, image_url: x.image_url, images: x.images || [], has_spice: x.has_spice, stock: x.stock, price: dealer ? x.price_dealer : x.price_retail, price_retail: x.price_retail })) }); }
       if (action === 'save_profile') { Object.assign(c, { name: p.name, phone: p.phone, address: p.address }); return wait({ customer: pubC(c) }); }
       if (action === 'apply_dealer') { if (!p.shop_name || !p.shop_location || !p.name || !p.phone) err('សូមបំពេញព័ត៌មានទាំងអស់។'); Object.assign(c, { shop_name: p.shop_name, shop_location: p.shop_location, name: p.name, phone: p.phone, dealer_status: 'pending', dealer_applied_at: new Date().toISOString() }); return wait({ customer: pubC(c) }); }
       if (action === 'place_order') {
@@ -841,7 +859,7 @@ function shopHome() {
     const sizes = its.map(p => p.size).filter(Boolean);
     const one = its.length === 1 ? its[0] : null;
     return `<button class="pcard" data-fam="${e(f.key)}" ${live.length ? '' : 'aria-disabled="true"'}>
-        <div class="pic">${f.img ? `<img src="${e(f.img)}" alt="" loading="lazy">` : 'គ្មានរូប'}</div>
+        <div class="pic">${f.img ? `<img src="${e(f.img)}" alt="" loading="lazy">` : 'គ្មានរូប'}${f.photos.length > 1 ? `<span class="pcount">${icon.camera || '📷'} ${f.photos.length}</span>` : ''}</div>
         <span class="bold">${e(f.name)}</span>
         ${sizes.length ? `<span class="sizes">${sizes.map(z => `<span>${e(z)}</span>`).join('')}</span>` : ''}
         <span class="row wrap" style="gap:6px">${many ? '<span class="small muted">ពី</span>' : ''}<span class="price">${money(lo)}</span>${!many && S.dealer && one && one.price_retail > one.price ? `<span class="strike">${money(one.price_retail)}</span>` : ''}${units.size === 1 ? `<span class="small muted">/${e(unitOf(its[0]))}</span>` : ''}</span>
@@ -869,9 +887,10 @@ function openProduct(key) {
   const its = f.items; let p = its.find(x => x.stock > 0); if (!p) return;
   let qty = S.dealer ? Math.min(10, p.stock) : 1, spice = p.has_spice ? 'mild' : null;
   const draw = (s) => {
-    const img = p.image_url || f.img, desc = p.description || f.desc, u = e(unitOf(p));
+    const ph = p.image_url ? photosOf(p) : f.photos, desc = p.description || f.desc, u = e(unitOf(p));
     s.innerHTML = `<div class="col" style="gap:14px">
-      <div class="pic" style="width:100%;aspect-ratio:16/10;border-radius:12px">${img ? `<img src="${e(img)}" alt="">` : 'គ្មានរូប'}</div>
+      ${ph.length ? `<div class="gal"><div class="gal-track" tabindex="0" aria-label="រូបភាព">${ph.map((x, i) => `<img src="${e(x)}" alt="${e(f.name)} ${i + 1}" ${i ? 'loading="lazy"' : ''}>`).join('')}</div>${ph.length > 1 ? `<button class="gal-nav prev" data-gal="-1" aria-label="រូបមុន">‹</button><button class="gal-nav next" data-gal="1" aria-label="រូបបន្ទាប់">›</button><div class="gal-dots">${ph.map((x, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><span class="gal-n">1/${ph.length}</span>` : ''}</div>`
+        : `<div class="pic" style="width:100%;aspect-ratio:16/10;border-radius:12px">គ្មានរូប</div>`}
       ${desc ? `<div class="muted">${e(desc)}</div>` : ''}
       ${its.length > 1 ? `<div class="col" style="gap:8px"><span class="bold">ទំហំ</span><div class="sizepick">${its.map(x => `<button class="szb ${x.id === p.id ? 'on' : ''}" data-size="${x.id}" ${x.stock > 0 ? '' : 'disabled'}><b>${e(x.size || unitOf(x))}</b><span>${x.stock > 0 ? `${money(x.price)}/${e(unitOf(x))}` : 'អស់ស្តុក'}</span></button>`).join('')}</div></div>` : ''}
       <div class="row" style="gap:8px"><span class="price" style="font-size:20px">${money(p.price)}</span>${S.dealer && p.price_retail > p.price ? `<span class="strike">${money(p.price_retail)}</span><span class="badge b-dealer">តម្លៃ Dealer</span>` : ''}<span class="muted small">/${u}</span></div>
@@ -881,6 +900,12 @@ function openProduct(key) {
       <div class="row" style="gap:12px"><div class="col" style="gap:0"><span class="small muted">សរុប</span><span class="price" style="font-size:18px">${money(p.price * qty)}</span></div>
         <button class="btn grow" data-addcart="1">ដាក់ចូលកន្ត្រក</button></div>
     </div>`;
+    const tk = s.querySelector('.gal-track');
+    if (tk && ph.length > 1) {
+      const at = () => Math.round(tk.scrollLeft / tk.clientWidth);
+      tk.addEventListener('scroll', () => { const i = at(); s.querySelectorAll('.gal-dots i').forEach((d, k) => d.classList.toggle('on', k === i)); const n = s.querySelector('.gal-n'); if (n) n.textContent = `${i + 1}/${ph.length}`; }, { passive: true });
+      s.querySelectorAll('[data-gal]').forEach(b => b.onclick = () => { const i = Math.max(0, Math.min(ph.length - 1, at() + Number(b.dataset.gal))); tk.scrollTo({ left: i * tk.clientWidth, behavior: 'smooth' }); });
+    }
     s.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { p = its.find(x => x.id === Number(b.dataset.size)); qty = Math.max(1, Math.min(p.stock, qty)); spice = p.has_spice ? (spice || 'mild') : null; draw(s); });
     s.querySelectorAll('[data-spice]').forEach(b => b.onclick = () => { spice = b.dataset.spice; draw(s); });
     s.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { qty = Math.max(1, Math.min(p.stock, qty + Number(b.dataset.q))); draw(s); });
@@ -1668,14 +1693,14 @@ function showImportPreview(all, fname) {
 
 function openProductEditor(id, fromId) {
   const src = fromId ? A.products.find(x => x.id === Number(fromId)) : null;
-  const p = src ? { category: src.category || '', name: src.name, size: '', unit: src.unit || '', description: src.description || '', image_url: src.image_url || '', price_cost: '', price_retail: '', price_dealer: '', stock: 0, low_stock_at: src.low_stock_at, has_spice: src.has_spice, active: true, sort: src.sort }
+  const p = src ? { category: src.category || '', name: src.name, size: '', unit: src.unit || '', description: src.description || '', image_url: src.image_url || '', images: [...(src.images || [])], price_cost: '', price_retail: '', price_dealer: '', stock: 0, low_stock_at: src.low_stock_at, has_spice: src.has_spice, active: true, sort: src.sort }
     : id === 'new' ? { category: '', name: '', size: '', unit: '', description: '', image_url: '', price_cost: '', price_retail: '', price_dealer: '', stock: 0, low_stock_at: 10, has_spice: true, active: true, sort: (A.products.length + 1) } : { ...A.products.find(x => x.id === Number(id)) };
   const uniq = (k, base) => [...new Set([...base, ...A.products.map(x => x[k]).filter(Boolean)])];
   const dl = (idd, arr) => `<datalist id="${idd}">${arr.map(v => `<option value="${e(v)}">`).join('')}</datalist>`;
-  let img = p.image_url;
+  let pics = [p.image_url, ...(p.images || [])].filter(Boolean); // first = main photo
   openModal(src ? 'បន្ថែមទំហំ · ' + src.name : id === 'new' ? 'បន្ថែមផលិតផល' : 'កែផលិតផល', s => { s.innerHTML = `<form id="pf" class="col" style="gap:12px">
-    <div class="row"><div class="pic" id="pf_pic" style="width:96px;height:96px;border-radius:12px">${img ? `<img src="${e(img)}" alt="">` : 'គ្មានរូប'}</div>
-      <label class="btn sm ghost" for="pf_file" style="cursor:pointer">ជ្រើសរូបភាព</label><input type="file" id="pf_file" accept="image/*" class="hidden"></div>
+    <div class="col" style="gap:6px"><span class="bold">រូបភាព <span class="muted small" style="font-weight:400">(រូបទី១ = រូបដើម · យ៉ាងច្រើន ${PHOTO_MAX})</span></span><div class="pgrid" id="pf_pics"></div>
+      <input type="file" id="pf_file" accept="image/*" multiple class="hidden"></div>
     <div class="row" style="gap:10px"><label class="f grow">ប្រភេទ<input class="in" id="pf_cat" list="dl_cat" value="${e(p.category || '')}" placeholder="ណែម"></label>
       <label class="f grow">ឈ្មោះ<input class="in" id="pf_name" list="dl_name" value="${e(p.name)}" required placeholder="ណែមគ្រាប់"></label></div>
     <div class="row" style="gap:10px"><label class="f grow"><span>ទំហំ <span class="muted small" style="font-weight:400">(មិនចាំបាច់)</span></span><input class="in" id="pf_size" list="dl_size" value="${e(p.size || '')}" placeholder="តូច · ធំ · 250 ក្រាម"></label>
@@ -1703,15 +1728,26 @@ function openProductEditor(id, fromId) {
       if (!(await confirmBox('លុប ' + fullName(p) + '?', 'ស្តុក ' + p.stock + ' ' + unitOf(p) + ' ក៏នឹងត្រូវលុបដែរ។ ការបញ្ជាទិញចាស់ៗនៅដដែល។', 'លុប', true))) return;
       try { await adminApi.deleteProduct(p.id); closeModal(); toast('បានលុប'); A.stats = null; await loadTab(); } catch (x) { toast(x.message || String(x)); }
     };
-    $('#pf_file').onchange = async (ev) => { const f = ev.target.files[0]; if (!f) return; try { img = await compressImage(f, 1000, 0.85); $('#pf_pic').innerHTML = `<img src="${img}" alt="">`; } catch (x) { $('#pf_err').textContent = x.message; } };
+    const drawPics = () => {
+      $('#pf_pics').innerHTML = pics.map((u, i) => `<div class="pthumb ${i ? '' : 'main'}"><img src="${e(u)}" alt="">${i ? `<button type="button" class="pmain" data-pmain="${i}" title="ដាក់ជារូបដើម" aria-label="ដាក់ជារូបដើម">★</button>` : '<span class="ptag">រូបដើម</span>'}<button type="button" class="pdel" data-pdel="${i}" aria-label="ដករូបចេញ">✕</button></div>`).join('')
+        + (pics.length < PHOTO_MAX ? `<label class="padd" for="pf_file"><span>＋</span>${pics.length ? 'បន្ថែមរូប' : 'ជ្រើសរូបភាព'}</label>` : '');
+      s.querySelectorAll('[data-pdel]').forEach(b => b.onclick = () => { pics.splice(Number(b.dataset.pdel), 1); drawPics(); });
+      s.querySelectorAll('[data-pmain]').forEach(b => b.onclick = () => { const [x] = pics.splice(Number(b.dataset.pmain), 1); pics.unshift(x); drawPics(); });
+    };
+    drawPics();
+    $('#pf_file').onchange = async (ev) => {
+      const fs = [...ev.target.files].slice(0, PHOTO_MAX - pics.length); ev.target.value = '';
+      for (const f of fs) { try { pics.push(await compressImage(f, 1000, 0.85)); } catch (x) { $('#pf_err').textContent = x.message; } }
+      drawPics();
+    };
     $('#pf').onsubmit = async (ev) => {
       ev.preventDefault(); const err = $('#pf_err'); err.textContent = '';
-      const v = { id: p.id, name: $('#pf_name').value.trim(), category: $('#pf_cat').value.trim(), size: $('#pf_size').value.trim(), unit: $('#pf_unit').value.trim(), description: $('#pf_desc').value.trim(), price_cost: Math.max(0, Number($('#pf_cost').value) || 0), price_retail: Number($('#pf_pr').value), price_dealer: Number($('#pf_pd').value), stock: Math.max(0, Math.floor(Number($('#pf_st').value))), low_stock_at: Math.max(0, Math.floor(Number($('#pf_low').value) || 0)), sort: Math.floor(Number($('#pf_sort').value) || 0), has_spice: $('#pf_spice').checked, active: $('#pf_active').checked, image_url: p.image_url };
+      const v = { id: p.id, name: $('#pf_name').value.trim(), category: $('#pf_cat').value.trim(), size: $('#pf_size').value.trim(), unit: $('#pf_unit').value.trim(), description: $('#pf_desc').value.trim(), price_cost: Math.max(0, Number($('#pf_cost').value) || 0), price_retail: Number($('#pf_pr').value), price_dealer: Number($('#pf_pd').value), stock: Math.max(0, Math.floor(Number($('#pf_st').value))), low_stock_at: Math.max(0, Math.floor(Number($('#pf_low').value) || 0)), sort: Math.floor(Number($('#pf_sort').value) || 0), has_spice: $('#pf_spice').checked, active: $('#pf_active').checked };
       if (!v.name) { err.textContent = 'សូមបញ្ចូលឈ្មោះ'; return; }
       if (!(v.price_retail >= 0) || !(v.price_dealer >= 0) || $('#pf_pr').value === '' || $('#pf_pd').value === '') { err.textContent = 'សូមបញ្ចូលតម្លៃទាំងពីរ'; return; }
       if (v.price_dealer > v.price_retail && !(await new Promise(r => r(window.confirm(tr('តម្លៃ Dealer ខ្ពស់ជាងតម្លៃធម្មតា។ រក្សាទុកដដែល?')))))) return;
       const b = ev.target.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'កំពុងរក្សាទុក...';
-      try { if (img && img.startsWith('data:')) v.image_url = await adminApi.uploadImage(img, 'products'); await adminApi.saveProduct(v); closeModal(); toast('បានរក្សាទុក'); await loadTab(); }
+      try { const up = []; for (const u of pics) up.push(u.startsWith('data:') ? await adminApi.uploadImage(u, 'products') : u); v.image_url = up[0] || ''; v.images = up.slice(1); await adminApi.saveProduct(v); closeModal(); toast('បានរក្សាទុក'); await loadTab(); }
       catch (x) { err.textContent = x.message || String(x); b.disabled = false; b.textContent = 'រក្សាទុក'; }
     };
   });
@@ -1738,10 +1774,14 @@ function aDealers() {
 }
 
 function aSettings() {
-  const s = A.settings; let khqr = s.khqr_image_url || '';
+  const s = A.settings; let khqr = s.khqr_image_url || '', wel = s.welcome_image_url || '';
   setTimeout(() => {
     const f = $('#st_file'); if (!f) return;
     f.onchange = async (ev) => { const file = ev.target.files[0]; if (!file) return; try { khqr = await compressImage(file, 1200, 0.92); $('#st_qr').innerHTML = `<img src="${khqr}" alt="KHQR" style="object-fit:contain">`; } catch (x) { toast(x.message); } };
+    const drawWel = () => { $('#st_wel').innerHTML = `<img src="${e(wel || 'bot-photo.jpg')}" alt="">${wel ? '' : '<span class="ptag">Logo</span>'}`; $('#st_wel_reset').classList.toggle('hidden', !wel); };
+    drawWel();
+    $('#st_wfile').onchange = async (ev) => { const file = ev.target.files[0]; ev.target.value = ''; if (!file) return; try { wel = await compressImage(file, 1280, 0.88); drawWel(); } catch (x) { toast(x.message); } };
+    $('#st_wel_reset').onclick = () => { wel = ''; drawWel(); };
     const showBot = (st) => { const b = $('#botState'); if (!b) return; b.className = 'badge ' + (st.connected ? 'b-paid' : 'b-new'); b.textContent = st.connected ? 'បានភ្ជាប់' : (st.demo ? 'Demo' : 'មិនទាន់ភ្ជាប់'); if (st.last_error) b.title = st.last_error; };
     adminApi.botStatus().then(showBot).catch(() => { const b = $('#botState'); if (b) b.textContent = '—'; });
     $('#connectBot').onclick = async (ev) => {
@@ -1760,8 +1800,9 @@ function aSettings() {
       ev.preventDefault(); const b = ev.target.querySelector('[type=submit]'); b.disabled = true;
       try {
         const url = khqr && khqr.startsWith('data:') ? await adminApi.uploadImage(khqr, 'shop') : khqr;
+        const wurl = wel && wel.startsWith('data:') ? await adminApi.uploadImage(wel, 'shop') : wel;
         const v = { shop_name: $('#st_name').value.trim() || 'ហាងណែម', shop_phone: $('#st_phone').value.trim() || null, khqr_image_url: url || null, khqr_account_name: $('#st_acc').value.trim() || null,
-          delivery_fee: Math.max(0, Number($('#st_fee').value) || 0), dealer_min_qty: Math.max(0, Math.floor(Number($('#st_min').value) || 0)), admin_chat_id: $('#st_chat').value.trim() || null };
+          delivery_fee: Math.max(0, Number($('#st_fee').value) || 0), dealer_min_qty: Math.max(0, Math.floor(Number($('#st_min').value) || 0)), admin_chat_id: $('#st_chat').value.trim() || null, welcome_image_url: wurl || null };
         await adminApi.saveSettings(v); A.settings = { ...s, ...v }; toast('បានរក្សាទុក'); renderAdmin();
       } catch (x) { toast(x.message || String(x)); b.disabled = false; }
     };
@@ -1780,6 +1821,9 @@ function aSettings() {
     </div>
     <div class="card col" style="gap:12px"><div class="dw-sec">Telegram Bot</div>
       <div class="lrow" style="border:0;padding:0"><span class="grow">ប៊ូតុងបើកហាង ពេលអតិថិជនចុច /start</span><span class="badge b-cancelled" id="botState" style="text-decoration:none">កំពុងពិនិត្យ...</span></div>
+      <div class="col" style="gap:6px"><span class="bold">រូបភាពពេលចាប់ផ្តើម Bot <span class="muted small" style="font-weight:400">(ផ្ញើជាមួយសារស្វាគមន៍ /start)</span></span>
+        <div class="row wrap" style="gap:10px;align-items:flex-end"><div class="pthumb" id="st_wel" style="width:150px;aspect-ratio:auto;height:150px"></div>
+          <div class="col" style="gap:6px"><label class="btn sm ghost" for="st_wfile" style="cursor:pointer">ជ្រើសរូបភាព</label><input type="file" id="st_wfile" accept="image/*" class="hidden"><button type="button" class="btn sm ghost hidden" id="st_wel_reset">ប្រើ Logo វិញ</button></div></div></div>
       <button type="button" class="btn sm" id="connectBot" style="align-self:flex-start">${icon.refresh.replace('<svg', '<svg width="15" height="15"')} ភ្ជាប់ Bot</button>
       <div class="dw-sec" style="margin-top:6px">ការជូនដំណឹង</div>
       <label class="f">Telegram chat id របស់ Admin / ក្រុម<input class="in" id="st_chat" value="${e(s.admin_chat_id || '')}" placeholder="ឧ. -1001234567890"></label>

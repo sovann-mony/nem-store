@@ -61,6 +61,18 @@ const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 // prices are whole riel
 const money = (n) => Math.round(Number(n || 0)).toLocaleString('en-US') + '៛';
 const r2 = (n) => Math.round(Number(n));
+const MAX_PHOTOS = 8;
+const photoList = (v) => { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a.filter((x) => typeof x === 'string') : []; } catch (e) { return []; } };
+const cleanPhotos = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && /^https?:\/\//.test(x) && x.length <= 500).slice(0, MAX_PHOTOS) : null);
+const imgIdOf = (u) => { const m = String(u || '').match(/\/img\/([A-Za-z0-9-]+)$/); return m ? m[1] : null; };
+// delete uploaded pictures that no product (and not the KHQR) uses any more. Sizes of one product share pictures.
+async function dropUnusedImages(DB, urls) {
+  for (const id of [...new Set(urls.map(imgIdOf).filter(Boolean))]) {
+    const like = `%/img/${id}%`;
+    const used = await DB.prepare('SELECT 1 FROM products WHERE image_url LIKE ? OR images LIKE ? UNION SELECT 1 FROM settings WHERE khqr_image_url LIKE ? OR welcome_image_url LIKE ? LIMIT 1').bind(like, like, like, like).first();
+    if (!used) await DB.prepare("DELETE FROM images WHERE id = ? AND kind = 'public'").bind(id).run();
+  }
+}
 const fullName = (p) => (p.size ? `${p.name} · ${p.size}` : p.name);
 const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 
@@ -138,15 +150,16 @@ async function telegramWebhook(req, env) {
   const m = u && u.message; const text = (m && m.text || '').trim();
   if (!m || !text.startsWith('/')) return json({ ok: true });
   const cmd = text.split(/[\s@]/)[0].toLowerCase();
-  const s = await env.DB.prepare('SELECT shop_name, shop_url FROM settings WHERE id = 1').first() || {};
+  const s = await env.DB.prepare('SELECT shop_name, shop_url, welcome_image_url FROM settings WHERE id = 1').first() || {};
   if (cmd === '/chatid') {
     await tgApi(env, 'sendMessage', { chat_id: m.chat.id, parse_mode: 'HTML', text: `🆔 Chat ID: <code>${m.chat.id}</code>\n\nចម្លងលេខនេះ ទៅដាក់ក្នុង Admin → ការកំណត់ → Telegram chat id\nCopy this into Admin → Settings → Telegram chat id` });
   } else if ((cmd === '/start' || cmd === '/shop') && m.chat.type === 'private' && s.shop_url) {
-    await tgApi(env, 'sendMessage', {
-      chat_id: m.chat.id, parse_mode: 'HTML',
-      text: `🌿 សូមស្វាគមន៍មកកាន់ <b>${esc(s.shop_name || 'ហាងណែម')}</b>!\nចុចប៊ូតុងខាងក្រោម ដើម្បីមើលណែម តម្លៃ និងបញ្ជាទិញ។\n\nWelcome! Tap the button below to see our nem, prices and order.`,
-      reply_markup: { inline_keyboard: [[{ text: '🛒 បើកហាងណែម · Open shop', web_app: { url: s.shop_url } }]] },
-    });
+    const text = `🌿 សូមស្វាគមន៍មកកាន់ <b>${esc(s.shop_name || 'ហាងណែម')}</b>!\nចុចប៊ូតុងខាងក្រោម ដើម្បីមើលណែម តម្លៃ និងបញ្ជាទិញ។\n\nWelcome! Tap the button below to see our nem, prices and order.`;
+    const reply_markup = { inline_keyboard: [[{ text: '🛒 បើកហាងណែម · Open shop', web_app: { url: s.shop_url } }]] };
+    // welcome photo: the one chosen in Admin → Settings, else the shop logo next to the mini app
+    const photo = s.welcome_image_url || new URL('bot-photo.jpg', s.shop_url).href;
+    const r = await tgApi(env, 'sendPhoto', { chat_id: m.chat.id, photo, caption: text, parse_mode: 'HTML', reply_markup });
+    if (!r.ok) { console.log('welcome photo failed', r.description); await tgApi(env, 'sendMessage', { chat_id: m.chat.id, parse_mode: 'HTML', text, reply_markup }); }
   }
   return json({ ok: true });
 }
@@ -180,6 +193,8 @@ async function upgrade(env) {
   const cols = (await DB.prepare('PRAGMA table_info(settings)').all()).results.map((c) => c.name);
   const add = async (sql) => { try { await DB.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; } };
   if (!cols.includes('shop_url')) await add('ALTER TABLE settings ADD COLUMN shop_url TEXT');
+  // photo sent with the /start welcome (empty = the shop logo)
+  if (!cols.includes('welcome_image_url')) await add('ALTER TABLE settings ADD COLUMN welcome_image_url TEXT');
   if (!cols.includes('currency')) await add("ALTER TABLE settings ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD'");
   const ccols = (await DB.prepare('PRAGMA table_info(customers)').all()).results.map((c) => c.name);
   if (!ccols.includes('is_admin')) await add('ALTER TABLE customers ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0');
@@ -189,6 +204,8 @@ async function upgrade(env) {
   if (!pcols.includes('category')) await add("ALTER TABLE products ADD COLUMN category TEXT NOT NULL DEFAULT ''");
   if (!pcols.includes('size')) await add("ALTER TABLE products ADD COLUMN size TEXT NOT NULL DEFAULT ''");
   if (!pcols.includes('unit')) await add("ALTER TABLE products ADD COLUMN unit TEXT NOT NULL DEFAULT ''");
+  // extra photos for the product gallery, a JSON list of picture links (the main photo stays in image_url)
+  if (!pcols.includes('images')) await add("ALTER TABLE products ADD COLUMN images TEXT NOT NULL DEFAULT '[]'");
   const icols = (await DB.prepare('PRAGMA table_info(order_items)').all()).results.map((c) => c.name);
   if (!icols.includes('unit_cost')) await add('ALTER TABLE order_items ADD COLUMN unit_cost REAL');
   const s = await DB.prepare('SELECT currency FROM settings WHERE id = 1').first();
@@ -265,10 +282,10 @@ async function shop(req, env, url) {
   if (action === 'catalog') {
     const c = await ensureCustomer();
     const dealer = c.dealer_status === 'approved';
-    const { results } = await DB.prepare('SELECT id, name, category, size, unit, description, image_url, price_retail, price_dealer, stock, has_spice FROM products WHERE active = 1 ORDER BY sort, id').all();
+    const { results } = await DB.prepare('SELECT id, name, category, size, unit, description, image_url, images, price_retail, price_dealer, stock, has_spice FROM products WHERE active = 1 ORDER BY sort, id').all();
     return json({
       dealer,
-      products: results.map((p) => ({ id: p.id, name: p.name, category: p.category || '', size: p.size || '', unit: p.unit || '', description: p.description, image_url: p.image_url, has_spice: !!p.has_spice, stock: p.stock, price: Number(dealer ? p.price_dealer : p.price_retail), price_retail: Number(p.price_retail) })),
+      products: results.map((p) => ({ id: p.id, name: p.name, category: p.category || '', size: p.size || '', unit: p.unit || '', description: p.description, image_url: p.image_url, images: photoList(p.images), has_spice: !!p.has_spice, stock: p.stock, price: Number(dealer ? p.price_dealer : p.price_retail), price_retail: Number(p.price_retail) })),
     });
   }
 
@@ -560,9 +577,8 @@ async function admin(req, env, url) {
       DB.prepare('UPDATE order_items SET product_id = NULL WHERE product_id = ?').bind(p.id),
       DB.prepare('DELETE FROM products WHERE id = ?').bind(p.id),
     ];
-    const img = String(p.image_url || '').match(/\/img\/([A-Za-z0-9-]+)$/);
-    if (img) stmts.push(DB.prepare("DELETE FROM images WHERE id = ? AND kind = 'public'").bind(img[1]));
     await DB.batch(stmts);
+    await dropUnusedImages(DB, [p.image_url, ...photoList(p.images)]);
     return json({ ok: true });
   }
 
@@ -591,7 +607,7 @@ async function admin(req, env, url) {
 
   if (path === 'products' && req.method === 'GET') {
     const { results } = await DB.prepare('SELECT * FROM products ORDER BY sort, id').all();
-    return json({ products: results.map((p) => ({ ...p, has_spice: !!p.has_spice, active: !!p.active })) });
+    return json({ products: results.map((p) => ({ ...p, images: photoList(p.images), has_spice: !!p.has_spice, active: !!p.active })) });
   }
   // bulk add / update from the Excel or CSV template. Blank cells on an existing product keep what it has.
   if (path === 'products/import' && req.method === 'POST') {
@@ -635,8 +651,13 @@ async function admin(req, env, url) {
       Math.max(0, Math.floor(Number(body.stock) || 0)), Math.max(0, Math.floor(Number(body.low_stock_at) || 0)),
       body.has_spice ? 1 : 0, body.active ? 1 : 0, Math.floor(Number(body.sort) || 0), Math.max(0, r2(Number(body.price_cost) || 0)),
       str(body.category, 60), str(body.size, 60), str(body.unit, 30)];
-    if (body.id) await DB.prepare('UPDATE products SET name=?, description=?, image_url=?, price_retail=?, price_dealer=?, stock=?, low_stock_at=?, has_spice=?, active=?, sort=?, price_cost=?, category=?, size=?, unit=? WHERE id = ?').bind(...v, Number(body.id)).run();
-    else await DB.prepare('INSERT INTO products (name, description, image_url, price_retail, price_dealer, stock, low_stock_at, has_spice, active, sort, price_cost, category, size, unit) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...v).run();
+    const photos = cleanPhotos(body.images); // null = leave the gallery as it is
+    if (body.id) {
+      const old = await DB.prepare('SELECT image_url, images FROM products WHERE id = ?').bind(Number(body.id)).first();
+      if (!old) return fail('Not found', 404);
+      await DB.prepare('UPDATE products SET name=?, description=?, image_url=?, price_retail=?, price_dealer=?, stock=?, low_stock_at=?, has_spice=?, active=?, sort=?, price_cost=?, category=?, size=?, unit=?, images=COALESCE(?, images) WHERE id = ?').bind(...v, photos ? JSON.stringify(photos) : null, Number(body.id)).run();
+      await dropUnusedImages(DB, [old.image_url, ...photoList(old.images)]);
+    } else await DB.prepare('INSERT INTO products (name, description, image_url, price_retail, price_dealer, stock, low_stock_at, has_spice, active, sort, price_cost, category, size, unit, images) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...v, JSON.stringify(photos || [])).run();
     return json({ ok: true });
   }
 
@@ -702,9 +723,12 @@ async function admin(req, env, url) {
 
   if (path === 'settings' && req.method === 'GET') return json({ settings: await DB.prepare('SELECT * FROM settings WHERE id = 1').first() });
   if (path === 'settings' && req.method === 'POST') {
+    const before = await DB.prepare('SELECT khqr_image_url, welcome_image_url FROM settings WHERE id = 1').first() || {};
+    if ('welcome_image_url' in body) await DB.prepare('UPDATE settings SET welcome_image_url = ? WHERE id = 1').bind(str(body.welcome_image_url, 500) || null).run();
     await DB.prepare('UPDATE settings SET shop_name=?, shop_phone=?, khqr_image_url=?, khqr_account_name=?, delivery_fee=?, dealer_min_qty=?, admin_chat_id=?, updated_at=? WHERE id = 1').bind(
       str(body.shop_name, 100) || 'ហាងណែម', str(body.shop_phone, 40) || null, str(body.khqr_image_url, 500) || null, str(body.khqr_account_name, 100) || null,
       Math.max(0, r2(Number(body.delivery_fee) || 0)), Math.max(0, Math.floor(Number(body.dealer_min_qty) || 0)), str(body.admin_chat_id, 40) || null, nowIso()).run();
+    await dropUnusedImages(DB, [before.khqr_image_url, before.welcome_image_url]);
     return json({ ok: true });
   }
 
