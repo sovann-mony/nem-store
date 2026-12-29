@@ -315,6 +315,53 @@ body.dark .dw{background:var(--card)}
 .ptbl .mv button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}.ptbl .mv button:disabled{opacity:.3;cursor:default}
 .ptbl tr.dragging td{opacity:.4}.ptbl tr.drop-above td{box-shadow:inset 0 3px 0 var(--accent)}.ptbl tr.drop-below td{box-shadow:inset 0 -3px 0 var(--accent)}
 @keyframes movedflash{from{background:color-mix(in srgb,var(--gold) 35%,transparent)}to{background:transparent}}.ptbl tr.moved td{animation:movedflash 1.2s ease}
+.ptiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ptile{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;text-align:left;color:var(--text);transition:border-color .15s,box-shadow .15s}
+button.ptile:hover{border-color:var(--accent)}.ptile.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+.pt-l{font-size:12px;color:var(--hint)}.pt-v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptile.warn .pt-v{color:var(--warn)}.ptile.bad .pt-v{color:var(--danger)}
+.plist{padding:0;overflow:hidden;border-radius:16px}.ptools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.phead,.prod{display:grid;grid-template-columns:92px 56px minmax(0,1fr) 130px 130px 120px 56px;gap:14px;align-items:center;padding:10px 14px}
+.phead{font-size:11.5px;color:var(--hint);background:color-mix(in srgb,var(--card) 60%,var(--bg))}
+.prod{border-top:1px solid var(--line);cursor:pointer;transition:background .12s}.prod:hover{background:color-mix(in srgb,var(--accent) 5%,var(--bg))}
+.prod:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.prod.off .p-pic,.prod.off .p-name,.prod.off .p-price{opacity:.5}
+.p-ord{display:flex;align-items:center;gap:5px;color:var(--hint)}.p-ord b{min-width:18px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.p-ord .grip{color:var(--line);cursor:grab;letter-spacing:-2px;font-size:13px;user-select:none}.prod:hover .grip{color:var(--hint)}
+.p-ord .mv{display:inline-flex;flex-direction:column;gap:2px}.p-ord .mv button{width:24px;height:17px;border:1px solid var(--line);background:var(--bg);color:var(--hint);border-radius:5px;font-size:9px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
+.p-ord .mv button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}.p-ord .mv button:disabled{opacity:.3;cursor:default}
+.p-pic{position:relative;width:52px;height:52px;border-radius:12px;overflow:hidden;background:var(--sand);color:var(--sand-dk);font-size:10px;display:flex;align-items:center;justify-content:center;text-align:center}.p-pic img{width:100%;height:100%;object-fit:cover}
+.p-n{position:absolute;right:3px;bottom:3px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;font-weight:700;padding:0 5px;border-radius:6px}
+.p-t{font-weight:700;line-height:1.35}.p-m{font-size:12px;color:var(--hint);margin-top:2px}
+.p-price,.p-profit{display:flex;flex-direction:column;font-variant-numeric:tabular-nums}.p-price b{color:var(--price)}.p-price span,.p-profit span{font-size:12px;color:var(--hint)}
+.prod.dragging{opacity:.4}.prod.drop-above{box-shadow:inset 0 3px 0 var(--accent)}.prod.drop-below{box-shadow:inset 0 -3px 0 var(--accent)}.prod.moved{animation:movedflash 1.2s ease}
+input.sw{appearance:none;-webkit-appearance:none;width:40px;height:24px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .15s;margin:0}
+input.sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
+input.sw:checked{background:var(--accent)}input.sw:checked::after{left:19px}input.sw:disabled{opacity:.45;cursor:not-allowed}input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.swrow{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}.swrow:first-of-type{border-top:0}
+.swrow b{display:block}.swrow small{display:block;font-size:12px;color:var(--hint)}.swrow.locked{cursor:default}
+.payopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.payopt{display:flex;gap:10px;align-items:center;text-align:left;padding:11px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--text)}
+.payopt .pi{font-size:22px;display:flex;color:var(--accent)}.payopt b{display:block;font-size:13.5px}.payopt small{display:block;font-size:11.5px;color:var(--hint)}
+.payopt.on{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg))}
+.codnote{display:flex;gap:12px;align-items:flex-start;width:100%;box-sizing:border-box;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--gold) 18%,var(--bg))}
+.badge.b-cod{background:#FDF1DC;color:#8A5300}body.dark .badge.b-cod{background:#3a2d14;color:#f3c983}
+.dpick{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--hint);border:1px solid var(--line);border-radius:10px;padding:0 10px;height:38px;background:var(--bg)}.dpick input{font:inherit;border:0;background:none;color:var(--text)}
+.crow{display:flex;gap:12px;align-items:center;padding:11px 14px;border-top:1px solid var(--line);cursor:pointer}.crow:hover{background:color-mix(in srgb,var(--accent) 5%,var(--bg))}.crow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cmeta{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cav{width:38px;height:38px;border-radius:50%;background:color-mix(in srgb,var(--accent) 14%,var(--bg));color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}.cav.lg{width:52px;height:52px;font-size:20px}
+.mini{background:var(--card);border-radius:10px;padding:10px;display:flex;flex-direction:column}
+.bellwrap{position:relative;display:inline-flex}.bellbtn{position:relative}
+.bellcnt{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:var(--danger);color:#fff;font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
+.bellcnt[hidden]{display:none}
+.bellpanel{position:absolute;right:0;top:calc(100% + 8px);width:320px;max-width:86vw;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(16,24,40,.18);z-index:60;overflow:hidden}
+.bp-h{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.bp-i{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 14px;border:0;background:none;color:var(--text);border-top:1px solid var(--line)}.bp-i:first-of-type{border-top:0}.bp-i:hover{background:var(--card)}
+.bp-ic{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--k);background:color-mix(in srgb,var(--k) 12%,var(--bg));flex:none}.bp-ic svg{width:18px;height:18px}
+.bp-l{display:block;font-weight:700;font-size:13.5px}.bp-s{display:block;font-size:12px;color:var(--hint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.bp-n{min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:999px;background:var(--k);color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
+.bp-empty{padding:22px 14px;text-align:center;color:var(--hint)}.bp-f{padding:8px 14px;border-top:1px solid var(--line)}
+@keyframes bellring{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-5deg)}}.bellbtn.ring svg{animation:bellring .9s ease;transform-origin:50% 10%}
+@media (prefers-reduced-motion: reduce){.bellbtn.ring svg{animation:none}}
+@media (max-width:760px){.ptiles{grid-template-columns:repeat(2,minmax(0,1fr))}.phead{display:none}.prod{grid-template-columns:56px 48px minmax(0,1fr) auto;gap:10px}.p-profit{display:none}.p-price{grid-column:3;grid-row:2}.p-stock{grid-column:3 / 5;grid-row:3}.p-on{grid-column:4;grid-row:1}.p-pic{width:46px;height:46px}.payopts{grid-template-columns:1fr}}
 .pcard:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(16,24,40,.1)}
 body.dark .pcard{background:var(--card);box-shadow:none}
 .pcard .pic{width:100%;aspect-ratio:4/3;border-radius:9px}
@@ -423,6 +470,10 @@ const STATUS = { new: 'ថ្មី', confirmed: 'បានបញ្ជាក់
 const STATUS_STEPS = ['new', 'confirmed', 'delivering', 'done'];
 const NEXT = { new: ['confirmed', 'បញ្ជាក់ការបញ្ជាទិញ'], confirmed: ['delivering', 'ចាប់ផ្តើមដឹក'], delivering: ['done', 'ដឹករួចរាល់'] };
 const PAY = { unpaid: 'មិនទាន់បង់', submitted: 'រង់ចាំពិនិត្យ', paid: 'បានបង់' };
+const isCod = (o) => o && o.payment_method === 'cod';
+// payment badge: COD orders read "COD · to collect" until the admin marks them paid
+const payBadge = (o) => isCod(o) && o.payment_status !== 'paid' ? '<span class="badge b-cod">💵 COD · មិនទាន់ទទួលប្រាក់</span>' : `<span class="badge b-${o.payment_status}">${isCod(o) ? '💵 COD · ' : ''}${PAY[o.payment_status]}</span>`;
+const payWays = () => { const st = S.settings || {}; const cod = !!st.pay_cod && (!S.dealer || !!st.cod_dealer); const khqr = st.pay_khqr !== false || !cod; return { cod, khqr }; };
 const DEALER = { none: 'អតិថិជន', pending: 'រង់ចាំអនុម័ត', approved: 'Dealer', rejected: 'បានបដិសេធ' };
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (x) { return d; } },
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (x) {} } };
@@ -716,6 +767,9 @@ function compressImage(file, maxDim = 1600, quality = 0.82) {
 }
 const dataUrlToBlob = (d) => { const [h, b] = d.split(','); const bin = atob(b); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: h.match(/data:(.*?);/)[1] }); };
 const icon = {
+  bell: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+  download: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  qr: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v7M14 20h3"/></svg>',
   home: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>',
   cart: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6L5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>',
   orders: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
@@ -750,7 +804,7 @@ const logo = (cls = '') => `<span class="logo ${cls}">${LOGO}</span>`;
 const demo = (() => {
   const now = Date.now();
   const d = {
-    settings: { shop_name: 'ហាងណែម (Demo)', shop_phone: '012 000 000', khqr_image_url: '', khqr_account_name: 'NEM STORE', delivery_fee: 4000, dealer_min_qty: 20, admin_chat_id: '', flavors: [{ name: 'សាច់លាត', on: true }, { name: 'ស្លឹកកន្តួត', on: true }] },
+    settings: { shop_name: 'ហាងណែម (Demo)', shop_phone: '012 000 000', khqr_image_url: '', khqr_account_name: 'NEM STORE', delivery_fee: 4000, dealer_min_qty: 20, admin_chat_id: '', pay_khqr: true, pay_cod: true, cod_dealer: false, flavors: [{ name: 'សាច់លាត', on: true }, { name: 'ស្លឹកកន្តួត', on: true }] },
     products: [
       { id: 1, has_flavor: true, category: 'ណែម', name: 'ណែមគ្រាប់', size: 'តូច', unit: 'ចង្កោម', description: '១ ចង្កោម = ១០ គ្រាប់', image_url: '', images: [], price_retail: 5000, price_dealer: 4000, price_cost: 3000, stock: 60, low_stock_at: 10, has_spice: true, active: true, sort: 1 },
       { id: 2, has_flavor: true, category: 'ណែម', name: 'ណែមគ្រាប់', size: 'ធំ', unit: 'ចង្កោម', description: '១ ចង្កោម = ១០ គ្រាប់', image_url: '', images: [], price_retail: 8000, price_dealer: 6500, price_cost: 5000, stock: 40, low_stock_at: 10, has_spice: true, active: true, sort: 2 },
@@ -792,7 +846,8 @@ const demo = (() => {
       if (action === 'apply_dealer') { if (!p.shop_name || !p.shop_location || !p.name || !p.phone) err('សូមបំពេញព័ត៌មានទាំងអស់។'); Object.assign(c, { shop_name: p.shop_name, shop_location: p.shop_location, name: p.name, phone: p.phone, dealer_status: 'pending', dealer_applied_at: new Date().toISOString() }); return wait({ customer: pubC(c) }); }
       if (action === 'place_order') {
         if (!p.items.length) err('កន្ត្រកទទេ');
-        if (!p.slip) err('សូមភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់');
+        const cod = p.payment_method === 'cod';
+        if (!cod && !p.slip) err('សូមភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់');
         if (!p.name || !p.phone || !p.address) err('សូមបំពេញ ឈ្មោះ លេខទូរស័ព្ទ និងអាសយដ្ឋាន');
         const dealer = c.dealer_status === 'approved'; let pieces = 0;
         for (const it of p.items) { const pr = d.products.find(x => x.id === it.product_id && x.active); if (!pr) err('មានផលិតផលខ្លះលែងលក់ហើយ'); if (pr.stock < it.qty) err(`ស្តុកមិនគ្រប់គ្រាន់សម្រាប់ ${fullName(pr)} (នៅសល់ ${pr.stock})`); pieces += it.qty; }
@@ -800,9 +855,9 @@ const demo = (() => {
         const lines = p.items.map(it => { const pr = d.products.find(x => x.id === it.product_id); pr.stock -= it.qty; const up = dealer ? pr.price_dealer : pr.price_retail; if (pr.has_flavor && it.flavor && !flavorsOf(d.settings).some(f => f.on && f.name === it.flavor)) err(`${fullName(pr)}: ប្រភេទ «${it.flavor}» អស់ហើយថ្ងៃនេះ`); return { product_id: pr.id, name: fullName(pr), qty: it.qty, flavor: pr.has_flavor ? it.flavor || null : null, spice: pr.has_spice ? it.spice : null, unit_price: up, line_total: up * it.qty, unit_cost: pr.price_cost }; });
         const sub = lines.reduce((a, l) => a + l.line_total, 0);
         Object.assign(c, { name: p.name, phone: p.phone, address: p.address });
-        const o = { id: 'o' + d.seq, order_no: d.seq++, tg_user_id: c.tg_user_id, price_type: dealer ? 'dealer' : 'retail', status: 'new', payment_status: 'unpaid', slip_path: null, name: p.name, phone: p.phone, address: p.address, note: p.note, subtotal: sub, delivery_fee: d.settings.delivery_fee, total: sub + d.settings.delivery_fee, created_at: new Date().toISOString(), order_items: lines };
-        if (p.slip) { o.slip_path = 'demo'; o.slip_data = p.slip; o.payment_status = 'submitted'; }
-        d.orders.unshift(o); return wait({ order: { id: o.id, order_no: o.order_no, total: o.total }, slip_ok: !!p.slip });
+        const o = { id: 'o' + d.seq, order_no: d.seq++, tg_user_id: c.tg_user_id, price_type: dealer ? 'dealer' : 'retail', status: 'new', payment_method: cod ? 'cod' : 'khqr', payment_status: 'unpaid', slip_path: null, name: p.name, phone: p.phone, address: p.address, note: p.note, subtotal: sub, delivery_fee: d.settings.delivery_fee, total: sub + d.settings.delivery_fee, created_at: new Date().toISOString(), order_items: lines };
+        if (!cod && p.slip) { o.slip_path = 'demo'; o.slip_data = p.slip; o.payment_status = 'submitted'; }
+        d.orders.unshift(o); return wait({ order: { id: o.id, order_no: o.order_no, total: o.total, payment_method: o.payment_method }, slip_ok: cod || !!p.slip });
       }
       if (action === 'my_orders') return wait({ orders: d.orders.filter(o => o.tg_user_id === c.tg_user_id).sort((a, b) => b.created_at.localeCompare(a.created_at)) });
       if (action === 'upload_slip') { const o = d.orders.find(x => x.id === p.order_id); if (!o) err('រកមិនឃើញការបញ្ជាទិញ'); o.slip_path = 'demo'; o.slip_data = p.image; o.payment_status = 'submitted'; return wait({ ok: true }); }
@@ -950,6 +1005,7 @@ function shopCart() {
   const dr = S.draft;
   if (!lines.length) return `${pageHero('កន្ត្រក', '', icon.cart)}<div class="card empty">កន្ត្រករបស់អ្នកទទេ<br><br><button class="btn" data-go="home">ទៅមើលណែម</button></div>`;
   const sub = cartSubtotal(); const pieces = cartCount(); const min = S.dealer ? Number(S.settings.dealer_min_qty || 0) : 0;
+  const ways = payWays(); if (!S.payMethod || !ways[S.payMethod]) S.payMethod = ways.khqr ? 'khqr' : 'cod'; const pm = S.payMethod;
   return `${pageHero('កន្ត្រក & បង់ប្រាក់', money(sub + fee), icon.cart)}<div class="col" style="gap:12px">
     ${lines.map((l, i) => `<div class="card row" style="padding:10px">
       <div class="pic" style="width:56px;height:56px;border-radius:10px;flex-shrink:0">${l.p.image_url ? `<img src="${e(l.p.image_url)}" alt="">` : 'រូប'}</div>
@@ -962,7 +1018,7 @@ function shopCart() {
       <label class="f">ឈ្មោះ<input class="in" id="o_name" data-draft="name" value="${e(dr.name)}" autocomplete="name"></label>
       <label class="f">លេខទូរស័ព្ទ<input class="in" id="o_phone" data-draft="phone" value="${e(dr.phone)}" inputmode="tel" autocomplete="tel"></label>
       <label class="f">អាសយដ្ឋាន<textarea class="in" id="o_addr" data-draft="address" rows="2">${e(dr.address)}</textarea></label>
-      <label class="f">កំណត់ចំណាំ <span class="muted small" style="font-weight:400">(មិនចាំបាច់)</span><input class="in" id="o_note" data-draft="note" value="${e(dr.note)}" placeholder="ឧ. ដឹកមុនម៉ោង ៥ល្ងាច"></label>
+      <label class="f">កំណត់ចំណាំ<input class="in" id="o_note" data-draft="note" value="${e(dr.note)}" placeholder="ឧ. ដឹកមុនម៉ោង ៥ល្ងាច"></label>
     </div>
     <div class="card col" style="gap:6px">
       <div class="row between"><span class="muted">ទំនិញ</span><span>${money(sub)}</span></div>
@@ -971,17 +1027,20 @@ function shopCart() {
     </div>
     ${min && pieces < min ? `<div class="err">Dealer ត្រូវទិញយ៉ាងតិច ${min} ឯកតា (ខ្វះ ${min - pieces} ទៀត)</div>` : `
     <div class="card col" style="gap:10px;align-items:center">
-      <div class="dw-sec" style="align-self:flex-start">② បង់ប្រាក់តាម KHQR</div>
-      ${S.settings.khqr_image_url ? `<img src="${e(S.settings.khqr_image_url)}" alt="KHQR របស់ហាង" style="width:100%;max-width:240px;border-radius:12px">` : `<div class="pic" style="width:200px;height:200px;border-radius:12px">KHQR មិនទាន់ដាក់<br>(Admin → ការកំណត់)</div>`}
+      <div class="dw-sec" style="align-self:flex-start">② វិធីបង់ប្រាក់</div>
+      ${ways.khqr && ways.cod ? `<div class="payopts" role="radiogroup" aria-label="វិធីបង់ប្រាក់">
+        <button class="payopt ${pm === 'khqr' ? 'on' : ''}" role="radio" aria-checked="${pm === 'khqr'}" data-pm="khqr"><span class="pi">${icon.qr || '▦'}</span><span><b>KHQR</b></span></button>
+        <button class="payopt ${pm === 'cod' ? 'on' : ''}" role="radio" aria-checked="${pm === 'cod'}" data-pm="cod"><span class="pi">💵</span><span><b>បង់ពេលទទួលទំនិញ</b></span></button></div>` : ''}
+      ${pm === 'cod' ? `<div class="codnote"><span style="font-size:26px">💵</span><div><b>បង់ពេលទទួលទំនិញ</b><div class="price" style="font-size:18px">${money(sub + fee)}</div></div></div>` : `      ${S.settings.khqr_image_url ? `<img src="${e(S.settings.khqr_image_url)}" alt="KHQR របស់ហាង" style="width:100%;max-width:240px;border-radius:12px">` : `<div class="pic" style="width:200px;height:200px;border-radius:12px">KHQR មិនទាន់ដាក់<br>(Admin → ការកំណត់)</div>`}
       ${S.settings.khqr_account_name ? `<div class="bold">${e(S.settings.khqr_account_name)}</div>` : ''}
       <div class="price" style="font-size:22px">${money(sub + fee)}</div>
       <div class="paynow">ត្រូវបង់ <b>${money(sub + fee)}</b></div>
       <label class="btn ${S.slipImg ? 'ghost' : 'gold'} block" for="o_slip" style="cursor:pointer;width:100%">${S.slipImg ? 'ប្តូររូបបង្កាន់ដៃ' : 'ភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់'}</label>
       <input type="file" id="o_slip" accept="image/*" class="hidden">
-      ${S.slipImg ? `<img src="${S.slipImg}" alt="បង្កាន់ដៃដែលបានភ្ជាប់" style="max-width:160px;max-height:220px;border-radius:10px;border:1px solid var(--line)">` : ''}
+      ${S.slipImg ? `<img src="${S.slipImg}" alt="បង្កាន់ដៃដែលបានភ្ជាប់" style="max-width:160px;max-height:220px;border-radius:10px;border:1px solid var(--line)">` : ''}`}
     </div>`}
     <div id="o_err" class="err"></div>
-    <button class="btn block" id="placeBtn" ${(min && pieces < min) || !S.slipImg || lines.some(l => l.flavor && !S.flavors.includes(l.flavor)) ? 'disabled' : ''}>បញ្ជាទិញ · ${money(sub + fee)}</button>
+    <button class="btn block" id="placeBtn" ${(min && pieces < min) || (pm === 'khqr' && !S.slipImg) || lines.some(l => l.flavor && !S.flavors.includes(l.flavor)) ? 'disabled' : ''}>${pm === 'cod' ? 'បញ្ជាទិញ · បង់ពេលទទួល ' : 'បញ្ជាទិញ · '}${money(sub + fee)}</button>
     
   </div>`;
 }
@@ -990,13 +1049,14 @@ async function placeOrder() {
   const name = $('#o_name').value.trim(), phone = $('#o_phone').value.trim(), address = $('#o_addr').value.trim(), note = $('#o_note').value.trim();
   const errEl = $('#o_err');
   if (!name || !phone || !address) { errEl.textContent = 'សូមបំពេញ ឈ្មោះ លេខទូរស័ព្ទ និងអាសយដ្ឋាន'; return; }
-  if (!S.slipImg) { errEl.textContent = 'សូមភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់'; return; }
+  const pm = S.payMethod || 'khqr';
+  if (pm === 'khqr' && !S.slipImg) { errEl.textContent = 'សូមភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់'; return; }
   if (S.busy) return; S.busy = true; const btn = $('#placeBtn'); btn.disabled = true; btn.textContent = 'កំពុងបញ្ជាទិញ...';
   try {
-    const r = await shopCall('place_order', { items: S.cart.map(l => ({ product_id: l.product_id, qty: l.qty, spice: l.spice, flavor: l.flavor || null })), name, phone, address, note, slip: S.slipImg });
+    const r = await shopCall('place_order', { items: S.cart.map(l => ({ product_id: l.product_id, qty: l.qty, spice: l.spice, flavor: l.flavor || null })), name, phone, address, note, payment_method: pm, slip: pm === 'khqr' ? S.slipImg : null });
     Object.assign(S.customer, { name, phone, address });
     S.cart = []; saveCart(); S.orders = null; S.slipImg = null; S.draft = null; reloadCatalog().catch(() => {});
-    if (r.slip_ok === false) { S.payOrder = r.order; toast('បានបញ្ជាទិញ ប៉ុន្តែផ្ញើបង្កាន់ដៃមិនបាន សូមផ្ញើម្តងទៀត'); shopGo('pay'); }
+    if (pm === 'khqr' && r.slip_ok === false) { S.payOrder = r.order; toast('បានបញ្ជាទិញ ប៉ុន្តែផ្ញើបង្កាន់ដៃមិនបាន សូមផ្ញើម្តងទៀត'); shopGo('pay'); }
     else { toast(`បានបញ្ជាទិញ #${r.order.order_no}! ហាងនឹងពិនិត្យការបង់ប្រាក់ឆាប់ៗ`); shopGo('orders'); }
   } catch (x) { errEl.textContent = x.message; btn.disabled = false; btn.textContent = 'បញ្ជាទិញ'; }
   finally { S.busy = false; }
@@ -1039,8 +1099,8 @@ function shopOrders() {
       <div class="row between"><div class="col" style="gap:0"><span class="bold">#${e(o.order_no)}</span><span class="small muted">${fmtDate(o.created_at)}</span></div><span class="badge b-${o.status}">${STATUS[o.status]}</span></div>
       ${o.status !== 'cancelled' ? `<div class="timeline" aria-label="ដំណាក់កាល ${STATUS[o.status]}">${STATUS_STEPS.map((s, i) => `<span class="${i <= step ? 'on' : ''}"></span>`).join('')}</div>` : ''}
       <div class="small">${(o.order_items || []).map(i => `${e(i.name)}${itemOpts(i) ? ' (' + e(itemOpts(i)) + ')' : ''} × ${i.qty}`).join(' · ')}</div>
-      <div class="row between"><span class="badge b-${o.payment_status}">${PAY[o.payment_status]}</span><span class="price">${money(o.total)}</span></div>
-      ${o.payment_status === 'unpaid' && o.status !== 'cancelled' ? `<button class="btn sm gold" data-pay="${e(o.id)}">ផ្ញើបង្កាន់ដៃបង់ប្រាក់</button>` : ''}
+      <div class="row between">${payBadge(o)}<span class="price">${money(o.total)}</span></div>
+      ${o.payment_status === 'unpaid' && o.status !== 'cancelled' && !isCod(o) ? `<button class="btn sm gold" data-pay="${e(o.id)}">ផ្ញើបង្កាន់ដៃបង់ប្រាក់</button>` : ''}
     </div>`; }).join('')}</div>`;
 }
 
@@ -1089,6 +1149,7 @@ function bindShop() {
     try { S.slipImg = await compressImage(os.files[0], 1600, 0.8); } catch (x) { $('#o_err').textContent = x.message; return; }
     renderShop();
   };
+  app.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { S.payMethod = b.dataset.pm; renderShop(); });
   app.querySelectorAll('[data-draft]').forEach(i => i.oninput = () => { S.draft[i.dataset.draft] = i.value; });
   const sl = $('#slip'); if (sl) sl.onchange = () => sl.files[0] && uploadSlip(sl.files[0]);
   app.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { const o = S.orders.find(x => x.id === b.dataset.pay); S.payOrder = { id: o.id, order_no: o.order_no, total: o.total }; shopGo('pay'); });
@@ -1131,7 +1192,7 @@ const adminApi = DEMO ? {
       month_revenue: sum(inMon), month_orders: inMon.length, last_month_to_date: sum(live.filter(o => { const x = k(o.created_at); return x >= lmFrom && x <= lmTo; })),
       paid_month: sum(inMon.filter(o => o.payment_status === 'paid')), waiting_month: sum(inMon.filter(o => o.payment_status === 'submitted')), unpaid_month: sum(inMon.filter(o => o.payment_status === 'unpaid')),
       new_orders: d.orders.filter(o => o.status === 'new').length, active_orders: d.orders.filter(o => ['confirmed', 'delivering'].includes(o.status)).length,
-      slips_to_check: d.orders.filter(o => o.payment_status === 'submitted' && o.status !== 'cancelled').length, pending_dealers: d.customers.filter(c => c.dealer_status === 'pending').length,
+      slips_to_check: d.orders.filter(o => o.payment_status === 'submitted' && o.status !== 'cancelled').length, cod_unpaid: d.orders.filter(o => o.payment_method === 'cod' && o.payment_status !== 'paid' && o.status !== 'cancelled').length, cod_unpaid_total: d.orders.filter(o => o.payment_method === 'cod' && o.payment_status !== 'paid' && o.status !== 'cancelled').reduce((a, o) => a + o.total, 0), pending_dealers: d.customers.filter(c => c.dealer_status === 'pending').length,
       new_customers_7d: d.customers.filter(c => Date.now() - new Date(c.created_at) < 7 * 864e5).length, customers_total: d.customers.length, dealers_total: d.customers.filter(c => c.dealer_status === 'approved').length,
       profit_today: profit(onDay(today)), profit_month: profit(inMon), profit_last_month_to_date: profit(live.filter(o => { const x = k(o.created_at); return x >= lmFrom && x <= lmTo; })),
       item_sales_month: inMon.reduce((t, o) => t + o.order_items.reduce((a, i) => a + i.line_total, 0), 0), products_without_cost: d.products.filter(x => x.active && !(x.price_cost > 0)).length,
@@ -1160,7 +1221,7 @@ const adminApi = DEMO ? {
   async saveProduct(p) { const d = demo.data; if (p.id) { const o = d.products.find(x => x.id === p.id); const keep = o.sort; Object.assign(o, p); if (p.sort == null) o.sort = keep; return { ok: true, id: p.id }; } const id = Math.max(0, ...d.products.map(x => x.id)) + 1; d.products.push({ images: [], ...p, id, sort: p.sort != null ? p.sort : Math.max(0, ...d.products.map(x => x.sort)) + 1 }); return { ok: true, id }; },
   async reorderProducts(ids) { ids.forEach((id, i) => { const p = demo.data.products.find(x => x.id === id); if (p) p.sort = i + 1; }); return { ok: true }; },
   async uploadImage(dataUrl) { return dataUrl; },
-  async customers() { return JSON.parse(JSON.stringify(demo.data.customers)); },
+  async customers() { const d = demo.data; return JSON.parse(JSON.stringify(d.customers.map(c => { const os = d.orders.filter(o => o.tg_user_id === c.tg_user_id && o.status !== 'cancelled'); return { ...c, order_count: os.length, order_total: os.reduce((a, o) => a + o.total, 0) }; }))); },
   async setDealer(id, status) { const c = demo.data.customers.find(x => x.tg_user_id === id); c.dealer_status = status; c.dealer_decided_at = new Date().toISOString(); },
   async setAdmin(id, on) { if (this.tg) throw new Error('ផ្តល់សិទ្ធិ Admin បានតែពីគេហទំព័រ ដែលចូលដោយពាក្យសម្ងាត់'); demo.data.customers.find(x => x.tg_user_id === id).is_admin = on ? 1 : 0; },
   async settings() { return JSON.parse(JSON.stringify(demo.data.settings)); },
@@ -1220,7 +1281,7 @@ async function startAdmin() {
   try { A.user = await adminApi.session(); } catch (x) { A.user = null; if (adminApi.tg) { adminApi.tg = false; toast(x.message); renderShop(); return; } renderSignIn(x.message); return; }
   if (!A.user) { renderSignIn(); return; }
   renderAdmin(); loadTab();
-  clearInterval(A.timer); A.timer = setInterval(() => { if (document.visibilityState === 'visible' && ['dash', 'orders'].includes(A.tab)) loadTab(true); }, 30000);
+  clearInterval(A.timer); A.timer = setInterval(() => { if (document.visibilityState === 'visible') pollBell(); }, 30000);
 }
 function renderSignIn(msg = '') {
   hideSplash();
@@ -1253,6 +1314,51 @@ function renderSignIn(msg = '') {
 }
 
 const ATABS = [['dash', 'Dashboard', 'dash'], ['orders', 'ការបញ្ជាទិញ', 'orders'], ['products', 'ផលិតផល & ស្តុក', 'box'], ['dealers', 'Dealer & អតិថិជន', 'users'], ['settings', 'ការកំណត់', 'gear']];
+/* ---------- bell: things waiting for the admin ---------- */
+function bellItems() {
+  const s = A.stats || {};
+  const it = [
+    { n: s.new_orders || 0, label: 'ការបញ្ជាទិញថ្មី', ic: 'orders', color: '#C8402E', go: () => { A.tab = 'orders'; A.oFilter = 'new'; } },
+    { n: s.slips_to_check || 0, label: 'បង្កាន់ដៃរង់ចាំពិនិត្យ', ic: 'slip', color: '#b7791f', go: () => { A.tab = 'orders'; A.oFilter = 'slip'; } },
+    { n: s.cod_unpaid || 0, label: 'COD មិនទាន់ទទួលប្រាក់', sub: s.cod_unpaid ? money(s.cod_unpaid_total || 0) : '', ic: 'truck', color: '#2563eb', go: () => { A.tab = 'orders'; A.oFilter = 'cod'; } },
+    { n: s.pending_dealers || 0, label: 'សំណើ Dealer', ic: 'users', color: '#7c5cbf', go: () => { A.tab = 'dealers'; A.dFilter = 'pending'; } },
+    { n: (s.low_stock || []).length, label: 'ស្តុកជិតអស់', sub: (s.low_stock || []).slice(0, 3).map(p => `${p.name} (${p.stock})`).join(', '), ic: 'alert', color: '#d97706', go: () => { A.tab = 'products'; A.pF = 'low'; } },
+  ];
+  return it;
+}
+// the badge counts what needs action now (COD to collect is shown in the panel only)
+const bellCount = () => bellItems().filter(x => x.label !== 'COD មិនទាន់ទទួលប្រាក់').reduce((a, x) => a + x.n, 0);
+function updateBell() {
+  const c = document.getElementById('bellCnt'); if (!c) return;
+  const n = bellCount(); c.hidden = !n; c.textContent = n > 99 ? '99+' : n;
+  const b = document.getElementById('bellBtn'); if (b) b.setAttribute('aria-label', `${tr('ការជូនដំណឹង')}${n ? ' · ' + n : ''}`);
+  const p = document.getElementById('bellPanel'); if (p && !p.hidden) drawBell();
+}
+function drawBell() {
+  const p = document.getElementById('bellPanel'); if (!p) return;
+  const items = bellItems(), any = items.some(x => x.n);
+  p.innerHTML = `<div class="bp-h"><b>ការជូនដំណឹង</b><span class="small muted">${A.statsAt ? tr('ធ្វើបច្ចុប្បន្នភាព') + ' ' + new Date(A.statsAt).toTimeString().slice(0, 5) : ''}</span></div>
+    ${any ? items.map((x, i) => x.n ? `<button class="bp-i" data-bell="${i}" style="--k:${x.color}"><span class="bp-ic">${icon[x.ic] || ''}</span><span class="grow"><span class="bp-l">${x.label}</span>${x.sub ? `<span class="bp-s">${e(x.sub)}</span>` : ''}</span><span class="bp-n">${x.n}</span></button>` : '').join('') : '<div class="bp-empty">✓ គ្មានអ្វីត្រូវធ្វើទេ</div>'}`;
+  p.querySelectorAll('[data-bell]').forEach(b => b.onclick = () => { items[Number(b.dataset.bell)].go(); closeBell(); renderAdmin(); loadTab(); });
+}
+function toggleBell() { const p = document.getElementById('bellPanel'); if (!p) return; if (p.hidden) { p.hidden = false; $('#bellBtn').setAttribute('aria-expanded', 'true'); drawBell(); setTimeout(() => document.addEventListener('click', closeBellOutside), 0); } else closeBell(); }
+function closeBell() { const p = document.getElementById('bellPanel'); if (p) p.hidden = true; const b = document.getElementById('bellBtn'); if (b) b.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', closeBellOutside); }
+function closeBellOutside(ev) { if (!ev.target.closest('.bellwrap')) closeBell(); }
+// quiet check for new things on every tab; a new order rings the bell
+async function pollBell() {
+  try {
+    const before = A.stats ? (A.stats.new_orders || 0) + (A.stats.pending_dealers || 0) + (A.stats.slips_to_check || 0) : null;
+    A.stats = await adminApi.stats(A.range); A.statsAt = Date.now();
+    const after = (A.stats.new_orders || 0) + (A.stats.pending_dealers || 0) + (A.stats.slips_to_check || 0);
+    updateBell();
+    if (before !== null && after > before) {
+      const b = document.getElementById('bellBtn'); if (b) { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); }
+      toast(tr('មានការជូនដំណឹងថ្មី') + ' 🔔');
+      if (['dash', 'orders'].includes(A.tab)) loadTab(true);
+    }
+  } catch (x) {}
+}
+
 function renderAdmin() {
   const s = A.stats || {}; const cnt = { orders: s.new_orders, dealers: s.pending_dealers };
   const shop = (A.settings && A.settings.shop_name) || 'Nem Store';
@@ -1262,7 +1368,7 @@ function renderAdmin() {
       <nav class="snav" aria-label="ម៉ឺនុយ">${ATABS.map(link).join('')}</nav></aside>
     <div class="content">
       <header class="topbar"><div class="tb-brand">${logo()}<span>${e(shop)}</span></div>
-        <div class="tb-right"><button class="themebtn" id="refreshBtn" aria-label="ធ្វើបច្ចុប្បន្នភាព">${icon.refresh}</button>${langBtn()}${themeBtn()}
+        <div class="tb-right"><button class="themebtn" id="refreshBtn" aria-label="ធ្វើបច្ចុប្បន្នភាព">${icon.refresh}</button>${langBtn()}<div class="bellwrap"><button class="themebtn bellbtn" id="bellBtn" aria-haspopup="true" aria-expanded="false" aria-label="ការជូនដំណឹង">${icon.bell}<span class="bellcnt" id="bellCnt" hidden></span></button><div class="bellpanel" id="bellPanel" hidden></div></div>${themeBtn()}
           <div class="userchip"><span class="avatar">${e((A.user.email || 'A')[0].toUpperCase())}</span><div class="ubx"><span class="uname">${e(A.user.email)}</span><span class="urole">Admin</span></div></div>
           ${adminApi.tg ? `<button class="btn sm ghost" id="toShop" aria-label="ត្រឡប់ទៅហាង">${icon.back}<span class="hide-sm">ហាង</span></button>` : '<button class="signout" id="signout">ចាកចេញ</button>'}</div></header>
       <main class="main" id="amain"><div class="spin" role="status" aria-label="កំពុងផ្ទុក"></div></main>
@@ -1271,12 +1377,14 @@ function renderAdmin() {
   if ($('#signout')) $('#signout').onclick = async () => { await adminApi.signOut(); clearInterval(A.timer); if (DEMO) bootDemoPicker(); else renderSignIn(); };
   if ($('#toShop')) $('#toShop').onclick = () => { clearInterval(A.timer); adminApi.tg = false; closeModal(); S.view = 'account'; renderShop(); };
   $('#refreshBtn').onclick = () => { A.stats = null; loadTab(); };
+  $('#bellBtn').onclick = (ev) => { ev.stopPropagation(); toggleBell(); };
+  updateBell();
   drawTab(); hideSplash();
 }
 async function loadTab(quiet) {
   try {
     if (!A.settings) A.settings = await adminApi.settings();
-    if (A.tab === 'dash' || !A.stats) A.stats = await adminApi.stats(A.range);
+    if (A.tab === 'dash' || !A.stats) { A.stats = await adminApi.stats(A.range); A.statsAt = Date.now(); }
     if (A.tab === 'orders' || A.tab === 'dash') A.orders = await adminApi.orders();
     if (A.tab === 'products') A.products = await adminApi.products();
     if (A.tab === 'dealers') A.customers = await adminApi.customers();
@@ -1288,7 +1396,7 @@ function drawTab() {
   const ready = { dash: A.stats && A.orders, orders: A.orders, products: A.products, dealers: A.customers, settings: A.settings }[A.tab];
   if (!ready) return;
   const heroes = {
-    orders: () => pageHero('ការបញ្ជាទិញ', '', icon.orders),
+    orders: () => pageHero('ការបញ្ជាទិញ', '', icon.orders, `<button class="btn sm" id="oExport">${icon.download || '⬇'} Export Excel</button>`),
     products: () => pageHero('ផលិតផល & ស្តុក', '', icon.box, `<button class="btn sm ghost" id="pTpl">⬇ ទាញយក Template</button><label class="btn sm ghost" for="pImp" style="cursor:pointer">⬆ Upload ឯកសារ</label><input type="file" id="pImp" accept=".xlsx,.xls,.csv" class="hidden"><button class="btn sm" data-edit="new">+ បន្ថែមផលិតផល</button>`),
     dealers: () => pageHero('Dealer & អតិថិជន', '', icon.users),
     settings: () => pageHero('ការកំណត់', '', icon.gear),
@@ -1531,18 +1639,50 @@ function ordersTable(list) {
     ${list.map(o => `<tr class="click" data-order="${e(o.id)}" tabindex="0"><td class="bold">${e(o.order_no)}</td><td class="small">${fmtDate(o.created_at)}</td>
       <td>${e(o.name)}${o.price_type === 'dealer' ? ' <span class="badge b-dealer">Dealer</span>' : ''}<div class="small muted">${e(o.phone)}</div></td>
       <td class="small">${(o.order_items || []).map(i => `${e(i.name)} × ${i.qty}`).join('<br>')}</td>
-      <td class="bold">${money(o.total)}</td><td><span class="badge b-${o.payment_status}">${PAY[o.payment_status]}</span></td><td><span class="badge b-${o.status}">${STATUS[o.status]}</span></td></tr>`).join('')}
+      <td class="bold">${money(o.total)}</td><td>${payBadge(o)}</td><td><span class="badge b-${o.status}">${STATUS[o.status]}</span></td></tr>`).join('')}
   </tbody></table></div>`;
+}
+
+const ORDER_FILTERS = [['new', 'ថ្មី'], ['confirmed', 'បានបញ្ជាក់'], ['delivering', 'កំពុងដឹក'], ['slip', 'បង្កាន់ដៃរង់ចាំ'], ['cod', '💵 COD មិនទាន់ទទួលប្រាក់'], ['done', 'រួចរាល់'], ['cancelled', 'បោះបង់'], ['all', 'ទាំងអស់']];
+const orderMatch = (o, f) => f === 'all' ? true : f === 'slip' ? (o.payment_status === 'submitted' && o.status !== 'cancelled') : f === 'cod' ? (isCod(o) && o.payment_status !== 'paid' && o.status !== 'cancelled') : o.status === f;
+const localDay = (iso) => { const d = new Date(new Date(iso).getTime() + 7 * 3600e3); return d.toISOString().slice(0, 10); };
+// the orders the admin sees now: filter chip + search + date range (Cambodia time)
+function ordersShown() {
+  const q = (A.oSearch || '').trim().toLowerCase();
+  return (A.orders || []).filter(o => orderMatch(o, A.oFilter))
+    .filter(o => !q || String(o.order_no).includes(q) || (o.name || '').toLowerCase().includes(q) || (o.phone || '').includes(q))
+    .filter(o => (!A.oFrom || localDay(o.created_at) >= A.oFrom) && (!A.oTo || localDay(o.created_at) <= A.oTo));
+}
+async function exportOrders() {
+  const list = ordersShown();
+  if (!list.length) { toast('គ្មានការបញ្ជាទិញដើម្បី Export'); return; }
+  const XLSX = await loadXlsx();
+  const ordersRows = [['លេខ', 'ថ្ងៃ', 'ម៉ោង', 'អតិថិជន', 'ទូរស័ព្ទ', 'អាសយដ្ឋាន', 'Telegram', 'តម្លៃ', 'ស្ថានភាព', 'វិធីបង់', 'ការបង់', 'ទំនិញ (៛)', 'ថ្លៃដឹក (៛)', 'សរុប (៛)', 'ចំណាំ']];
+  const itemRows = [['លេខបញ្ជាទិញ', 'ថ្ងៃ', 'អតិថិជន', 'ផលិតផល', 'ប្រភេទ', 'កម្រិតហឹរ', 'ចំនួន', 'តម្លៃរាយ (៛)', 'សរុប (៛)', 'តម្លៃទិញ (៛)', 'ចំណេញ (៛)']];
+  const costOf = (i) => i.unit_cost != null ? i.unit_cost : (((A.products || []).find(p => p.id === i.product_id) || {}).price_cost || 0);
+  for (const o of list) {
+    const d = new Date(new Date(o.created_at).getTime() + 7 * 3600e3).toISOString();
+    ordersRows.push([o.order_no, d.slice(0, 10), d.slice(11, 16), o.name, o.phone, o.address, o.customers && o.customers.tg_username ? '@' + o.customers.tg_username : '', o.price_type === 'dealer' ? 'Dealer' : 'ធម្មតា', tr(STATUS[o.status]), isCod(o) ? 'COD' : 'KHQR', tr(PAY[o.payment_status]), o.subtotal, o.delivery_fee, o.total, o.note || '']);
+    for (const i of (o.order_items || [])) { const c = costOf(i) * i.qty; itemRows.push([o.order_no, d.slice(0, 10), o.name, i.name, i.flavor || '', i.spice ? tr(SPICE[i.spice]) : '', i.qty, i.unit_price, i.line_total, c, i.line_total - c]); }
+  }
+  const wb = XLSX.utils.book_new();
+  const w1 = XLSX.utils.aoa_to_sheet(ordersRows); w1['!cols'] = [6, 11, 7, 18, 13, 30, 14, 8, 12, 7, 13, 11, 10, 11, 24].map(w => ({ wch: w }));
+  const w2 = XLSX.utils.aoa_to_sheet(itemRows); w2['!cols'] = [10, 11, 18, 28, 12, 10, 7, 11, 11, 11, 11].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, w1, 'Orders'); XLSX.utils.book_append_sheet(wb, w2, 'Items');
+  const days = list.map(o => localDay(o.created_at)).sort();
+  XLSX.writeFile(wb, `Nem Store orders ${A.oFrom || days[0]} to ${A.oTo || days[days.length - 1]}.xlsx`);
+  toast(`បាន Export ${list.length} ការបញ្ជាទិញ`);
 }
 
 function aOrders() {
   const all = A.orders; const q = A.oSearch.trim().toLowerCase();
-  const filters = [['new', 'ថ្មី'], ['confirmed', 'បានបញ្ជាក់'], ['delivering', 'កំពុងដឹក'], ['slip', 'បង្កាន់ដៃរង់ចាំ'], ['done', 'រួចរាល់'], ['cancelled', 'បោះបង់'], ['all', 'ទាំងអស់']];
-  const match = (o, f) => f === 'all' ? true : f === 'slip' ? (o.payment_status === 'submitted' && o.status !== 'cancelled') : o.status === f;
-  const list = all.filter(o => match(o, A.oFilter)).filter(o => !q || String(o.order_no).includes(q) || (o.name || '').toLowerCase().includes(q) || (o.phone || '').includes(q));
+  const list = ordersShown();
+  const match = orderMatch;
   return `<div class="col" style="gap:12px">
-    <div class="row wrap" style="gap:6px">${filters.map(([k, l]) => `<button class="chip ${A.oFilter === k ? 'on' : ''}" data-of="${k}">${l} (${all.filter(o => match(o, k)).length})</button>`).join('')}</div>
-    <label class="search" style="max-width:420px;margin:0">${icon.search}<input id="osearch" placeholder="ស្វែងរកតាមលេខ ឈ្មោះ ឬលេខទូរស័ព្ទ" value="${e(A.oSearch)}" aria-label="ស្វែងរកការបញ្ជាទិញ"></label>
+    <div class="row wrap" style="gap:6px">${ORDER_FILTERS.map(([k, l]) => `<button class="chip ${A.oFilter === k ? 'on' : ''}" data-of="${k}">${l} (${all.filter(o => match(o, k)).length})</button>`).join('')}</div>
+    <div class="row wrap" style="gap:8px;align-items:center"><label class="search" style="max-width:420px;margin:0;flex:1 1 260px">${icon.search}<input id="osearch" placeholder="ស្វែងរកតាមលេខ ឈ្មោះ ឬលេខទូរស័ព្ទ" value="${e(A.oSearch)}" aria-label="ស្វែងរកការបញ្ជាទិញ"></label>
+      <label class="dpick">ពី <input type="date" id="oFrom" value="${e(A.oFrom || '')}"></label><label class="dpick">ដល់ <input type="date" id="oTo" value="${e(A.oTo || '')}"></label>
+      ${A.oFrom || A.oTo ? '<button class="btn sm ghost" id="oDateClear">សម្អាតថ្ងៃ</button>' : ''}</div>
     ${list.length ? ordersTable(list) : '<div class="card empty">គ្មានការបញ្ជាទិញ</div>'}
   </div>`;
 }
@@ -1551,16 +1691,17 @@ function openOrder(id) {
   const o = A.orders.find(x => x.id === id); if (!o) return;
   const nx = NEXT[o.status]; const user = o.customers && o.customers.tg_username;
   openModal(`ការបញ្ជាទិញ #${o.order_no}`, s => { s.innerHTML = `<div class="col" style="gap:12px">
-    <div class="row wrap" style="gap:6px"><span class="badge b-${o.status}">${STATUS[o.status]}</span><span class="badge b-${o.payment_status}">${PAY[o.payment_status]}</span>${o.price_type === 'dealer' ? '<span class="badge b-dealer">តម្លៃ Dealer</span>' : ''}<span class="small muted">${fmtDate(o.created_at)}</span></div>
+    <div class="row wrap" style="gap:6px"><span class="badge b-${o.status}">${STATUS[o.status]}</span>${payBadge(o)}${o.price_type === 'dealer' ? '<span class="badge b-dealer">តម្លៃ Dealer</span>' : ''}<span class="small muted">${fmtDate(o.created_at)}</span></div>
+    ${isCod(o) && o.payment_status !== 'paid' && o.status !== 'cancelled' ? `<div class="codnote"><span style="font-size:24px">💵</span><div><b>បង់ពេលទទួលទំនិញ</b><div class="price">${money(o.total)}</div></div></div>` : ''}
     <div class="dw-sec">ទំនិញ</div>
     <div class="card col" style="gap:6px">${(o.order_items || []).map(i => `<div class="row between"><span>${e(i.name)}${itemOpts(i) ? ` <span class="muted small">(${e(itemOpts(i))})</span>` : ''} × ${i.qty} <span class="muted small">@ ${money(i.unit_price)}</span></span><span>${money(i.line_total)}</span></div>`).join('')}
       <div class="row between muted small"><span>ថ្លៃដឹក</span><span>${money(o.delivery_fee)}</span></div><div class="row between bold"><span>សរុប</span><span class="price">${money(o.total)}</span></div></div>
     <div class="dw-sec">អតិថិជន</div>
     <div class="card col" style="gap:4px"><span class="bold">${e(o.name)}</span><a href="tel:${e((o.phone || '').replace(/\s/g, ''))}">${e(o.phone)}</a>${user ? `<a href="https://t.me/${e(user)}" target="_blank" rel="noopener">@${e(user)}</a>` : ''}<span class="small">${e(o.address)}</span>${o.note ? `<span class="small" style="color:var(--gold-dk)">ចំណាំ: ${e(o.note)}</span>` : ''}</div>
-    ${o.slip_path ? `<button class="btn ghost sm" data-slip="1">មើលរូបបង្កាន់ដៃបង់ប្រាក់</button><div id="slipBox"></div>` : '<div class="small muted">អតិថិជនមិនទាន់ផ្ញើបង្កាន់ដៃ</div>'}
+    ${o.slip_path ? `<button class="btn ghost sm" data-slip="1">មើលរូបបង្កាន់ដៃបង់ប្រាក់</button><div id="slipBox"></div>` : isCod(o) ? '' : '<div class="small muted">អតិថិជនមិនទាន់ផ្ញើបង្កាន់ដៃ</div>'}
     <div class="row wrap" style="gap:8px">
       ${nx ? `<button class="btn sm" data-next="${nx[0]}">${nx[1]}</button>` : ''}
-      ${o.payment_status !== 'paid' && o.status !== 'cancelled' ? `<button class="btn sm gold" data-paid="1">បានបង់</button>` : ''}
+      ${o.payment_status !== 'paid' && o.status !== 'cancelled' ? `<button class="btn sm gold" data-paid="1">${isCod(o) ? 'បានទទួលប្រាក់ ' + money(o.total) : 'បានបង់'}</button>` : ''}
       ${!['done', 'cancelled'].includes(o.status) ? `<button class="btn sm ghost danger" data-cancel="1">បោះបង់</button>` : ''}
     </div>
 
@@ -1593,7 +1734,6 @@ function openFlavorEditor() {
   openModal('ប្រភេទណែម', s => {
     const draw = () => {
       s.innerHTML = `<div class="col" style="gap:10px">
-        <div class="small muted">អតិថិជនរើសប្រភេទមួយ ពេលបញ្ជាទិញ (តម្លៃដូចគ្នា ស្តុករួម)។ ធីកផលិតផលណា «អោយជ្រើសប្រភេទ» នៅក្នុងផ្ទាំងកែផលិតផល។</div>
         ${list.map((f, i) => `<div class="row" style="gap:8px"><input class="in grow" data-fn="${i}" value="${e(f.name)}" maxlength="40"><label class="row small" style="gap:6px"><input type="checkbox" data-fo="${i}" ${f.on ? 'checked' : ''} style="width:18px;height:18px">មានលក់</label><button type="button" class="btn sm ghost danger" data-fd="${i}" aria-label="លុប ${e(f.name)}">✕</button></div>`).join('')}
         ${list.length < 10 ? '<button type="button" class="btn sm ghost" id="flAdd" style="align-self:flex-start">+ បន្ថែមប្រភេទ</button>' : ''}
         <div class="err" id="fl_err"></div>
@@ -1623,31 +1763,40 @@ async function moveProduct(id, to) {
   const [x] = rows.splice(from, 1); rows.splice(to, 0, x);
   rows.forEach((p, i) => { p.sort = i + 1; });
   A.products = rows; drawTab();
-  const tr = document.querySelector(`tr[data-row="${id}"]`); if (tr) { tr.classList.add('moved'); tr.scrollIntoView({ block: 'nearest' }); }
+  const tr = document.querySelector(`.prod[data-row="${id}"]`); if (tr) { tr.classList.add('moved'); tr.scrollIntoView({ block: 'nearest' }); }
   try { await adminApi.reorderProducts(rows.map(p => p.id)); } catch (err) { toast(err.message || String(err)); await loadTab(); }
 }
 function aProducts() {
   const rows = adminOrder(), cats = catsOf(A.products);
+  const isLow = (p) => p.active && p.stock > 0 && p.stock <= p.low_stock_at;
+  const F = A.pF || 'all', q = (A.pQ || '').trim().toLowerCase();
+  const fm = (p, f) => f === 'all' ? true : f === 'low' ? isLow(p) : f === 'out' ? p.active && p.stock <= 0 : f === 'off' ? !p.active : (p.category || '') === f;
+  const shown = rows.filter(p => fm(p, F)).filter(p => !q || [p.name, p.size, p.category, p.unit, p.description].some(t => (t || '').toLowerCase().includes(q)));
+  const canMove = !q && (F === 'all' || cats.includes(F));
   const sameCat = (a, b) => a && b && (a.category || '') === (b.category || '');
-  const row = (p, i) => `<tr class="prodrow" data-row="${p.id}" draggable="true" tabindex="0" aria-label="${e(fullName(p))}">
-        <td class="ord"><span class="grip" aria-hidden="true">⋮⋮</span><b>${i + 1}</b><span class="mv"><button data-move="${p.id}:-1" ${sameCat(rows[i - 1], p) ? '' : 'disabled'} aria-label="ផ្លាស់ឡើង ${e(fullName(p))}">▲</button><button data-move="${p.id}:1" ${sameCat(rows[i + 1], p) ? '' : 'disabled'} aria-label="ផ្លាស់ចុះ ${e(fullName(p))}">▼</button></span></td>
-        <td><div class="pic" style="width:44px;height:44px;border-radius:8px">${p.image_url ? `<img src="${e(p.image_url)}" alt="">` : 'រូប'}</div></td>
-        <td><span class="bold">${e(p.name)}</span>${p.size ? ` <span class="badge b-size">${e(p.size)}</span>` : ''}<div class="small muted">/${e(unitOf(p))}${p.has_flavor ? ' · <span class="badge b-size" style="padding:0 6px">ជ្រើសប្រភេទ</span>' : ''} · <a href="#" data-addsize="${p.id}">+ ទំហំ</a></div></td>
-        <td>${p.price_cost > 0 ? money(p.price_cost) : '<span class="badge b-delivering">មិនទាន់ដាក់</span>'}</td><td>${money(p.price_retail)}</td><td style="color:#8a5a06;font-weight:700">${money(p.price_dealer)}</td>
-        <td>${p.price_cost > 0 ? `<span class="${p.price_retail - p.price_cost >= 0 ? 'pos' : 'neg'}">${money(p.price_retail - p.price_cost)}</span><div class="small muted">Dealer ${money(p.price_dealer - p.price_cost)}</div>` : '<span class="muted">—</span>'}</td>
-        <td><div class="stepper"><button data-stock="${p.id}:-1" aria-label="បន្ថយស្តុក ${e(fullName(p))}">−</button><span>${p.stock}</span><button data-stock="${p.id}:1" aria-label="បន្ថែមស្តុក ${e(fullName(p))}">+</button></div>${p.stock <= p.low_stock_at ? ' <span class="badge b-new">ជិតអស់</span>' : ''}</td>
-        <td>${p.active ? '<span class="badge b-confirmed">កំពុងលក់</span>' : '<span class="badge b-done">បិទ</span>'}</td></tr>`;
-  let body = '', last = null;
-  rows.forEach((p, i) => {
-    const c = p.category || '';
-    if (cats.length && c !== last) { const n = rows.filter(x => (x.category || '') === c).length; body += `<tr class="grp"><td colspan="9">${e(c || 'ផ្សេងៗ')} <span class="muted small">· ${n} មុខ</span></td></tr>`; last = c; }
-    body += row(p, i);
-  });
-  return `<div class="col" style="gap:12px">
+  const active = A.products.filter(p => p.active);
+  const stockValue = active.reduce((a, p) => a + (p.price_cost || 0) * p.stock, 0);
+  const tile = (label, v, cls, f) => `<button class="ptile ${F === f ? 'on' : ''} ${cls}" data-pf="${f}"><span class="pt-l">${label}</span><span class="pt-v">${v}</span></button>`;
+  const chips = [['all', 'ទាំងអស់', A.products.length], ...cats.map(c => [c, c, A.products.filter(p => p.category === c).length]), ['low', 'ជិតអស់', A.products.filter(isLow).length], ['out', 'អស់ស្តុក', active.filter(p => p.stock <= 0).length], ['off', 'បិទ', A.products.filter(p => !p.active).length]];
+  const row = (p) => { const i = rows.indexOf(p);
+    return `<div class="prod ${p.active ? '' : 'off'}" data-row="${p.id}" ${canMove ? 'draggable="true"' : ''} tabindex="0" role="button" aria-label="${e(fullName(p))}">
+      <div class="p-ord">${canMove ? '<span class="grip" aria-hidden="true">⋮⋮</span>' : ''}<b>${i + 1}</b>${canMove ? `<span class="mv"><button data-move="${p.id}:-1" ${sameCat(rows[i - 1], p) ? '' : 'disabled'} aria-label="ផ្លាស់ឡើង ${e(fullName(p))}">▲</button><button data-move="${p.id}:1" ${sameCat(rows[i + 1], p) ? '' : 'disabled'} aria-label="ផ្លាស់ចុះ ${e(fullName(p))}">▼</button></span>` : ''}</div>
+      <div class="p-pic">${p.image_url ? `<img src="${e(p.image_url)}" alt="" loading="lazy">` : '<span>គ្មានរូប</span>'}${(p.images || []).length ? `<span class="p-n">+${p.images.length}</span>` : ''}</div>
+      <div class="p-name"><div class="p-t">${e(p.name)}${p.size ? ` <span class="sztag">${e(p.size)}</span>` : ''}${isLow(p) ? ' <span class="badge b-new">ជិតអស់</span>' : ''}${p.active && p.stock <= 0 ? ' <span class="badge b-cancelled" style="text-decoration:none">អស់ស្តុក</span>' : ''}</div>
+        <div class="p-m">${e(p.category || '')}${p.category ? ' · ' : ''}/${e(unitOf(p))}${p.has_flavor ? ' · ជ្រើសប្រភេទ' : ''} · <a href="#" data-addsize="${p.id}">+ ទំហំ</a></div></div>
+      <div class="p-price"><b>${money(p.price_retail)}</b><span>Dealer ${money(p.price_dealer)}</span></div>
+      <div class="p-profit">${p.price_cost > 0 ? `<b class="${p.price_retail - p.price_cost >= 0 ? 'pos' : 'neg'}">${money(p.price_retail - p.price_cost)}</b><span>ទិញ ${money(p.price_cost)}${p.price_retail ? ' · ' + Math.round((p.price_retail - p.price_cost) / p.price_retail * 100) + '%' : ''}</span>` : '<span class="badge b-delivering">ខ្វះតម្លៃទិញ</span>'}</div>
+      <div class="p-stock"><div class="stepper"><button data-stock="${p.id}:-1" aria-label="បន្ថយស្តុក ${e(fullName(p))}">−</button><span>${p.stock}</span><button data-stock="${p.id}:1" aria-label="បន្ថែមស្តុក ${e(fullName(p))}">+</button></div></div>
+      <div class="p-on"><input type="checkbox" class="sw" data-active="${p.id}" ${p.active ? 'checked' : ''} aria-label="លក់ក្នុងហាង ${e(fullName(p))}"></div>
+    </div>`; };
+  return `<div class="col" style="gap:14px">
+    <div class="ptiles">${tile('កំពុងលក់', active.length, '', 'all')}${tile('ជិតអស់ស្តុក', A.products.filter(isLow).length, 'warn', 'low')}${tile('អស់ស្តុក', active.filter(p => p.stock <= 0).length, 'bad', 'out')}<div class="ptile static"><span class="pt-l">តម្លៃស្តុក (តម្លៃទិញ)</span><span class="pt-v">${money(stockValue)}</span></div></div>
     ${flavorBar()}
-    ${A.products.length ? `<div class="small muted">ចុចលើជួរ ដើម្បីកែ · ▲▼ ឬអូសជួរ ដើម្បីប្តូរលំដាប់ក្នុងហាង</div><div class="tblwrap"><table class="tbl ptbl"><thead><tr><th>#</th><th></th><th>ឈ្មោះ / ទំហំ</th><th>តម្លៃទិញ</th><th>តម្លៃធម្មតា</th><th>តម្លៃ Dealer</th><th>ចំណេញ/ឯកតា</th><th>ស្តុក</th><th>ស្ថានភាព</th></tr></thead><tbody>
-      ${body}
-    </tbody></table></div>` : '<div class="card empty">មិនទាន់មានផលិតផល</div>'}
+    <div class="card plist">
+      <div class="ptools"><label class="search" style="margin:0;flex:1 1 260px">${icon.search}<input id="psearch" placeholder="ស្វែងរកឈ្មោះ ទំហំ ប្រភេទ..." value="${e(A.pQ || '')}" aria-label="ស្វែងរកផលិតផល"></label>
+        <div class="row wrap" style="gap:6px">${chips.map(([k, l, n]) => `<button class="chip ${F === k ? 'on' : ''}" data-pf="${e(k)}">${e(l)} ${n}</button>`).join('')}</div></div>
+      ${shown.length ? `<div class="phead"><span>#</span><span></span><span>ផលិតផល</span><span>តម្លៃលក់ / Dealer</span><span>ចំណេញ</span><span>ស្តុក</span><span>លក់</span></div>${shown.map(row).join('')}` : `<div class="empty">${A.products.length ? 'រកមិនឃើញ' : 'មិនទាន់មានផលិតផល'}</div>`}
+    </div>
   </div>`;
 }
 
@@ -1757,7 +1906,6 @@ function showImportPreview(all, fname) {
         ${list.map(x => `<tr class="${x.errs.length ? 'bad' : ''}"><td class="muted">${x.it.line}</td><td><b>${e(x.it.name || '—')}</b>${x.it.size ? ` <span class="muted">· ${e(x.it.size)}</span>` : ''}<div>${tag(x)}</div></td>
           <td>${cell(x, 'price_retail')}</td><td>${cell(x, 'price_dealer')}</td><td>${cell(x, 'price_cost')}</td><td>${cell(x, 'stock')}</td></tr>`).join('')}
       </tbody></table></div>` : '<div class="card empty">គ្មានអ្វីប្តូរ</div>'}
-      ${bad.length ? '<div class="small muted">សូមកែជួរដែលមានបញ្ហាក្នុងឯកសារ រួច Upload ម្តងទៀត</div>' : ''}
       <div class="err" id="imp_err"></div>
       <button class="btn block" id="impGo" ${bad.length || !ok.length ? 'disabled' : ''}>នាំចូល ${ok.length} ផលិតផល</button>
     </div>`;
@@ -1779,11 +1927,11 @@ function openProductEditor(id, fromId) {
   const dl = (idd, arr) => `<datalist id="${idd}">${arr.map(v => `<option value="${e(v)}">`).join('')}</datalist>`;
   let pics = [p.image_url, ...(p.images || [])].filter(Boolean); // first = main photo
   openModal(src ? 'បន្ថែមទំហំ · ' + src.name : id === 'new' ? 'បន្ថែមផលិតផល' : 'កែផលិតផល', s => { s.innerHTML = `<form id="pf" class="col" style="gap:12px">
-    <div class="col" style="gap:6px"><span class="bold">រូបភាព <span class="muted small" style="font-weight:400">(រូបទី១ = រូបដើម · យ៉ាងច្រើន ${PHOTO_MAX})</span></span><div class="pgrid" id="pf_pics"></div>
+    <div class="col" style="gap:6px"><span class="bold">រូបភាព</span><div class="pgrid" id="pf_pics"></div>
       <input type="file" id="pf_file" accept="image/*" multiple class="hidden"></div>
     <div class="row" style="gap:10px"><label class="f grow">ប្រភេទ<input class="in" id="pf_cat" list="dl_cat" value="${e(p.category || '')}" placeholder="ណែម"></label>
       <label class="f grow">ឈ្មោះ<input class="in" id="pf_name" list="dl_name" value="${e(p.name)}" required placeholder="ណែមគ្រាប់"></label></div>
-    <div class="row" style="gap:10px"><label class="f grow"><span>ទំហំ <span class="muted small" style="font-weight:400">(មិនចាំបាច់)</span></span><input class="in" id="pf_size" list="dl_size" value="${e(p.size || '')}" placeholder="តូច · ធំ · 250 ក្រាម"></label>
+    <div class="row" style="gap:10px"><label class="f grow"><span>ទំហំ</span><input class="in" id="pf_size" list="dl_size" value="${e(p.size || '')}" placeholder="តូច · ធំ · 250 ក្រាម"></label>
       <label class="f grow">ឯកតាលក់<input class="in" id="pf_unit" list="dl_unit" value="${e(p.unit || '')}" placeholder="ចង្កោម"></label></div>
     ${dl('dl_cat', uniq('category', ['ណែម', 'សង្វាក់', 'បាយក្តាំង']))}${dl('dl_name', uniq('name', []))}${dl('dl_size', uniq('size', ['តូច', 'ធំ', '250 ក្រាម', '450 ក្រាម']))}${dl('dl_unit', uniq('unit', ['ចង្កោម', 'ប្រអប់', 'គីឡូ', 'កញ្ចប់', 'ដុំ']))}
     <label class="f">ពិពណ៌នា<textarea class="in" id="pf_desc" rows="2" placeholder="ឧ. ១ ចង្កោម = ១០ គ្រាប់">${e(p.description || '')}</textarea></label>
@@ -1834,27 +1982,55 @@ function openProductEditor(id, fromId) {
 }
 
 function aDealers() {
-  const all = A.customers;
-  const filters = [['pending', 'សំណើថ្មី'], ['approved', 'Dealer សកម្ម'], ['rejected', 'បានបដិសេធ'], ['all', 'អតិថិជនទាំងអស់']];
-  const list = all.filter(c => A.dFilter === 'all' || c.dealer_status === A.dFilter);
-  return `<div class="col" style="gap:14px">
-    <div class="row wrap" style="gap:6px">${filters.map(([k, l]) => `<button class="chip ${A.dFilter === k ? 'on' : ''}" data-df="${k}">${l} (${all.filter(c => k === 'all' || c.dealer_status === k).length})</button>`).join('')}</div>
-    ${list.length ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>ឈ្មោះ</th><th>Telegram</th><th>ទូរស័ព្ទ</th><th>ហាង / ទីតាំង</th><th>ប្រភេទ</th><th></th></tr></thead><tbody>
-      ${list.map(c => `<tr><td class="bold">${e(c.name || '—')}</td><td>${c.tg_username ? `<a href="https://t.me/${e(c.tg_username)}" target="_blank" rel="noopener">@${e(c.tg_username)}</a>` : '<span class="muted">—</span>'}</td><td>${e(c.phone || '—')}</td>
-        <td>${c.shop_name ? `${e(c.shop_name)}<div class="small muted">${e(c.shop_location || '')}</div>` : '<span class="muted">—</span>'}</td>
-        <td><span class="badge ${c.dealer_status === 'approved' ? 'b-dealer' : c.dealer_status === 'pending' ? 'b-new' : 'b-done'}">${DEALER[c.dealer_status]}</span>${c.is_admin ? ' <span class="badge b-paid">🔐 Admin</span>' : ''}</td>
-        <td><div class="row" style="gap:6px;justify-content:flex-end">
-          ${c.dealer_status === 'pending' ? `<button class="btn sm ghost danger" data-dealer="${c.tg_user_id}:rejected">បដិសេធ</button><button class="btn sm" data-dealer="${c.tg_user_id}:approved">អនុម័ត</button>` : ''}
-          ${c.dealer_status === 'approved' ? `<button class="btn sm ghost danger" data-dealer="${c.tg_user_id}:none">ដកសិទ្ធិ Dealer</button>` : ''}
-          ${c.dealer_status === 'rejected' || c.dealer_status === 'none' ? `<button class="btn sm ghost" data-dealer="${c.tg_user_id}:approved">ធ្វើជា Dealer</button>` : ''}
-          ${adminApi.tg ? '' : `<button class="btn sm ghost ${c.is_admin ? 'danger' : ''}" data-admin="${c.tg_user_id}:${c.is_admin ? 0 : 1}">${c.is_admin ? 'ដកសិទ្ធិ Admin' : '🔐 ធ្វើជា Admin'}</button>`}
-        </div></td></tr>`).join('')}
-    </tbody></table></div>` : '<div class="card empty">គ្មាន</div>'}
-  </div>`;
+  const all = A.customers, q = (A.cSearch || '').trim().toLowerCase();
+  const filters = [['pending', 'សំណើថ្មី'], ['approved', 'Dealer'], ['admin', '🔐 Admin'], ['all', 'ទាំងអស់']];
+  const fm = (c, k) => k === 'all' ? true : k === 'admin' ? !!c.is_admin : c.dealer_status === k;
+  const list = all.filter(c => fm(c, A.dFilter)).filter(c => !q || [c.name, c.phone, c.tg_username, c.shop_name, c.shop_location].some(t => (t || '').toLowerCase().includes(q)));
+  const role = (c) => c.dealer_status === 'pending' ? '<span class="badge b-new">សំណើ Dealer</span>' : c.dealer_status === 'approved' ? '<span class="badge b-dealer">Dealer</span>' : '<span class="small muted">អតិថិជន</span>';
+  return `<div class="col" style="gap:12px"><div class="card plist">
+    <div class="ptools"><label class="search" style="margin:0;flex:1 1 260px">${icon.search}<input id="csearch" placeholder="ស្វែងរកឈ្មោះ ទូរស័ព្ទ @telegram ហាង..." value="${e(A.cSearch || '')}" aria-label="ស្វែងរកអតិថិជន"></label>
+      <div class="row wrap" style="gap:6px">${filters.map(([k, l]) => `<button class="chip ${A.dFilter === k ? 'on' : ''}" data-df="${k}">${l} ${all.filter(c => fm(c, k)).length}</button>`).join('')}</div></div>
+    ${list.length ? list.map(c => `<div class="crow" data-cust="${c.tg_user_id}" tabindex="0" role="button" aria-label="${e(c.name || c.tg_username || '')}">
+      <span class="cav">${e(((c.name || c.tg_username || '?').trim()[0] || '?').toUpperCase())}</span>
+      <span class="grow" style="min-width:0"><b>${e(c.name || '—')}</b><span class="small muted cmeta">${[c.tg_username ? '@' + e(c.tg_username) : '', e(c.phone || ''), e(c.shop_name || '')].filter(Boolean).join(' · ')}</span></span>
+      <span class="row" style="gap:6px">${role(c)}${c.is_admin ? '<span class="badge b-paid">🔐 Admin</span>' : ''}</span></div>`).join('') : '<div class="empty">គ្មាន</div>'}
+  </div></div>`;
+}
+function openCustomer(id) {
+  const c = A.customers.find(x => String(x.tg_user_id) === String(id)); if (!c) return;
+  openModal(c.name || ('@' + (c.tg_username || id)), s => {
+    const draw = () => {
+      const dealer = c.dealer_status === 'approved', pending = c.dealer_status === 'pending';
+      s.innerHTML = `<div class="col" style="gap:12px">
+        <div class="row" style="gap:12px"><span class="cav lg">${e(((c.name || c.tg_username || '?').trim()[0] || '?').toUpperCase())}</span><div class="col" style="gap:2px"><b style="font-size:16px">${e(c.name || '—')}</b>
+          <span class="small muted">${c.tg_username ? `<a href="https://t.me/${e(c.tg_username)}" target="_blank" rel="noopener">@${e(c.tg_username)}</a> · ` : ''}${c.phone ? `<a href="tel:${e(c.phone.replace(/\s/g, ''))}">${e(c.phone)}</a>` : ''}</span></div></div>
+        <div class="grid2"><div class="mini"><span class="small muted">ការបញ្ជាទិញ</span><b>${c.order_count || 0}</b></div><div class="mini"><span class="small muted">ទិញសរុប</span><b>${money(c.order_total || 0)}</b></div></div>
+        ${c.shop_name || c.shop_location || c.address ? `<div class="small muted">${[c.shop_name, c.shop_location, c.address].filter(Boolean).map(e).join(' · ')}</div>` : ''}
+        ${pending ? `<div class="codnote" style="background:var(--warn-bg,#FDF1DC)"><span style="font-size:22px">🤝</span><div class="grow"><b>សំណើធ្វើ Dealer</b><div class="small muted">${e(c.shop_name || '')} ${e(c.shop_location || '')}</div><div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" data-cd="approved">អនុម័ត</button><button class="btn sm ghost danger" data-cd="rejected">បដិសេធ</button></div></div></div>` : ''}
+        <label class="swrow"><span><b>Dealer</b></span><input type="checkbox" class="sw" id="cDealer" ${dealer ? 'checked' : ''}></label>
+        <label class="swrow ${adminApi.tg ? 'locked' : ''}" ${adminApi.tg ? 'title="Website login only"' : ''}><span><b>Admin</b>${adminApi.tg ? ' 🔐' : ''}</span><input type="checkbox" class="sw" id="cAdmin" ${c.is_admin ? 'checked' : ''} ${adminApi.tg ? 'disabled' : ''}></label>
+        ${c.order_count ? '<button class="btn sm ghost" id="cOrders" style="align-self:flex-start">មើលការបញ្ជាទិញ →</button>' : ''}
+      </div>`;
+      const setD = async (st) => {
+        try { await adminApi.setDealer(Number(c.tg_user_id), st); if (st !== 'none') adminApi.notify({ kind: 'dealer_decision', tg_user_id: Number(c.tg_user_id) }); c.dealer_status = st; toast('រួចរាល់'); A.stats = null; draw(); drawTab(); }
+        catch (x) { toast(x.message || String(x)); draw(); }
+      };
+      s.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => setD(b.dataset.cd));
+      s.querySelector('#cDealer').onchange = (ev) => setD(ev.target.checked ? 'approved' : 'none');
+      s.querySelector('#cAdmin').onchange = async (ev) => {
+        const on = ev.target.checked;
+        if (!(await confirmBox(on ? tr('ផ្តល់សិទ្ធិ Admin?') : tr('ដកសិទ្ធិ Admin?'), '', on ? 'ផ្តល់សិទ្ធិ' : 'ដកសិទ្ធិ', !on))) { openCustomer(id); return; }
+        try { await adminApi.setAdmin(Number(c.tg_user_id), on); c.is_admin = on ? 1 : 0; toast('រួចរាល់'); openCustomer(id); drawTab(); } catch (x) { toast(x.message || String(x)); openCustomer(id); }
+      };
+      const co = s.querySelector('#cOrders'); if (co) co.onclick = () => { A.tab = 'orders'; A.oFilter = 'all'; A.oSearch = c.phone || c.name || ''; closeModal(); renderAdmin(); loadTab(); };
+    };
+    draw();
+  });
 }
 
 function aSettings() {
   const s = A.settings; let khqr = s.khqr_image_url || '', wel = s.welcome_image_url || '';
+  const on = (v, d) => (v === undefined || v === null ? d : !!Number(v));
   setTimeout(() => {
     const f = $('#st_file'); if (!f) return;
     f.onchange = async (ev) => { const file = ev.target.files[0]; if (!file) return; try { khqr = await compressImage(file, 1200, 0.92); $('#st_qr').innerHTML = `<img src="${khqr}" alt="KHQR" style="object-fit:contain">`; } catch (x) { toast(x.message); } };
@@ -1882,7 +2058,7 @@ function aSettings() {
         const url = khqr && khqr.startsWith('data:') ? await adminApi.uploadImage(khqr, 'shop') : khqr;
         const wurl = wel && wel.startsWith('data:') ? await adminApi.uploadImage(wel, 'shop') : wel;
         const v = { shop_name: $('#st_name').value.trim() || 'ហាងណែម', shop_phone: $('#st_phone').value.trim() || null, khqr_image_url: url || null, khqr_account_name: $('#st_acc').value.trim() || null,
-          delivery_fee: Math.max(0, Number($('#st_fee').value) || 0), dealer_min_qty: Math.max(0, Math.floor(Number($('#st_min').value) || 0)), admin_chat_id: $('#st_chat').value.trim() || null, welcome_image_url: wurl || null };
+          delivery_fee: Math.max(0, Number($('#st_fee').value) || 0), dealer_min_qty: Math.max(0, Math.floor(Number($('#st_min').value) || 0)), admin_chat_id: $('#st_chat').value.trim() || null, welcome_image_url: wurl || null, pay_khqr: $('#st_pk').checked, pay_cod: $('#st_pc').checked, cod_dealer: $('#st_pcd').checked };
         await adminApi.saveSettings(v); A.settings = { ...s, ...v }; toast('បានរក្សាទុក'); renderAdmin();
       } catch (x) { toast(x.message || String(x)); b.disabled = false; }
     };
@@ -1894,6 +2070,11 @@ function aSettings() {
       <div class="row wrap" style="gap:10px"><label class="f grow">ថ្លៃដឹកជញ្ជូន (៛)<input class="in" id="st_fee" type="number" step="100" min="0" value="${e(s.delivery_fee)}"></label>
         <label class="f grow">Dealer ទិញអប្បបរមា (ដុំ)<input class="in" id="st_min" type="number" step="1" min="0" value="${e(s.dealer_min_qty)}"></label></div>
     </div>
+    <div class="card col" style="gap:4px"><div class="dw-sec">វិធីបង់ប្រាក់</div>
+      <label class="swrow"><span><b>KHQR (បង់មុន)</b></span><input type="checkbox" class="sw" id="st_pk" ${on(s.pay_khqr, true) ? 'checked' : ''}></label>
+      <label class="swrow"><span><b>បង់ពេលទទួលទំនិញ (COD)</b></span><input type="checkbox" class="sw" id="st_pc" ${on(s.pay_cod, false) ? 'checked' : ''}></label>
+      <label class="swrow"><span><b>COD សម្រាប់ Dealer ផងដែរ</b></span><input type="checkbox" class="sw" id="st_pcd" ${on(s.cod_dealer, false) ? 'checked' : ''}></label>
+    </div>
     <div class="card col" style="gap:12px"><div class="dw-sec">KHQR សម្រាប់ទទួលប្រាក់</div>
       <div class="row wrap"><div class="pic" id="st_qr" style="width:140px;height:140px;border-radius:12px;background:#fff">${khqr ? `<img src="${e(khqr)}" alt="KHQR" style="object-fit:contain">` : 'គ្មាន KHQR'}</div>
         <div class="col"><label class="btn sm ghost" for="st_file" style="cursor:pointer">ដាក់រូប KHQR</label><input type="file" id="st_file" accept="image/*" class="hidden"></div></div>
@@ -1901,7 +2082,7 @@ function aSettings() {
     </div>
     <div class="card col" style="gap:12px"><div class="dw-sec">Telegram Bot</div>
       <div class="lrow" style="border:0;padding:0"><span class="grow">ប៊ូតុងបើកហាង ពេលអតិថិជនចុច /start</span><span class="badge b-cancelled" id="botState" style="text-decoration:none">កំពុងពិនិត្យ...</span></div>
-      <div class="col" style="gap:6px"><span class="bold">រូបភាពពេលចាប់ផ្តើម Bot <span class="muted small" style="font-weight:400">(ផ្ញើជាមួយសារស្វាគមន៍ /start)</span></span>
+      <div class="col" style="gap:6px"><span class="bold">រូបភាពពេលចាប់ផ្តើម Bot</span>
         <div class="row wrap" style="gap:10px;align-items:flex-end"><div class="pthumb" id="st_wel" style="width:150px;aspect-ratio:auto;height:150px"></div>
           <div class="col" style="gap:6px"><label class="btn sm ghost" for="st_wfile" style="cursor:pointer">ជ្រើសរូបភាព</label><input type="file" id="st_wfile" accept="image/*" class="hidden"><button type="button" class="btn sm ghost hidden" id="st_wel_reset">ប្រើ Logo វិញ</button></div></div></div>
       <button type="button" class="btn sm" id="connectBot" style="align-self:flex-start">${icon.refresh.replace('<svg', '<svg width="15" height="15"')} ភ្ជាប់ Bot</button>
@@ -1918,12 +2099,21 @@ function bindAdmin() {
   m.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { A.tab = b.dataset.tab; renderAdmin(); loadTab(); });
   m.querySelectorAll('[data-order]').forEach(r => { r.onclick = () => openOrder(r.dataset.order); r.onkeydown = (ev) => { if (ev.key === 'Enter') openOrder(r.dataset.order); }; });
   m.querySelectorAll('[data-of]').forEach(b => b.onclick = () => { A.oFilter = b.dataset.of; drawTab(); });
+  const ox = document.getElementById('oExport'); if (ox) ox.onclick = () => exportOrders().catch(x => toast(x.message || String(x)));
+  ['oFrom', 'oTo'].forEach(k => { const el = document.getElementById(k); if (el) el.onchange = () => { A[k] = el.value; drawTab(); }; });
+  const odc = document.getElementById('oDateClear'); if (odc) odc.onclick = () => { A.oFrom = A.oTo = ''; drawTab(); };
   const os = $('#osearch'); if (os) os.oninput = () => { A.oSearch = os.value; const p = os.selectionStart; drawTab(); const n = $('#osearch'); n.focus(); n.setSelectionRange(p, p); };
   m.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openProductEditor(b.dataset.edit));
   m.querySelectorAll('[data-addsize]').forEach(b => b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); openProductEditor('new', b.dataset.addsize); });
-  m.querySelectorAll('tr[data-row]').forEach(tr => {
+  m.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { A.pF = b.dataset.pf; drawTab(); });
+  const ps = document.getElementById('psearch'); if (ps) ps.oninput = () => { A.pQ = ps.value; const p = ps.selectionStart; drawTab(); const n = document.getElementById('psearch'); n.focus(); n.setSelectionRange(p, p); };
+  m.querySelectorAll('[data-active]').forEach(b => { b.onclick = (ev) => ev.stopPropagation(); b.onchange = async () => {
+    const p = A.products.find(x => x.id === Number(b.dataset.active)); p.active = b.checked; drawTab();
+    try { await adminApi.saveProduct({ ...p }); toast(p.active ? tr('បើកលក់') + ' · ' + fullName(p) : tr('បិទ') + ' · ' + fullName(p)); } catch (x) { toast(x.message || String(x)); await loadTab(); }
+  }; });
+  m.querySelectorAll('.prod[data-row]').forEach(tr => {
     const id = Number(tr.dataset.row);
-    tr.onclick = (ev) => { if (ev.target.closest('button,a,input,label,.stepper')) return; openProductEditor(String(id)); };
+    tr.onclick = (ev) => { if (ev.target.closest('button,a,input,label,.stepper,.p-on')) return; openProductEditor(String(id)); };
     tr.onkeydown = (ev) => { if (ev.key === 'Enter' && ev.target === tr) openProductEditor(String(id)); };
     tr.ondragstart = (ev) => { A.drag = id; tr.classList.add('dragging'); ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', String(id)); } catch (x) {} };
     tr.ondragend = () => { A.drag = null; tr.classList.remove('dragging'); m.querySelectorAll('.drop-above,.drop-below').forEach(x => x.classList.remove('drop-above', 'drop-below')); };
@@ -1957,6 +2147,8 @@ function bindAdmin() {
     try { await adminApi.saveProduct({ ...p, stock: ns }); } catch (x) { toast(x.message); await loadTab(); }
   });
   m.querySelectorAll('[data-df]').forEach(b => b.onclick = () => { A.dFilter = b.dataset.df; drawTab(); });
+  m.querySelectorAll('[data-cust]').forEach(r => { r.onclick = () => openCustomer(r.dataset.cust); r.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openCustomer(r.dataset.cust); } }; });
+  const cs = document.getElementById('csearch'); if (cs) cs.oninput = () => { A.cSearch = cs.value; const p = cs.selectionStart; drawTab(); const n = document.getElementById('csearch'); n.focus(); n.setSelectionRange(p, p); };
   m.querySelectorAll('[data-admin]').forEach(b => b.onclick = async () => {
     const [id, on] = b.dataset.admin.split(':'); const c = A.customers.find(x => String(x.tg_user_id) === id);
     const label = on === '1' ? 'ធ្វើជា Admin' : 'ដកសិទ្ធិ Admin';

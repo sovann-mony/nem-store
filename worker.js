@@ -198,6 +198,10 @@ async function upgrade(env) {
   // photo sent with the /start welcome (empty = the shop logo)
   if (!cols.includes('welcome_image_url')) await add('ALTER TABLE settings ADD COLUMN welcome_image_url TEXT');
   // nem types customers choose from (same price, shared stock); the admin turns each on or off
+  // payment methods: KHQR (pay first) and cash on delivery
+  if (!cols.includes('pay_khqr')) await add('ALTER TABLE settings ADD COLUMN pay_khqr INTEGER NOT NULL DEFAULT 1');
+  if (!cols.includes('pay_cod')) await add('ALTER TABLE settings ADD COLUMN pay_cod INTEGER NOT NULL DEFAULT 0');
+  if (!cols.includes('cod_dealer')) await add('ALTER TABLE settings ADD COLUMN cod_dealer INTEGER NOT NULL DEFAULT 0');
   if (!cols.includes('flavors')) await add(`ALTER TABLE settings ADD COLUMN flavors TEXT NOT NULL DEFAULT '${JSON.stringify(DEFAULT_FLAVORS)}'`);
   if (!cols.includes('currency')) await add("ALTER TABLE settings ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD'");
   const ccols = (await DB.prepare('PRAGMA table_info(customers)').all()).results.map((c) => c.name);
@@ -275,7 +279,7 @@ async function shop(req, env, url) {
     await DB.prepare('INSERT OR IGNORE INTO customers (tg_user_id, tg_username, name) VALUES (?, ?, ?)').bind(uid, user.username || null, name).run();
     return DB.prepare('SELECT * FROM customers WHERE tg_user_id = ?').bind(uid).first();
   };
-  const pubSettings = (s) => ({ shop_name: s.shop_name, shop_phone: s.shop_phone, khqr_image_url: s.khqr_image_url, khqr_account_name: s.khqr_account_name, delivery_fee: Number(s.delivery_fee || 0), dealer_min_qty: Number(s.dealer_min_qty || 0) });
+  const pubSettings = (s) => ({ shop_name: s.shop_name, shop_phone: s.shop_phone, khqr_image_url: s.khqr_image_url, khqr_account_name: s.khqr_account_name, delivery_fee: Number(s.delivery_fee || 0), dealer_min_qty: Number(s.dealer_min_qty || 0), pay_khqr: s.pay_khqr !== 0, pay_cod: !!s.pay_cod, cod_dealer: !!s.cod_dealer });
   const pubCustomer = (c) => ({ name: c.name, phone: c.phone, address: c.address, dealer_status: c.dealer_status, shop_name: c.shop_name, shop_location: c.shop_location, tg_username: c.tg_username, is_admin: !!c.is_admin });
   const who = `${user.username ? ` (@${esc(user.username)})` : ''}`;
   const action = str(body.action, 40);
@@ -320,9 +324,15 @@ async function shop(req, env, url) {
     const dealer = c.dealer_status === 'approved';
     const name = str(body.name, 100), phone = str(body.phone, 40), address = str(body.address, 300), note = str(body.note, 500);
     if (!name || !phone || !address) return fail('សូមបំពេញ ឈ្មោះ លេខទូរស័ព្ទ និងអាសយដ្ឋាន');
-    const slip = readDataUrl(body.slip);
-    if (!slip) return fail('សូមភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់');
-    if (slip.error) return fail(slip.error);
+    // which ways to pay this customer may use; KHQR stays open when it is the only way left
+    const codOk = !!s.pay_cod && (!dealer || !!s.cod_dealer);
+    const khqrOk = s.pay_khqr !== 0 || !codOk;
+    const method = body.payment_method === 'cod' ? 'cod' : 'khqr';
+    if (method === 'cod' && !codOk) return fail('ហាងមិនទទួលការបង់ពេលទទួលទំនិញទេ សូមបង់តាម KHQR');
+    if (method === 'khqr' && !khqrOk) return fail('សូមរើស «បង់ពេលទទួលទំនិញ»');
+    const slip = method === 'khqr' ? readDataUrl(body.slip) : null;
+    if (method === 'khqr' && !slip) return fail('សូមភ្ជាប់រូបបង្កាន់ដៃបង់ប្រាក់');
+    if (slip && slip.error) return fail(slip.error);
     const raw = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
     if (!raw.length) return fail('កន្ត្រកទទេ');
 
@@ -367,9 +377,9 @@ async function shop(req, env, url) {
     // one transaction: picture, order, stock, lines. stock has CHECK (stock >= 0),
     // so if someone else bought the last pieces a moment ago, everything rolls back.
     const stmts = [
-      DB.prepare("INSERT INTO images (id, kind, mime, data) VALUES (?, 'slip', ?, ?)").bind(slipId, slip.mime, slip.bytes),
-      DB.prepare("INSERT INTO orders (id, tg_user_id, price_type, payment_status, slip_image_id, name, phone, address, note, subtotal, delivery_fee, total, created_at, updated_at) VALUES (?, ?, ?, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(orderId, uid, dealer ? 'dealer' : 'retail', slipId, name, phone, address, note || null, subtotal, fee, total, now, now),
+      ...(slip ? [DB.prepare("INSERT INTO images (id, kind, mime, data) VALUES (?, 'slip', ?, ?)").bind(slipId, slip.mime, slip.bytes)] : []),
+      DB.prepare("INSERT INTO orders (id, tg_user_id, price_type, payment_method, payment_status, slip_image_id, name, phone, address, note, subtotal, delivery_fee, total, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(orderId, uid, dealer ? 'dealer' : 'retail', method, slip ? 'submitted' : 'unpaid', slip ? slipId : null, name, phone, address, note || null, subtotal, fee, total, now, now),
       ...Object.entries(need).map(([pid, q]) => DB.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').bind(q, Number(pid))),
       ...priced.map((l) => DB.prepare('INSERT INTO order_items (order_id, product_id, name, spice, flavor, qty, unit_price, line_total, unit_cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(orderId, l.pid, l.name, l.spice, l.flavor, l.qty, l.unit, l.total, l.cost)),
       DB.prepare('UPDATE customers SET name = ?, phone = ?, address = ?, updated_at = ? WHERE tg_user_id = ?').bind(name, phone, address, now, uid),
@@ -383,17 +393,18 @@ async function shop(req, env, url) {
     const msg = [
       `🛒 <b>ការបញ្ជាទិញថ្មី #${o.order_no}</b>${dealer ? ' · 🤝 Dealer' : ''}`, ``,
       ...priced.map((l) => `• ${esc(l.name)}${l.flavor || l.spice ? ` (${[l.flavor && esc(l.flavor), l.spice && SPICE[l.spice]].filter(Boolean).join(', ')})` : ''} × ${l.qty} = ${money(l.total)}`), ``,
-      `💵 សរុប: <b>${money(total)}</b> · 🧾 បានផ្ញើបង្កាន់ដៃ សូមពិនិត្យ`,
+      slip ? `💵 សរុប: <b>${money(total)}</b> · 🧾 បានផ្ញើបង្កាន់ដៃ សូមពិនិត្យ` : `💵 <b>បង់ពេលទទួល (COD)</b> · ត្រូវប្រមូល <b>${money(total)}</b>`,
       `👤 ${esc(name)}${who}`, `📞 ${esc(phone)}`, `📍 ${esc(address)}`, ...(note ? [`📝 ${esc(note)}`] : []),
     ].join('\n');
     const chat = await adminChat(env);
-    if (msg.length <= 1000) await tgSend(env, chat, msg, slip);
+    if (!slip) await tgSend(env, chat, msg);
+    else if (msg.length <= 1000) await tgSend(env, chat, msg, slip);
     else { await tgSend(env, chat, `🧾 បង្កាន់ដៃ #${o.order_no}`, slip); await tgSend(env, chat, msg); }
-    return json({ order: { id: orderId, order_no: o.order_no, total }, slip_ok: true });
+    return json({ order: { id: orderId, order_no: o.order_no, total, payment_method: method }, slip_ok: true });
   }
 
   if (action === 'my_orders') {
-    const { results: orders } = await DB.prepare('SELECT id, order_no, status, payment_status, price_type, total, subtotal, delivery_fee, created_at, address FROM orders WHERE tg_user_id = ? ORDER BY order_no DESC LIMIT 30').bind(uid).all();
+    const { results: orders } = await DB.prepare('SELECT id, order_no, status, payment_method, payment_status, price_type, total, subtotal, delivery_fee, created_at, address FROM orders WHERE tg_user_id = ? ORDER BY order_no DESC LIMIT 30').bind(uid).all();
     await attachItems(DB, orders);
     return json({ orders });
   }
@@ -511,6 +522,7 @@ async function admin(req, env, url) {
     const MON = "strftime('%Y-%m', created_at, '+7 hours') = strftime('%Y-%m', 'now', '+7 hours')";
     const LIVE = "status <> 'cancelled'";
     const one = (sql) => DB.prepare(sql).first();
+    const codUnpaid = await one("SELECT COUNT(*) v, COALESCE(SUM(total),0) t FROM orders WHERE payment_method = 'cod' AND payment_status <> 'paid' AND status <> 'cancelled'");
     const [today, yest, month, lastMtd, pay, n, act, slips, pend, newCust, custs, dealers] = await Promise.all([
       one(`SELECT COALESCE(SUM(total),0) v, COUNT(*) c FROM orders WHERE ${LIVE} AND ${D} = ${NOW}`),
       one(`SELECT COALESCE(SUM(total),0) v, COUNT(*) c FROM orders WHERE ${LIVE} AND ${D} = date('now', '+7 hours', '-1 day')`),
@@ -554,7 +566,7 @@ async function admin(req, env, url) {
       today_revenue: r2(today.v), today_orders: today.c, yesterday_revenue: r2(yest.v), yesterday_orders: yest.c,
       month_revenue: r2(month.v), month_orders: month.c, last_month_to_date: r2(lastMtd.v),
       paid_month: r2(pay.paid), waiting_month: r2(pay.waiting), unpaid_month: r2(pay.unpaid),
-      new_orders: n.v, active_orders: act.v, slips_to_check: slips.v, pending_dealers: pend.v,
+      new_orders: n.v, active_orders: act.v, slips_to_check: slips.v, pending_dealers: pend.v, cod_unpaid: codUnpaid.v, cod_unpaid_total: r2(codUnpaid.t),
       new_customers_7d: newCust.v, customers_total: custs.v, dealers_total: dealers.v,
       profit_today: r2(pToday.v), profit_month: r2(pMonth.v), profit_last_month_to_date: r2(pLast.v), item_sales_month: r2(iMonth.v), products_without_cost: noCost.v,
       days, chart, top_products: top.map((t) => ({ name: t.name, qty: t.qty, total: r2(t.total), profit: r2(t.profit) })), channel: { retail: ch('retail'), dealer: ch('dealer') },
@@ -694,7 +706,7 @@ async function admin(req, env, url) {
   }
 
   if (path === 'customers' && req.method === 'GET') {
-    const { results } = await DB.prepare('SELECT * FROM customers ORDER BY created_at DESC LIMIT 1000').all();
+    const { results } = await DB.prepare("SELECT c.*, COALESCE(o.n, 0) order_count, COALESCE(o.t, 0) order_total FROM customers c LEFT JOIN (SELECT tg_user_id, COUNT(*) n, SUM(total) t FROM orders WHERE status <> 'cancelled' GROUP BY tg_user_id) o ON o.tg_user_id = c.tg_user_id ORDER BY c.created_at DESC LIMIT 1000").all();
     return json({ customers: results });
   }
   if ((m = path.match(/^customers\/(\d+)\/dealer$/)) && req.method === 'POST') {
@@ -754,6 +766,7 @@ async function admin(req, env, url) {
   if (path === 'settings' && req.method === 'GET') return json({ settings: await DB.prepare('SELECT * FROM settings WHERE id = 1').first() });
   if (path === 'settings' && req.method === 'POST') {
     const before = await DB.prepare('SELECT khqr_image_url, welcome_image_url FROM settings WHERE id = 1').first() || {};
+    if ('pay_cod' in body) await DB.prepare('UPDATE settings SET pay_khqr = ?, pay_cod = ?, cod_dealer = ? WHERE id = 1').bind(body.pay_khqr === false ? 0 : 1, body.pay_cod ? 1 : 0, body.cod_dealer ? 1 : 0).run();
     if ('welcome_image_url' in body) await DB.prepare('UPDATE settings SET welcome_image_url = ? WHERE id = 1').bind(str(body.welcome_image_url, 500) || null).run();
     await DB.prepare('UPDATE settings SET shop_name=?, shop_phone=?, khqr_image_url=?, khqr_account_name=?, delivery_fee=?, dealer_min_qty=?, admin_chat_id=?, updated_at=? WHERE id = 1').bind(
       str(body.shop_name, 100) || 'ហាងណែម', str(body.shop_phone, 40) || null, str(body.khqr_image_url, 500) || null, str(body.khqr_account_name, 100) || null,
