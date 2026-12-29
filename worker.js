@@ -61,6 +61,7 @@ const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 // prices are whole riel
 const money = (n) => Math.round(Number(n || 0)).toLocaleString('en-US') + '៛';
 const r2 = (n) => Math.round(Number(n));
+const fullName = (p) => (p.size ? `${p.name} · ${p.size}` : p.name);
 const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 
 const enc = new TextEncoder();
@@ -184,6 +185,10 @@ async function upgrade(env) {
   if (!ccols.includes('is_admin')) await add('ALTER TABLE customers ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0');
   const pcols = (await DB.prepare('PRAGMA table_info(products)').all()).results.map((c) => c.name);
   if (!pcols.includes('price_cost')) await add('ALTER TABLE products ADD COLUMN price_cost REAL NOT NULL DEFAULT 0');
+  // product family: category (ណែម, សង្វាក់ ...), size label (តូច, 250 ក្រាម ...) and selling unit (ចង្កោម, ប្រអប់, គីឡូ ...)
+  if (!pcols.includes('category')) await add("ALTER TABLE products ADD COLUMN category TEXT NOT NULL DEFAULT ''");
+  if (!pcols.includes('size')) await add("ALTER TABLE products ADD COLUMN size TEXT NOT NULL DEFAULT ''");
+  if (!pcols.includes('unit')) await add("ALTER TABLE products ADD COLUMN unit TEXT NOT NULL DEFAULT ''");
   const icols = (await DB.prepare('PRAGMA table_info(order_items)').all()).results.map((c) => c.name);
   if (!icols.includes('unit_cost')) await add('ALTER TABLE order_items ADD COLUMN unit_cost REAL');
   const s = await DB.prepare('SELECT currency FROM settings WHERE id = 1').first();
@@ -260,10 +265,10 @@ async function shop(req, env, url) {
   if (action === 'catalog') {
     const c = await ensureCustomer();
     const dealer = c.dealer_status === 'approved';
-    const { results } = await DB.prepare('SELECT id, name, description, image_url, price_retail, price_dealer, stock, has_spice FROM products WHERE active = 1 ORDER BY sort, id').all();
+    const { results } = await DB.prepare('SELECT id, name, category, size, unit, description, image_url, price_retail, price_dealer, stock, has_spice FROM products WHERE active = 1 ORDER BY sort, id').all();
     return json({
       dealer,
-      products: results.map((p) => ({ id: p.id, name: p.name, description: p.description, image_url: p.image_url, has_spice: !!p.has_spice, stock: p.stock, price: Number(dealer ? p.price_dealer : p.price_retail), price_retail: Number(p.price_retail) })),
+      products: results.map((p) => ({ id: p.id, name: p.name, category: p.category || '', size: p.size || '', unit: p.unit || '', description: p.description, image_url: p.image_url, has_spice: !!p.has_spice, stock: p.stock, price: Number(dealer ? p.price_dealer : p.price_retail), price_retail: Number(p.price_retail) })),
     });
   }
 
@@ -315,14 +320,14 @@ async function shop(req, env, url) {
       need[l.pid] = (need[l.pid] || 0) + l.qty;
     }
     for (const [pid, q] of Object.entries(need)) {
-      if (byId[pid].stock < q) return fail(`ស្តុកមិនគ្រប់គ្រាន់សម្រាប់ ${byId[pid].name} (នៅសល់ ${byId[pid].stock})`);
+      if (byId[pid].stock < q) return fail(`ស្តុកមិនគ្រប់គ្រាន់សម្រាប់ ${fullName(byId[pid])} (នៅសល់ ${byId[pid].stock})`);
     }
     const pieces = lines.reduce((a, l) => a + l.qty, 0);
     if (dealer && Number(s.dealer_min_qty) > 0 && pieces < Number(s.dealer_min_qty)) return fail(`Dealer ត្រូវទិញយ៉ាងតិច ${s.dealer_min_qty} ដុំ`);
 
     const priced = lines.map((l) => {
       const p = byId[l.pid]; const unit = r2(dealer ? p.price_dealer : p.price_retail);
-      return { ...l, name: p.name, spice: p.has_spice ? l.spice : null, unit, total: r2(unit * l.qty), cost: r2(p.price_cost || 0) };
+      return { ...l, name: fullName(p), spice: p.has_spice ? l.spice : null, unit, total: r2(unit * l.qty), cost: r2(p.price_cost || 0) };
     });
     const subtotal = r2(priced.reduce((a, l) => a + l.total, 0));
     const fee = r2(s.delivery_fee || 0);
@@ -514,7 +519,7 @@ async function admin(req, env, url) {
     const noCost = await one("SELECT COUNT(*) v FROM products WHERE active = 1 AND (price_cost IS NULL OR price_cost <= 0)");
     const { results: split } = await DB.prepare(`SELECT price_type t, COALESCE(SUM(total),0) v, COUNT(*) c FROM orders WHERE ${LIVE} AND ${MON} GROUP BY price_type`).all();
     const ch = (t) => { const r = split.find((x) => x.t === t) || {}; return { total: r2(r.v || 0), orders: r.c || 0 }; };
-    const { results: low } = await DB.prepare('SELECT id, name, stock FROM products WHERE active = 1 AND stock <= low_stock_at ORDER BY stock').all();
+    const { results: low } = await DB.prepare("SELECT id, CASE WHEN size <> '' THEN name || ' · ' || size ELSE name END name, stock FROM products WHERE active = 1 AND stock <= low_stock_at ORDER BY stock").all();
     return json({
       today_revenue: r2(today.v), today_orders: today.c, yesterday_revenue: r2(yest.v), yesterday_orders: yest.c,
       month_revenue: r2(month.v), month_orders: month.c, last_month_to_date: r2(lastMtd.v),
@@ -595,9 +600,10 @@ async function admin(req, env, url) {
     if (!(pr >= 0) || !(pd >= 0)) return fail('សូមបញ្ចូលតម្លៃទាំងពីរ');
     const v = [name, str(body.description, 500) || null, str(body.image_url, 500) || null, r2(pr), r2(pd),
       Math.max(0, Math.floor(Number(body.stock) || 0)), Math.max(0, Math.floor(Number(body.low_stock_at) || 0)),
-      body.has_spice ? 1 : 0, body.active ? 1 : 0, Math.floor(Number(body.sort) || 0), Math.max(0, r2(Number(body.price_cost) || 0))];
-    if (body.id) await DB.prepare('UPDATE products SET name=?, description=?, image_url=?, price_retail=?, price_dealer=?, stock=?, low_stock_at=?, has_spice=?, active=?, sort=?, price_cost=? WHERE id = ?').bind(...v, Number(body.id)).run();
-    else await DB.prepare('INSERT INTO products (name, description, image_url, price_retail, price_dealer, stock, low_stock_at, has_spice, active, sort, price_cost) VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(...v).run();
+      body.has_spice ? 1 : 0, body.active ? 1 : 0, Math.floor(Number(body.sort) || 0), Math.max(0, r2(Number(body.price_cost) || 0)),
+      str(body.category, 60), str(body.size, 60), str(body.unit, 30)];
+    if (body.id) await DB.prepare('UPDATE products SET name=?, description=?, image_url=?, price_retail=?, price_dealer=?, stock=?, low_stock_at=?, has_spice=?, active=?, sort=?, price_cost=?, category=?, size=?, unit=? WHERE id = ?').bind(...v, Number(body.id)).run();
+    else await DB.prepare('INSERT INTO products (name, description, image_url, price_retail, price_dealer, stock, low_stock_at, has_spice, active, sort, price_cost, category, size, unit) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...v).run();
     return json({ ok: true });
   }
 
